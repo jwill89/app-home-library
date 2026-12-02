@@ -2,7 +2,7 @@
 
 Written 2026-12-01 against shared-components-vue v0.16.1, from Home Library's code. The kit's own plan, and the order every app moves in, is shared-components-vue's `PLAN.md`; this file covers only what is Home Library's.
 
-**Status:** next of the apps to move (decided 2026-12-02), not started. It waits for the American English change still uncommitted (73 entries on 2026-12-02, Go and SQL in `internal/` among them) to ship, since the standards keep a kit move apart from any backend change (components.md).
+**Status:** next of the apps to move (decided 2026-12-02), not started. It waits for the American English change, committed on 2026-12-02 (Go and SQL in `internal/` among it) and not yet pushed, to ship, since the standards keep a kit move apart from any backend change (components.md).
 
 ## Why Home Library goes next
 
@@ -52,9 +52,10 @@ Home Library's colors live in PrimeVue's preset (`app/theme/preset.ts`, `schemes
 | `accent`, `on-accent`, `focus-ring` | accent, accentContrast, accent |
 | `danger`, `on-danger`, `success` | danger, dangerContrast, success |
 | `control-border`, `hairline` | outline, hairline |
-| `warning`, `info` | **new** in both schemes |
+| `warning` | **new**: ochre, `#664a00` light and `#f2cf7a` dark |
+| `info` | **new**: ink blue, `#1d4b7a` light and `#a3cdf5` dark |
 
-Home Library's danger is already one color for words and fills, as the kit's is, so nothing moves there. It has **no warning or info color**: its toasts draw both in ink. Each gets a value in both schemes, at 7:1 on every surface and 3:1 as an icon on its wash, measured by `contrast.spec.ts` running the kit's `TOKEN_PAIRS` through `pairRatio()` in both schemes, as MathBot's does. Success in the light scheme reads 7.08:1 on page and raised, which the kit's pairs hold to the same 7:1; the spec watches it.
+Home Library's danger is already one color for words and fills, as the kit's is, so nothing moves there. It has **no warning or info color**: its toasts draw both in ink. Each gets a value in both schemes (decided 2026-12-02): ochre and ink blue, the candidates furthest from danger and from the accent. Measured on 2026-12-02 with the kit's `pairRatio()`, all 81 of its pairs pass in both schemes with them, and both read at 7:1 on Home Library's own raised surface too, a hovered row. `contrast.spec.ts` holds them, running the kit's `TOKEN_PAIRS` in both schemes, as MathBot's does. Success in the light scheme is the thinnest, 7.08:1 on the page; the spec watches it. In the light scheme warning and danger look nearly alike with red-green color blindness, as any warm color that dark would, so each tone's icon and words carry the difference.
 
 ## Shapes and type
 
@@ -70,7 +71,13 @@ PrimeVue raises its overlays from z-index 1000 and its dialogs from 1100; the ki
 
 ## Toasts sit at the top
 
-The kit's toasts sit at the top of the page, under `--kit-toast-inset-top`. Home Library's show at the bottom, above the tab bar, with a second group at the top for scanning. Either Home Library takes the top for all of them, or the kit gains a bottom placement with its own inset (Decisions for the owner).
+Every toast sits at the top, as the kit has it (decided 2026-12-02): today Home Library's show at the bottom, above the tab bar, with a second group at the top for scanning.
+
+- `kit-theme.css` sets `--kit-toast-inset-top: var(--spacing-bar)`, the height of the sticky bar at the top, so a toast clears it.
+- The kit's stack is up to 26rem wide (`--kit-width-toast`): the whole width of a phone, and the right-hand end of a wider screen, where today's are centered.
+- The scanning group becomes the one stack's. `scanned()` keeps the id its last toast was given and dismisses it before it raises the next, so only the latest shows, as `removeGroup('scan')` does today.
+- `useNotice` passes each toast its length today (`duration`: 6, 3 or 2.5 seconds).
+- The rule in `tailwind.css` that lifts a bottom toast over the tab bar goes with PrimeVue's.
 
 ## Tests
 
@@ -80,9 +87,9 @@ The kit's toasts sit at the top of the page, under `--kit-toast-inset-top`. Home
 
 ## Steps
 
-1. Ship the uncommitted change.
-2. Vue to 3.5.46 or later, the kit's peer.
-3. The palette leaves the preset; `contrast.spec.ts` follows; warning and info get their values.
+1. Ship the American English change.
+2. Vue to 3.5.46 or later, the kit's peer: done, 3.5.46 on 2026-12-02.
+3. The palette leaves the preset; `contrast.spec.ts` follows; warning and info get the values above.
 4. AAA in the end-to-end run, and what it finds fixed.
 5. Install the kit from its release file, v0.17.0 or later; the `kit` layer in `tailwind.css`, `kit-theme.css` with its spec, the kit's `style.css`, `ConfigProvider` with the page's nonce (Reka's Select writes a `<style>` of its own), and the toast, confirm and lightbox hosts. Nothing on screen changes yet.
 6. The shared pieces: buttons, fields, form fields, toasts, `confirm()` and `ask()`, dialogs, the page header and panel, alerts and states.
@@ -92,9 +99,11 @@ The kit's toasts sit at the top of the page, under `--kit-toast-inset-top`. Home
 
 ## Kit work this needs
 
-None to start. A bottom placement for the toasts if the owner keeps them there.
+None.
 
 ## Decisions for the owner
 
-- **Toasts:** at the top, as the kit has them, or at the bottom above the tab bar, which the kit would gain.
-- **Warning and info:** their colors in each scheme.
+None open. Decided 2026-12-02:
+
+- **Toasts sit at the top**, as the kit has them, rather than the kit gaining a bottom placement.
+- **Warning is ochre and info ink blue**, in the values above.
