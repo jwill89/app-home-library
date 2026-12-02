@@ -8,7 +8,7 @@ import { byVolume, callNumberText } from '@/app/format'
 
 export type Arrangement = (typeof stackArrangements)[number]['value']
 
-/** CSS pixels a millimetre: a 23 cm paperback stands about 290 pixels tall. */
+/** CSS pixels a millimeter: a 23 cm paperback stands about 290 pixels tall. */
 export const pxPerMm = 1.25
 /** The narrowest a spine is drawn, the target size: a thinner book is drawn this thick. */
 export const spineMin = 44

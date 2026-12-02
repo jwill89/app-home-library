@@ -140,7 +140,7 @@ describe('volume numbers', () => {
 })
 
 describe('shelf units', () => {
-  it('turns millimetres into inches or centimetres and back', () => {
+  it('turns millimeters into inches or centimeters and back', () => {
     expect(inUnit(800, 'in')).toBe(31.5)
     expect(inUnit(800, 'cm')).toBe(80)
     expect(fromUnit(31.5, 'in')).toBe(800)
@@ -154,7 +154,7 @@ describe('shelf units', () => {
     ).toBe('31.5 × 11 × 10 in, braces 1.5 × 0.75 in')
   })
 
-  it('gives back what was typed, and every length its own millimetres', () => {
+  it('gives back what was typed, and every length its own millimeters', () => {
     for (const typed of [11, 31.5, 1.5, 1.25, 0.75, 10.9, 7.95, 1.18, 8.35]) {
       expect(inUnit(fromUnit(typed, 'in'), 'in')).toBe(typed)
     }

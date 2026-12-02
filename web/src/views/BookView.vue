@@ -614,7 +614,7 @@ function copyLine(c: Copy): string {
                 r.startedOn ? calendarDate(r.startedOn) : ''
               }}</template>
             </Column>
-            <Column v-if="owner" header="Actions" header-class="column-unlabelled">
+            <Column v-if="owner" header="Actions" header-class="column-unlabeled">
               <template #body="{ data: r }: { data: Reading }">
                 <div class="flex justify-end">
                   <Button
@@ -888,7 +888,7 @@ function copyLine(c: Copy): string {
             (data as CourseUse).required ? 'Required' : 'Not required'
           }}</template>
         </Column>
-        <Column header="Take off" header-class="column-unlabelled">
+        <Column header="Take off" header-class="column-unlabeled">
           <template #body="{ data }">
             <Button
               type="button"

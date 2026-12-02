@@ -178,7 +178,7 @@ func TestParseOpenLibrarySearch(t *testing.T) {
 	if c := got[0]; c.ISBN13 != "9781642750430" || c.Publisher != "Seven Seas" || c.Published != "2019-03-12" {
 		t.Errorf("first candidate %+v", c)
 	}
-	// A small picture to recognise it by, and the cover to keep at its full size.
+	// A small picture to recognize it by, and the cover to keep at its full size.
 	if c := got[0]; !strings.HasSuffix(c.Thumbnail, "-M.jpg") || len(c.Covers) != 1 || c.Covers[0].URL != strings.TrimSuffix(c.Thumbnail, "-M.jpg")+".jpg" {
 		t.Errorf("thumbnail %q, covers %v", c.Thumbnail, c.Covers)
 	}
@@ -204,7 +204,7 @@ func TestParseGoogle(t *testing.T) {
 	if miss, _ := ParseGoogle(body, "9781111111113"); miss != nil {
 		t.Errorf("a volume without the ISBN was taken: %+v", miss)
 	}
-	// A volume's whole record has its measurements, in centimetres.
+	// A volume's whole record has its measurements, in centimeters.
 	whole := []byte(`{"items":[{"id":"x","volumeInfo":{"title":"Sweat and Soap 2","industryIdentifiers":[{"type":"ISBN_13","identifier":"9781632369710"}],
 		"dimensions":{"height":"20.80 cm","width":"14.60 cm","thickness":"1.80 cm"}}}]}`)
 	if r, _ := ParseGoogle(whole, "9781632369710"); r == nil || r.HeightMM != 208 || r.WidthMM != 146 || r.ThicknessMM != 18 {

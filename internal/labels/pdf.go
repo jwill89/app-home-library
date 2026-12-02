@@ -9,7 +9,7 @@ import (
 // A page is drawn with a few PDF operators on a US Letter page, in points from the top left;
 // the writer turns them into PDF's own coordinates, which start at the bottom left. The only
 // fonts are Courier and Courier-Bold, which every PDF reader has, so nothing is embedded and
-// every character is 0.6 em wide, which is how text is centred and cut to fit.
+// every character is 0.6 em wide, which is how text is centered and cut to fit.
 
 const (
 	pageW = 612.0 // US Letter, in points
@@ -56,8 +56,8 @@ func (p *page) text(f font, size, x, y float64, s string) {
 	p.op("BT %s %.2f Tf %.3f %.3f Td (%s) Tj ET", f, size, x, pageH-y, pdfString(s))
 }
 
-// centred writes s centred on cx.
-func (p *page) centred(f font, size, cx, y float64, s string) {
+// centered writes s centered on cx.
+func (p *page) centered(f font, size, cx, y float64, s string) {
 	p.text(f, size, cx-width(s, size)/2, y, s)
 }
 

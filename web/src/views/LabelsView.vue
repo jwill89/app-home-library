@@ -188,7 +188,7 @@ async function saveRule() {
         <p class="prose-text mb-4 text-sm text-ink-muted">
           Print an alignment sheet on plain paper, lay it over a sheet of labels, and hold both up
           to a window. If the outlines sit to the left of the labels, move the printing right by
-          that many millimetres; if they sit high, move it down. Negative numbers go left and up.
+          that many millimeters; if they sit high, move it down. Negative numbers go left and up.
         </p>
         <div class="grid gap-6 md:grid-cols-2">
           <form
@@ -208,8 +208,8 @@ async function saveRule() {
                   show-buttons
                   button-layout="horizontal"
                   :allow-empty="false"
-                  increment-button-aria-label="One millimetre more"
-                  decrement-button-aria-label="One millimetre less"
+                  increment-button-aria-label="One millimeter more"
+                  decrement-button-aria-label="One millimeter less"
                 />
               </FormField>
               <FormField label="Down, mm" :for="`${id}-${s.kind}-y`">
@@ -221,8 +221,8 @@ async function saveRule() {
                   show-buttons
                   button-layout="horizontal"
                   :allow-empty="false"
-                  increment-button-aria-label="One millimetre more"
-                  decrement-button-aria-label="One millimetre less"
+                  increment-button-aria-label="One millimeter more"
+                  decrement-button-aria-label="One millimeter less"
                 />
               </FormField>
             </div>
@@ -264,7 +264,7 @@ async function saveRule() {
             header-class="max-sm:hidden"
             body-class="max-sm:hidden tabular"
           />
-          <Column header="Edit" header-class="column-unlabelled">
+          <Column header="Edit" header-class="column-unlabeled">
             <template #body="{ data }">
               <Button
                 type="button"

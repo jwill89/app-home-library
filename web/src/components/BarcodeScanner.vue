@@ -199,7 +199,7 @@ defineExpose({ start, stop })
   transition: border-color 0.15s;
 }
 
-/* Where the device asks for less motion, the frame takes the hit's colour at once. */
+/* Where the device asks for less motion, the frame takes the hit's color at once. */
 @media (prefers-reduced-motion: reduce) {
   .scanner__target {
     transition: none;

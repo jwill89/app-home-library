@@ -139,7 +139,7 @@ async function gotIt(r: BookRow) {
       <Column header="Wanted since" header-class="max-md:hidden" body-class="max-md:hidden">
         <template #body="{ data }">{{ calendarDate(row(data).wantedOn) }}</template>
       </Column>
-      <Column v-if="session.isOwner" header="Actions" header-class="column-unlabelled">
+      <Column v-if="session.isOwner" header="Actions" header-class="column-unlabeled">
         <template #body="{ data }">
           <div class="flex justify-end">
             <Button

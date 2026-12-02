@@ -5,7 +5,7 @@ import PagePanel from './PagePanel.vue'
 import UnitChoice from './UnitChoice.vue'
 
 // The one shelf form: its inside measurements and its corner braces, typed in inches or
-// centimetres and kept in millimetres.
+// centimeters and kept in millimeters.
 const shelf = defineModel<ShelfInput>({ required: true })
 </script>
 

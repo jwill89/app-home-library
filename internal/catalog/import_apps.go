@@ -217,7 +217,7 @@ func firstOf(list string) string {
 	return ""
 }
 
-// firstLength reads a length with its unit ("9.25 inches", "24 cm") into millimetres.
+// firstLength reads a length with its unit ("9.25 inches", "24 cm") into millimeters.
 func firstLength(s string) int {
 	h, _, _ := lookup.Dimensions(s)
 	return h

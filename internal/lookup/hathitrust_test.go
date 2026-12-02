@@ -18,8 +18,8 @@ func TestParseHathiTrust(t *testing.T) {
 }
 
 func TestMergeHathiTrust(t *testing.T) {
-	// A cataloguer's class number comes before Open Library's; the book's own wording of its
-	// title before a catalogue's.
+	// A cataloger's class number comes before Open Library's; the book's own wording of its
+	// title before a catalog's.
 	recs := map[string]*Record{
 		SourceHathiTrust:  {Title: "The structure of scientific revolutions", DDC: "501", HeightMM: 210, Subjects: []string{"Science -- Philosophy"}},
 		SourceOpenLibrary: {Title: "The Structure of Scientific Revolutions", DDC: "509"},

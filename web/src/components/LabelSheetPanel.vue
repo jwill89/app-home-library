@@ -190,7 +190,7 @@ async function done() {
           </template>
         </template>
       </Column>
-      <Column header="Take off" header-class="column-unlabelled">
+      <Column header="Take off" header-class="column-unlabeled">
         <template #body="{ data }">
           <Button
             type="button"

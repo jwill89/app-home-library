@@ -35,8 +35,8 @@ type LabelSheet struct {
 	labels.Sheet
 	Waiting int64 `json:"waiting"`
 	Enabled bool  `json:"enabled" doc:"Printed at all; spine labels are off until the owner turns them on"`
-	XMM     int64 `json:"xMm" doc:"Millimetres to move the printing right; negative is left"`
-	YMM     int64 `json:"yMm" doc:"Millimetres to move the printing down; negative is up"`
+	XMM     int64 `json:"xMm" doc:"Millimeters to move the printing right; negative is left"`
+	YMM     int64 `json:"yMm" doc:"Millimeters to move the printing down; negative is up"`
 }
 
 // LabelSheetInput is the owner's settings for a kind of label: whether it is printed, and

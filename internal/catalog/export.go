@@ -115,7 +115,7 @@ func inert(cell string) string {
 	return cell
 }
 
-// csvColumns are the books export's columns, one row a copy. Lengths are millimetres, money
+// csvColumns are the books export's columns, one row a copy. Lengths are millimeters, money
 // is dollars, dates are YYYY-MM-DD, and lists are joined with "; ".
 var csvColumns = []string{
 	"Barcode", "Title", "Subtitle", "Authors", "Other contributors", "Series", "Series number",

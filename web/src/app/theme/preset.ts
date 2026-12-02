@@ -186,7 +186,7 @@ function semantic(s: Scheme, surface: Record<number, string>) {
   }
 }
 
-// PrimeVue's components draw some of their own colors from mid-grey steps of the surface,
+// PrimeVue's components draw some of their own colors from mid-gray steps of the surface,
 // which fall short of AAA on these surfaces; each is pointed at a scheme color instead.
 function buttons(s: Scheme) {
   return {
@@ -225,7 +225,7 @@ function buttons(s: Scheme) {
 }
 
 // A choice in a set of buttons: the chosen one is filled with the accent, so the state is
-// told by more than a shade of grey.
+// told by more than a shade of gray.
 function toggleButtons(s: Scheme) {
   return {
     root: {

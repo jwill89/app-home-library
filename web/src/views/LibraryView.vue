@@ -235,7 +235,7 @@ function open(row: BookRow) {
           }}
         </p>
       </template>
-      <Column header="Cover" header-class="column-unlabelled w-16">
+      <Column header="Cover" header-class="column-unlabeled w-16">
         <template #body="{ data }">
           <BookCover
             :cover="(data as BookRow).cover"

@@ -1,0 +1,100 @@
+# Plan: moving onto the component kit
+
+Written 2026-12-01 against shared-components-vue v0.16.1, from Home Library's code. The kit's own plan, and the order every app moves in, is shared-components-vue's `PLAN.md`; this file covers only what is Home Library's.
+
+**Status:** next of the apps to move (decided 2026-12-02), not started. It waits for the American English change still uncommitted (73 entries on 2026-12-02, Go and SQL in `internal/` among them) to ship, since the standards keep a kit move apart from any backend change (components.md).
+
+## Why Home Library goes next
+
+It gives the most for the least of any app left:
+
+- **PrimeVue and `@primeuix/themes` leave.** 58 files import PrimeVue: Button 44, DataTable and Column 22, InputText 21, Dialog 18, Select 17, SelectButton 11, Textarea 7, ToggleSwitch 6, InputNumber 6, AutoComplete 2, IconField 2, Rating 1, ProgressBar 1. The built table chunk alone is 270 KB and the button chunk 106 KB, minified.
+- **The kit already does what Home Library asked of it.** Pages over the rows as well as under them, a choice of page size, group rows, several choices at once in a segmented control, `ask()` with three answers for `useStaleSave`, a toast's own duration and KitDescriptionList from its `detail-list` were built in v0.13.0 and v0.14.0 from Home Library's own copies.
+- **Its tests are ready.** The 22 Vitest specs test logic and mount nothing, and the only PrimeVue classes they name are `usePagedTable`'s paginator ones, which go with it. The end-to-end suite runs axe on 16 signed-in pages and finds things by role (205 `getByRole`, one class locator), so it passes before and after each screen moves.
+- **It proves the Tailwind and PrimeVue setup for Kindred**, which shares its `tailwind.css` layer line, its preset shape and its PrimeVue options, and moves later on the same ground.
+
+## What moves
+
+| Home Library's | The kit's |
+| --- | --- |
+| PrimeVue Button | KitButton, KitIconButton, with `size` where PrimeVue's was small or large |
+| DataTable, Column, `usePagedTable` and its pass-through labels | KitDataTable: `pagesAbove`, `pageSizes`, `groupBy` for SuggestedChanges' subheader rows, and its three-press sort for the two removable ones |
+| InputText, IconField, Textarea, InputNumber | KitTextField with its `before` place for the search icon, KitTextarea (which grows), KitNumberField |
+| Dialog, `useConfirmAction`, `useStaleSave` | KitDialog, `confirm()`, `ask()` |
+| Toast, `useNotice` | KitToastHost, `useToast()`, `setToastDurations()` |
+| Select, AutoComplete (BookPicker, PaperPicker) | KitSelect, KitCombobox with the app's own search |
+| SelectButton, three of them `multiple` | KitSegmentedControl, several at once where it was `multiple` |
+| ToggleSwitch, ProgressBar and QueueProgress | KitSwitch, KitProgress |
+| LibraryTabs (links drawn as tabs) | KitNavList, through the app's router |
+| TagInput | KitTagInput |
+| `app/clipboard.ts` | `copyText()`, which copies text and HTML as this one does |
+| The hidden file inputs in six files, with `capture` and `multiple` | KitFileField, which takes both |
+| The loans' two date inputs | KitDateRangePicker; KitDatePicker for the rest |
+| SubjectList and LateNote | KitBadge |
+| The skip link, PageHeader, PagePanel, the plain `role="alert"` and `role="status"` lines | KitSkipLink, KitPageHeader, KitPagePanel, KitAlert and the empty, error and loading states |
+
+These stay Home Library's: the book cover, the shelf and spine drawings, the perspective crop, and Rating in BookForm (the kit has no rating; a KitRadioGroup of stars is the fallback if it must go).
+
+## Colors
+
+### The palette leaves the preset
+
+Home Library's colors live in PrimeVue's preset (`app/theme/preset.ts`, `schemes.light` and `schemes.dark`), and `tailwind.css` reads them back from the `--p-*` variables PrimeVue writes. Those variables go when PrimeVue does, and every color with them. So the first step moves the palette into a stylesheet of its own (`app/theme/palette.css`): each color once per scheme under `:root` and `.scheme-dark`, the class `app/scheme.ts` already sets on `<html>`. The preset then reads the palette, rather than the palette coming out of the preset, until the preset goes. `contrast.spec.ts` reads `palette.css` from then on.
+
+### What points where
+
+`kit-theme.css`, unlayered on `:root` beside the palette (a custom property is worked out on the element that declares it, and the scheme class sits on `<html>`, which teleported dialogs and toasts still inherit from):
+
+| Kit token | Home Library's |
+| --- | --- |
+| `surface`, `surface-raised`, `surface-sunken` | page, panel, sunken |
+| `text`, `text-muted` | ink, inkMuted |
+| `accent`, `on-accent`, `focus-ring` | accent, accentContrast, accent |
+| `danger`, `on-danger`, `success` | danger, dangerContrast, success |
+| `control-border`, `hairline` | outline, hairline |
+| `warning`, `info` | **new** in both schemes |
+
+Home Library's danger is already one color for words and fills, as the kit's is, so nothing moves there. It has **no warning or info color**: its toasts draw both in ink. Each gets a value in both schemes, at 7:1 on every surface and 3:1 as an icon on its wash, measured by `contrast.spec.ts` running the kit's `TOKEN_PAIRS` through `pairRatio()` in both schemes, as MathBot's does. Success in the light scheme reads 7.08:1 on page and raised, which the kit's pairs hold to the same 7:1; the spec watches it.
+
+## Shapes and type
+
+`--kit-radius-sm: var(--radius-cover)` (3 px) and `--kit-radius-md: var(--radius-control)` (6 px). The fonts are the same system stacks as the kit's, set from Home Library's own so they stay one.
+
+## The cascade
+
+`tailwind.css` line 5 names the layers as `theme, base, primevue, components, utilities`. With no `kit` there, the kit's stylesheet would land after `utilities` and beat every Tailwind class on a kit component. The line becomes `@layer theme, base, primevue, kit, components, utilities;`, so Tailwind's base and PrimeVue sit under the kit and a utility class still wins. About 64 Tailwind classes sit on PrimeVue components in 33 files; each is checked as its component moves, since a class falls on whichever element the kit's component takes it on.
+
+## Stacking
+
+PrimeVue raises its overlays from z-index 1000 and its dialogs from 1100; the kit's dialog is 50, its toasts 60 and its popups 70. While both are on the page, a kit toast or menu would show under a PrimeVue dialog. `kit-theme.css` sets `--kit-layer-*` above PrimeVue's until its last import goes, then back to the kit's scale.
+
+## Toasts sit at the top
+
+The kit's toasts sit at the top of the page, under `--kit-toast-inset-top`. Home Library's show at the bottom, above the tab bar, with a second group at the top for scanning. Either Home Library takes the top for all of them, or the kit gains a bottom placement with its own inset (Decisions for the owner).
+
+## Tests
+
+- **AAA axe first.** `a11y.e2e.ts` runs `WCAG_22_AA` alone. It gains `'wcag2aaa'`, as the Gallery's and TarotGen.io's have, before anything moves, so any finding it brings is Home Library's own and fixed first, and the move is measured against the standard's target.
+- The end-to-end flows already reach the catalog, documents, shelves, stacks (with the 44 px check), the stale save, upkeep, sign-in and offline. Each screen is moved with its flow green before and after.
+- `useStaleSave.spec.ts` mocks `primevue/useconfirm` and `primevue/usetoast`; it mocks the kit's `ask()` in their place, which throws with no KitConfirmHost, and hears the toasts through `onToast()`, with `dismissAllToasts()` after each test, as MathBot's `setup.ts` does.
+
+## Steps
+
+1. Ship the uncommitted change.
+2. Vue to 3.5.46 or later, the kit's peer.
+3. The palette leaves the preset; `contrast.spec.ts` follows; warning and info get their values.
+4. AAA in the end-to-end run, and what it finds fixed.
+5. Install the kit from its release file, v0.17.0 or later; the `kit` layer in `tailwind.css`, `kit-theme.css` with its spec, the kit's `style.css`, `ConfigProvider` with the page's nonce (Reka's Select writes a `<style>` of its own), and the toast, confirm and lightbox hosts. Nothing on screen changes yet.
+6. The shared pieces: buttons, fields, form fields, toasts, `confirm()` and `ask()`, dialogs, the page header and panel, alerts and states.
+7. The lists, table by table onto KitDataTable, and LibraryTabs onto KitNavList.
+8. The rest: selects and pickers, segments, switches, progress, tags, files, dates, badges, the skip link.
+9. PrimeVue and `@primeuix/themes` come out; ESLint refuses `primevue` (packages.md); AGENTS.md's "Every list of records is a PrimeVue DataTable" and its note on PrimeVue's icon style change with it; `--kit-layer-*` goes back to the kit's scale; the `.p-*` sizing and motion rules in `@layer components` are deleted.
+
+## Kit work this needs
+
+None to start. A bottom placement for the toasts if the owner keeps them there.
+
+## Decisions for the owner
+
+- **Toasts:** at the top, as the kit has them, or at the bottom above the tab bar, which the kit would gain.
+- **Warning and info:** their colors in each scheme.

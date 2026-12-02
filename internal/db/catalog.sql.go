@@ -940,7 +940,7 @@ type SeriesDDCRow struct {
 	N   int64
 }
 
-// The number most of a series already has, for a volume no source has catalogued yet.
+// The number most of a series already has, for a volume no source has cataloged yet.
 func (q *Queries) SeriesDDC(ctx context.Context, name string) (*SeriesDDCRow, error) {
 	row := q.db.QueryRowContext(ctx, seriesDDC, name)
 	var i SeriesDDCRow

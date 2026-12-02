@@ -383,7 +383,7 @@ const link = (d: unknown) => d as ShareLink
       <Column header="Last opened" header-class="max-lg:hidden" body-class="max-lg:hidden">
         <template #body="{ data }">{{ day(link(data).lastUsedAt) }}</template>
       </Column>
-      <Column header="Actions" header-class="column-unlabelled">
+      <Column header="Actions" header-class="column-unlabeled">
         <template #body="{ data }">
           <div class="flex flex-wrap justify-end gap-1">
             <Button
@@ -466,7 +466,7 @@ const link = (d: unknown) => d as ShareLink
               />
               <DataTable v-if="chosenBooks.length" :value="chosenBooks" data-key="id">
                 <Column field="title" header="Books chosen" />
-                <Column header="Remove" header-class="column-unlabelled">
+                <Column header="Remove" header-class="column-unlabeled">
                   <template #body="{ data }">
                     <div class="flex justify-end">
                       <Button
@@ -531,7 +531,7 @@ const link = (d: unknown) => d as ShareLink
               <PaperPicker :papers="papers" label="And these papers" @chosen="addPaper" />
               <DataTable v-if="chosenPapers.length" :value="chosenPapers" data-key="key">
                 <Column field="label" header="Papers chosen" />
-                <Column header="Remove" header-class="column-unlabelled">
+                <Column header="Remove" header-class="column-unlabeled">
                   <template #body="{ data }">
                     <div class="flex justify-end">
                       <Button

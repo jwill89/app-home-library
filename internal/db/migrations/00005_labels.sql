@@ -41,7 +41,7 @@ CREATE TABLE label_queue (
     PRIMARY KEY (copy_id, kind)
 );
 
--- Every copy already in the library has yet to be labelled.
+-- Every copy already in the library has yet to be labeled.
 INSERT INTO label_queue (copy_id, kind) SELECT id, 'barcode' FROM copies;
 INSERT INTO label_queue (copy_id, kind) SELECT id, 'spine' FROM copies;
 

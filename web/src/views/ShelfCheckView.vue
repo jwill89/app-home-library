@@ -203,7 +203,7 @@ const misplaced = (d: unknown) => d as Misplaced
               <span v-else class="text-ink-muted">Not yet</span>
             </template>
           </Column>
-          <Column header="Actions" header-class="column-unlabelled">
+          <Column header="Actions" header-class="column-unlabeled">
             <template #body="{ data }">
               <div class="flex justify-end">
                 <Button

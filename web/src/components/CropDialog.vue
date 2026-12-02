@@ -416,7 +416,7 @@ async function finish() {
   pointer-events: none;
 }
 
-/* The point under the corner, at the loupe's centre. */
+/* The point under the corner, at the loupe's center. */
 .crop__cross::before,
 .crop__cross::after {
   content: '';

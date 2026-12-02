@@ -142,7 +142,7 @@ function takeOff(b: CourseBook) {
         </template>
         <Column
           header="Cover"
-          header-class="column-unlabelled w-16 max-sm:hidden"
+          header-class="column-unlabeled w-16 max-sm:hidden"
           body-class="max-sm:hidden"
         >
           <template #body="{ data }">
@@ -171,7 +171,7 @@ function takeOff(b: CourseBook) {
             />
           </template>
         </Column>
-        <Column header="Take off" header-class="column-unlabelled">
+        <Column header="Take off" header-class="column-unlabeled">
           <template #body="{ data }">
             <Button
               type="button"

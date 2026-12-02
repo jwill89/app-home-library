@@ -2461,7 +2461,7 @@ export interface components {
       required: boolean
     }
     Cover: {
-      /** @description The colour most of it is, as #rrggbb, for the book's spine; empty for no cover */
+      /** @description The color most of it is, as #rrggbb, for the book's spine; empty for no cover */
       color: string
       id: string
       widths: number[] | null
@@ -2871,12 +2871,12 @@ export interface components {
       waiting: number
       /**
        * Format: int64
-       * @description Millimetres to move the printing right; negative is left
+       * @description Millimeters to move the printing right; negative is left
        */
       xMm: number
       /**
        * Format: int64
-       * @description Millimetres to move the printing down; negative is up
+       * @description Millimeters to move the printing down; negative is up
        */
       yMm: number
     }

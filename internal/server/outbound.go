@@ -14,7 +14,7 @@ import (
 // and open copies they point to. It reaches the public internet only. A source's record, or a
 // repository's redirect, names the address, so it could otherwise make the server ask its own
 // loopback services, the droplet's other apps, or the cloud's metadata address. The check is
-// made as each connection is dialled, so a redirect or a name that resolves elsewhere later is
+// made as each connection is dialed, so a redirect or a name that resolves elsewhere later is
 // held to it too. A redirect may not fall from https to http.
 func outbound() *http.Client {
 	t := http.DefaultTransport.(*http.Transport).Clone()

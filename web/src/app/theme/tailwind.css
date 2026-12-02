@@ -145,7 +145,7 @@
   }
 
   /* A column named for screen readers that shows no heading: a cover, a row's buttons. */
-  .column-unlabelled .p-datatable-column-title {
+  .column-unlabeled .p-datatable-column-title {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -220,7 +220,7 @@
 
   /* PrimeVue's motion where the device asks for less. A dialog, a list of choices and a toast
      come and go through Vue's transitions, which wait for the animation to end, so each keeps
-     a fade in place of growing or sliding. Colours that change on hover, focus or choosing
+     a fade in place of growing or sliding. Colors that change on hover, focus or choosing
      fade as they do, moving nothing. */
 
   /* A dialog, a confirmation among them, fades in and out without growing. */
@@ -261,7 +261,7 @@
     }
   }
 
-  /* A switch's handle is at its side at once; its colours still change as they do. */
+  /* A switch's handle is at its side at once; its colors still change as they do. */
   @media (prefers-reduced-motion: reduce) {
     .p-toggleswitch-handle {
       transition-property: background, color;

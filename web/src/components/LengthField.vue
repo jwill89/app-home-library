@@ -6,8 +6,8 @@ import { useLength } from '@/composables/useLength'
 import { useUnits } from '@/stores/units'
 import FormField from './FormField.vue'
 
-// The one field for a length: typed in inches or centimetres, as the owner measures, and kept
-// in whole millimetres, as most sources give lengths. Empty is 0, not known.
+// The one field for a length: typed in inches or centimeters, as the owner measures, and kept
+// in whole millimeters, as most sources give lengths. Empty is 0, not known.
 defineProps<{ label: string; hint?: string; required?: boolean }>()
 const mm = defineModel<number>({ required: true })
 const { unit } = storeToRefs(useUnits())

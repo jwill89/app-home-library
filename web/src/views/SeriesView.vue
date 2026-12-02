@@ -317,7 +317,7 @@ async function saveName() {
       </Column>
       <Column
         header="Cover"
-        header-class="column-unlabelled w-16 max-sm:hidden"
+        header-class="column-unlabeled w-16 max-sm:hidden"
         body-class="max-sm:hidden"
       >
         <template #body="{ data }">

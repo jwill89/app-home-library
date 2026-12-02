@@ -89,7 +89,7 @@ func wordIn(s, word string) bool {
 
 var ddcShape = regexp.MustCompile(`^\d{3}(\.\d+)?$`)
 
-// NormalizeDDC turns a Dewey number as catalogues write it ("153.4/2", "823/.92") into the
+// NormalizeDDC turns a Dewey number as catalogs write it ("153.4/2", "823/.92") into the
 // number itself, and drops what is not one: "[Fic]", "B", "[E]".
 func NormalizeDDC(s string) string {
 	s = strings.TrimSpace(s)
@@ -142,7 +142,7 @@ func NormalizeDate(s string) string {
 	return Year(s)
 }
 
-// InvertName turns a catalogue heading ("Kahneman, Daniel, 1934-") into the name as it is
+// InvertName turns a catalog heading ("Kahneman, Daniel, 1934-") into the name as it is
 // read ("Daniel Kahneman"). A heading without a comma is left as it is.
 func InvertName(s string) string {
 	s = trimHeadingStop(s)
@@ -166,7 +166,7 @@ func InvertName(s string) string {
 	return name
 }
 
-// trimHeadingStop drops the comma or full stop a catalogue heading ends with, and keeps the
+// trimHeadingStop drops the comma or full stop a catalog heading ends with, and keeps the
 // stop of an initial or an abbreviation ("J. R. R.", "Jr.").
 func trimHeadingStop(s string) string {
 	s = strings.TrimRight(strings.TrimSpace(s), ", ")
@@ -203,7 +203,7 @@ func SortName(name string) string {
 	return sorted
 }
 
-// cleanField trims the punctuation catalogues leave at the end of a field (" /", " :", ",").
+// cleanField trims the punctuation catalogs leave at the end of a field (" /", " :", ",").
 func cleanField(s string) string {
 	s = strings.TrimSpace(s)
 	for {
@@ -292,7 +292,7 @@ func NormalizeLanguage(s string) string {
 	return ""
 }
 
-// lengthMM reads a length with its unit ("24 cm", "7.9 inches") into millimetres.
+// lengthMM reads a length with its unit ("24 cm", "7.9 inches") into millimeters.
 func lengthMM(value float64, unit string) int {
 	switch u := strings.ToLower(unit); {
 	case strings.HasPrefix(u, "in"):

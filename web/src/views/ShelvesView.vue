@@ -654,7 +654,7 @@ const whereItGoes = computed(() => (place.value ? placeLine(place.value, true) :
             <div class="prose-text text-sm text-ink-muted">{{ areaShelves(data as Area) }}</div>
           </template>
         </Column>
-        <Column header="Actions" header-class="column-unlabelled">
+        <Column header="Actions" header-class="column-unlabeled">
           <template #body="{ data, index }">
             <div class="flex flex-col items-end gap-1 md:flex-row md:justify-end">
               <Button
@@ -775,7 +775,7 @@ const whereItGoes = computed(() => (place.value ? placeLine(place.value, true) :
         >
           <template #body="{ data }">{{ shelfSize(data as ShelfPlan, unit) }}</template>
         </Column>
-        <Column header="Actions" header-class="column-unlabelled">
+        <Column header="Actions" header-class="column-unlabeled">
           <template #body="{ data }">
             <div class="flex flex-col items-end gap-1 md:flex-row md:justify-end">
               <Button

@@ -335,15 +335,15 @@ export function sourceLabel(source: string | undefined): string {
 
 export type Unit = 'in' | 'cm'
 
-// Whole, half, and quarter inches, or whole centimetres: a tape measure's marks, as the owner
+// Whole, half, and quarter inches, or whole centimeters: a tape measure's marks, as the owner
 // reads them.
 const markSteps = { in: [1, 0.5, 0.25], cm: [1] } as const
 
 /**
- * Millimetres in the owner's unit: a tape measure's mark where one comes back to the same
- * millimetres (279 mm is 11 in, not 10.98; 19 mm is 0.75 in), and otherwise three significant
+ * Millimeters in the owner's unit: a tape measure's mark where one comes back to the same
+ * millimeters (279 mm is 11 in, not 10.98; 19 mm is 0.75 in), and otherwise three significant
  * figures (30 mm is 1.18 in, 212 mm 8.35 in, 279 mm 27.9 cm), or more where three would not come
- * back to the same millimetres (1524 mm is 152.4 cm). What is shown is what a field holds, so a
+ * back to the same millimeters (1524 mm is 152.4 cm). What is shown is what a field holds, so a
  * field never changes a length by showing it.
  */
 export function inUnit(mm: number, unit: Unit): number {
@@ -364,7 +364,7 @@ export function inUnit(mm: number, unit: Unit): number {
   return v
 }
 
-/** A measurement in the owner's unit back to whole millimetres. */
+/** A measurement in the owner's unit back to whole millimeters. */
 export function fromUnit(value: number, unit: Unit): number {
   return Math.round(unit === 'in' ? value * 25.4 : value * 10)
 }
@@ -373,10 +373,10 @@ export function fromUnit(value: number, unit: Unit): number {
 export const lengthIn = (mm: number, unit: Unit) => (mm ? `${inUnit(mm, unit)} ${unit}` : '')
 
 /**
- * Where a copy stands in the layout in use: its bookcase, shelf, and area, and with `neighbours`
+ * Where a copy stands in the layout in use: its bookcase, shelf, and area, and with `neighbors`
  * the books either side of it there.
  */
-export function placeLine(p: ShelfPlace, neighbours = false): string {
+export function placeLine(p: ShelfPlace, neighbors = false): string {
   if (!p.inUse) {
     return 'No layout is in use: suggest one on the Shelves page, and put it to use.'
   }
@@ -384,7 +384,7 @@ export function placeLine(p: ShelfPlace, neighbours = false): string {
     return 'The layout in use has no place for it: no area takes it, or its area has no room.'
   }
   const where = `${p.bookcase}, shelf ${p.position} from the top${p.area ? ` (${p.area})` : ''}`
-  const between = !neighbours
+  const between = !neighbors
     ? ''
     : p.after && p.before
       ? `, after ${p.after} and before ${p.before}`

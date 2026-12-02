@@ -195,7 +195,7 @@ const until = (s: string) =>
         <Column header="Last used">
           <template #body="{ data }">{{ day((data as Passkey).lastUsedAt) }}</template>
         </Column>
-        <Column header="Remove" header-class="column-unlabelled">
+        <Column header="Remove" header-class="column-unlabeled">
           <template #body="{ data }">
             <Button
               type="button"

@@ -1,6 +1,6 @@
 import { channels, contrast } from './contrast'
 
-// A book's spine on the Stacks: its cover's main colour, or its category's cloth for a book
+// A book's spine on the Stacks: its cover's main color, or its category's cloth for a book
 // with no cover, made lighter or darker by as little as it takes for its lettering, in near
 // black or white, to reach AAA's 7:1. A spine is the book's own, the same in either scheme.
 
@@ -18,17 +18,17 @@ export const categoryCloth: Record<string, string> = {
   uncategorized: '#46423c',
 }
 
-/** The colours a spine is drawn in: its cloth, and the ink its title and author are in. */
+/** The colors a spine is drawn in: its cloth, and the ink its title and author are in. */
 export interface SpineColors {
   back: string
   ink: string
 }
 
-// A little over 7:1, so that rounding a mixed colour to whole channels never takes it under.
+// A little over 7:1, so that rounding a mixed color to whole channels never takes it under.
 const aaa = 7.05
 
 /**
- * A spine's colours from its cover's main colour (#rrggbb, or empty for none) and its category.
+ * A spine's colors from its cover's main color (#rrggbb, or empty for none) and its category.
  * Of near black and white lettering, the one the cloth needs the smaller change for: the cloth
  * mixed towards white under dark ink, or towards black under white, until they reach 7:1.
  */
@@ -45,7 +45,7 @@ export function spineColors(main: string, category: string): SpineColors {
 }
 
 // How far cloth must be mixed towards target, from 0 to 1, for ink on it to reach AAA, and the
-// colour it makes. Mixing towards white only lightens and towards black only darkens, so the
+// color it makes. Mixing towards white only lightens and towards black only darkens, so the
 // least that does it is found by halving.
 function towards(cloth: string, target: string, ink: string): { by: number; color: string } {
   if (contrast(cloth, ink) >= aaa) {

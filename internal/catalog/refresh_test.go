@@ -31,7 +31,7 @@ func TestDifferences(t *testing.T) {
 		Subtitle:     "book one : a raven's shadow novel",                          // the case and punctuation
 		Format:       "mass_market",
 		Pages:        624,
-		HeightMM:     240, // within a centimetre
+		HeightMM:     240, // within a centimeter
 		ThicknessMM:  25,
 		DDC:          "823.92", // a blank, filled before, never a suggestion
 		Sources:      map[string]string{"title": "openlibrary", "format": "openlibrary", "pages": "openlibrary", "thicknessMm": "loc"},

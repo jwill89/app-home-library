@@ -39,7 +39,7 @@ updates:
       # once it has.
       - dependency-name: vue-tsc
         versions: ['3.3.14']
-      # PrimeVue stays at 4 with its themes at 1, since PrimeVue 5 needs a licence key.
+      # PrimeVue stays at 4 with its themes at 1, since PrimeVue 5 needs a license key.
       - dependency-name: primevue
         update-types: ['version-update:semver-major']
       - dependency-name: '@primeuix/themes'

@@ -128,7 +128,7 @@ type Link struct {
 type Cover struct {
 	ID     string `json:"id"`
 	Widths []int  `json:"widths"`
-	Color  string `json:"color" doc:"The colour most of it is, as #rrggbb, for the book's spine; empty for no cover"`
+	Color  string `json:"color" doc:"The color most of it is, as #rrggbb, for the book's spine; empty for no cover"`
 }
 
 // Copy is one physical copy, and the loan it is out on, if any.

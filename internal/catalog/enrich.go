@@ -260,8 +260,8 @@ func fillBlanks(in *BookInput, p *lookup.Proposal) {
 // those fields, in the form's order. Blanks are filled before, so each one replaces something
 // and is the owner's to take or leave. The same words are no difference, whatever their case,
 // spacing, or punctuation ("Lanham, Md." is "Lanham, Md"); nor is a date the book has more
-// exactly than the source, nor a length within a centimetre: the Library of Congress measures
-// in whole centimetres, rounded up.
+// exactly than the source, nor a length within a centimeter: the Library of Congress measures
+// in whole centimeters, rounded up.
 func differences(in *BookInput, p *lookup.Proposal) []string {
 	fields := []string{}
 	took := func(field string) {

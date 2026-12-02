@@ -1767,7 +1767,7 @@
         "additionalProperties": false,
         "properties": {
           "color": {
-            "description": "The colour most of it is, as #rrggbb, for the book's spine; empty for no cover",
+            "description": "The color most of it is, as #rrggbb, for the book's spine; empty for no cover",
             "type": "string"
           },
           "id": {
@@ -2730,12 +2730,12 @@
             "type": "integer"
           },
           "xMm": {
-            "description": "Millimetres to move the printing right; negative is left",
+            "description": "Millimeters to move the printing right; negative is left",
             "format": "int64",
             "type": "integer"
           },
           "yMm": {
-            "description": "Millimetres to move the printing down; negative is up",
+            "description": "Millimeters to move the printing down; negative is up",
             "format": "int64",
             "type": "integer"
           }

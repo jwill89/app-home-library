@@ -1,12 +1,12 @@
-// WCAG's measure of how far apart two colours read, for the theme's pairs and for a spine's
-// lettering on its cover's colour.
+// WCAG's measure of how far apart two colors read, for the theme's pairs and for a spine's
+// lettering on its cover's color.
 
-/** The channels of a colour written #rrggbb, each 0 to 255. */
+/** The channels of a color written #rrggbb, each 0 to 255. */
 export function channels(hex: string): number[] {
   return (hex.replace('#', '').match(/../g) ?? []).map((x) => parseInt(x, 16))
 }
 
-/** WCAG's relative luminance of a colour written #rrggbb. */
+/** WCAG's relative luminance of a color written #rrggbb. */
 export function luminance(hex: string): number {
   const [r = 0, g = 0, b = 0] = channels(hex).map((c) => {
     const v = c / 255
@@ -15,7 +15,7 @@ export function luminance(hex: string): number {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
 
-/** WCAG's contrast ratio between two colours, the lighter's over the darker's. */
+/** WCAG's contrast ratio between two colors, the lighter's over the darker's. */
 export function contrast(a: string, b: string): number {
   const [hi = 0, lo = 0] = [luminance(a), luminance(b)].sort((x, y) => y - x)
   return (hi + 0.05) / (lo + 0.05)

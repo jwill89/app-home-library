@@ -99,7 +99,7 @@ func (s *Store) Process(ctx context.Context, r io.ReadSeeker) (*Result, error) {
 		}
 		files[FileName(dw)] = b
 	}
-	// The spine's colour, from a picture small enough to read in a moment.
+	// The spine's color, from a picture small enough to read in a moment.
 	files[colorFile] = []byte(MainColor(scale(master, 100, max(1, 100*h/w))))
 	return &Result{Width: w, Height: h, Files: files}, nil
 }
@@ -159,10 +159,10 @@ func scale(src image.Image, w, h int) *image.NRGBA {
 	return dst
 }
 
-// MainColor is the colour most of a picture is, as #rrggbb: its pixels are put into bins of
-// 32 shades a channel, near enough that the eye takes them for one colour, and the fullest
+// MainColor is the color most of a picture is, as #rrggbb: its pixels are put into bins of
+// 32 shades a channel, near enough that the eye takes them for one color, and the fullest
 // bin's average is the answer. An average of the whole picture would be the muddy brown of
-// every colour mixed; a cover's main colour is the one its spine most likely shares.
+// every color mixed; a cover's main color is the one its spine most likely shares.
 func MainColor(img image.Image) string {
 	type bin struct{ n, r, g, b int }
 	var bins [512]bin

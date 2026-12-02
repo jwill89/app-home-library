@@ -117,7 +117,7 @@ WHERE ec.edition_id = ?
 ORDER BY CASE ec.role WHEN 'author' THEN 0 WHEN 'editor' THEN 1 ELSE 2 END, ec.role, ec.position;
 
 -- name: SeriesDDC :one
--- The number most of a series already has, for a volume no source has catalogued yet.
+-- The number most of a series already has, for a volume no source has cataloged yet.
 SELECT e.ddc, count(*) AS n
 FROM editions e JOIN works w ON w.id = e.work_id JOIN series s ON s.id = w.series_id
 WHERE s.name = ? AND e.ddc <> ''

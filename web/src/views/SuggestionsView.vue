@@ -193,7 +193,7 @@ watch(suggesting, (open) => {
           </div>
         </template>
       </Column>
-      <Column header="Actions" header-class="column-unlabelled">
+      <Column header="Actions" header-class="column-unlabeled">
         <template #body="{ data }">
           <div class="flex justify-end">
             <Button

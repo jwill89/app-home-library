@@ -30,7 +30,7 @@ const (
 	// seconds: the session's own deadline moves with every sign-in begun, so it can't be that.
 	sessionSetupUntil = "setup_until"
 
-	// devPasskey stands for a passkey in a dev-session's sign-in, honoured only while every
+	// devPasskey stands for a passkey in a dev-session's sign-in, honored only while every
 	// origin the server answers on is this machine.
 	devPasskey = "development"
 

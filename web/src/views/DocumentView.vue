@@ -312,7 +312,7 @@ const isImage = (f: DocumentFile) => f.contentType.startsWith('image/')
       <DataTable v-if="doc.files?.length" :value="doc.files" data-key="id">
         <Column
           header="Preview"
-          header-class="column-unlabelled w-24 max-sm:hidden"
+          header-class="column-unlabeled w-24 max-sm:hidden"
           body-class="max-sm:hidden"
         >
           <template #body="{ data }">
@@ -352,7 +352,7 @@ const isImage = (f: DocumentFile) => f.contentType.startsWith('image/')
             </div>
           </template>
         </Column>
-        <Column v-if="owner" header="Actions" header-class="column-unlabelled">
+        <Column v-if="owner" header="Actions" header-class="column-unlabeled">
           <template #body="{ data }">
             <div class="flex flex-col items-end gap-1 sm:flex-row sm:justify-end">
               <Button

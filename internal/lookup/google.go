@@ -134,7 +134,7 @@ func ParseGoogle(body []byte, isbn string) (*Record, error) {
 
 var googleLengthRe = regexp.MustCompile(`^(\d+(?:\.\d+)?)\s*([a-z]+)`)
 
-// googleLength reads one of Google's measurements ("20.80 cm") into millimetres; 0 when
+// googleLength reads one of Google's measurements ("20.80 cm") into millimeters; 0 when
 // there is none, or none that makes sense for a book.
 func googleLength(s string) int {
 	m := googleLengthRe.FindStringSubmatch(strings.ToLower(strings.TrimSpace(s)))

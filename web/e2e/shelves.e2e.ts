@@ -7,7 +7,7 @@ test('a bookcase whose bottom shelf is taller keeps each shelf’s own height', 
   const dialog = page.getByRole('dialog', { name: 'Add a bookcase' })
   // A required field's name ends "(required)"; a length's starts with what it measures.
   const length = (name: string) => dialog.getByRole('spinbutton', { name: new RegExp(`^${name}`) })
-  await dialog.getByRole('button', { name: 'Centimetres' }).click()
+  await dialog.getByRole('button', { name: 'Centimeters' }).click()
   await dialog.getByRole('textbox', { name: /^Name/ }).fill('Living room, left')
   await length('Shelves$').fill('3')
   await length('Width, cm').fill('80')
@@ -32,7 +32,7 @@ test('a second bookcase starts from the last one’s measurements, and takes ano
   await page.goto('/shelves')
   await page.getByRole('button', { name: 'Add a bookcase' }).click()
   const dialog = page.getByRole('dialog', { name: 'Add a bookcase' })
-  await dialog.getByRole('button', { name: 'Centimetres' }).click()
+  await dialog.getByRole('button', { name: 'Centimeters' }).click()
   await dialog.getByRole('textbox', { name: /^Name/ }).fill('Living room, right')
   await dialog.getByRole('spinbutton', { name: /^Shelves$/ }).fill('2')
   await dialog.getByRole('button', { name: 'Add the bookcase' }).click()

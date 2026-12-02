@@ -6,7 +6,7 @@ import { spineHeight, spineWidth, surname } from '@/app/stacks'
 import { spineColors } from '@/app/theme/spine'
 
 // The one spine: a book standing on a shelf of the Stacks, as tall and as thick as it is (never
-// narrower than the target size), in its cover's colour, with its title and author along it as
+// narrower than the target size), in its cover's color, with its title and author along it as
 // a real spine has them. It is the button that pulls the book off the shelf.
 const props = defineProps<{
   book: BookRow

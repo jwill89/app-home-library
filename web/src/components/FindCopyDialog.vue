@@ -48,10 +48,10 @@ const versions: Record<string, string> = {
   submittedVersion: 'the author’s draft as submitted, before peer review',
 }
 
-// OpenAlex writes licences as cc-by, cc-by-nc-nd, cc0, public-domain, other-oa.
-function licence(l: string): string {
+// OpenAlex writes licenses as cc-by, cc-by-nc-nd, cc0, public-domain, other-oa.
+function license(l: string): string {
   if (!l) {
-    return 'no licence given: free to read'
+    return 'no license given: free to read'
   }
   if (l === 'cc0') {
     return 'CC0'
@@ -68,7 +68,7 @@ const said = computed(() => {
     return ''
   }
   const what = versions[c.version] ?? 'a copy'
-  return `${what.charAt(0).toUpperCase()}${what.slice(1)}${c.host ? `, in ${c.host}` : ''}; ${licence(c.license)}.`
+  return `${what.charAt(0).toUpperCase()}${what.slice(1)}${c.host ? `, in ${c.host}` : ''}; ${license(c.license)}.`
 })
 
 const library = computed(() =>

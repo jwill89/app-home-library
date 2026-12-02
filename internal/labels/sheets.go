@@ -49,7 +49,7 @@ type Label struct {
 	CallNumber []string // the spine label's lines
 }
 
-// Offset moves everything printed on a sheet, in millimetres: right and down are positive.
+// Offset moves everything printed on a sheet, in millimeters: right and down are positive.
 type Offset struct {
 	X, Y int
 }
@@ -86,7 +86,7 @@ func Render(s Sheet, items []Label, off Offset) ([]byte, error) {
 	return document(fmt.Sprintf("%s labels", s.Name), pages), nil
 }
 
-// inset keeps everything printed this far inside a label's edge, so a millimetre or two of
+// inset keeps everything printed this far inside a label's edge, so a millimeter or two of
 // misalignment still lands on the label.
 const inset = 2 * mm
 
@@ -96,7 +96,7 @@ func barcodeLabel(p *page, x, y float64, s Sheet, l Label) error {
 		return err
 	}
 	total := modules(widths) + 2*quiet
-	// A module of a third of a millimetre or a little less: well over what a phone camera
+	// A module of a third of a millimeter or a little less: well over what a phone camera
 	// needs, and the whole code with its quiet zones still fits inside the inset.
 	module := min(0.33*mm, (s.w-2*inset)/float64(total))
 	codeW := float64(total) * module
@@ -113,7 +113,7 @@ func barcodeLabel(p *page, x, y float64, s Sheet, l Label) error {
 	if t := strings.TrimSpace(l.Title); t != "" {
 		caption += "  " + t
 	}
-	p.centred(bold, size, x+s.w/2, barTop+barH+2.9*mm, fit(caption, size, s.w-2*inset))
+	p.centered(bold, size, x+s.w/2, barTop+barH+2.9*mm, fit(caption, size, s.w-2*inset))
 	return nil
 }
 
@@ -123,16 +123,16 @@ func spineLabel(p *page, x, y float64, s Sheet, l Label) {
 	if len(lines) > 3 {
 		size, lead = 9, 10
 	}
-	// The block of lines sits in the middle of the label, each line centred; a cap height is
+	// The block of lines sits in the middle of the label, each line centered; a cap height is
 	// about 0.6 em, so the first baseline is that far below the block's top.
 	block := lead*float64(len(lines)-1) + 0.6*size
 	baseline := y + (s.h-block)/2 + 0.6*size
 	for i, line := range lines {
-		p.centred(bold, size, x+s.w/2, baseline+float64(i)*lead, fit(line, size, s.w-2*inset))
+		p.centered(bold, size, x+s.w/2, baseline+float64(i)*lead, fit(line, size, s.w-2*inset))
 	}
 }
 
-// Alignment draws every label's outline on a sheet, with a cross at each centre and the
+// Alignment draws every label's outline on a sheet, with a cross at each center and the
 // offset in use written in the top margin. Printed on plain paper and held over a sheet of
 // labels against a window, it shows which way and how far the printer is off.
 func Alignment(s Sheet, off Offset) []byte {
@@ -180,14 +180,14 @@ func Ranges(s Sheet, items []Range, off Offset) []byte {
 		p := pages[len(pages)-1]
 		x, y := s.slot(i, off)
 		cx, w := x+s.w/2, s.w-2*inset
-		p.centred(regular, 6.5, cx, y+inset+1.6*mm, fit(r.Where, 6.5, w))
+		p.centered(regular, 6.5, cx, y+inset+1.6*mm, fit(r.Where, 6.5, w))
 		size := 9.0
 		if r.Last == "" || r.Last == r.First {
-			p.centred(bold, size, cx, y+s.h/2+3*mm, fit(r.First, size, w))
+			p.centered(bold, size, cx, y+s.h/2+3*mm, fit(r.First, size, w))
 			continue
 		}
-		p.centred(bold, size, cx, y+s.h/2+1.2*mm, fit(r.First, size, w))
-		p.centred(bold, size, cx, y+s.h/2+5.2*mm, fit("to "+r.Last, size, w))
+		p.centered(bold, size, cx, y+s.h/2+1.2*mm, fit(r.First, size, w))
+		p.centered(bold, size, cx, y+s.h/2+5.2*mm, fit("to "+r.Last, size, w))
 	}
 	if len(pages) == 0 {
 		pages = append(pages, &page{})

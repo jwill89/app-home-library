@@ -258,7 +258,7 @@ function removeBorrower(b: Borrower) {
             </div>
           </template>
         </Column>
-        <Column header="Actions" header-class="column-unlabelled">
+        <Column header="Actions" header-class="column-unlabeled">
           <template #body="{ data }">
             <div class="flex flex-col items-end gap-1 md:flex-row md:justify-end">
               <Button
@@ -303,7 +303,7 @@ function removeBorrower(b: Borrower) {
           header-class="max-sm:hidden"
           body-class="max-sm:hidden tabular"
         />
-        <Column header="Actions" header-class="column-unlabelled">
+        <Column header="Actions" header-class="column-unlabeled">
           <template #body="{ data }">
             <div class="flex flex-col items-end gap-1 md:flex-row md:justify-end">
               <Button
@@ -375,7 +375,7 @@ function removeBorrower(b: Borrower) {
         <Column header="Returned" header-class="max-md:hidden" body-class="max-md:hidden">
           <template #body="{ data }">{{ calendarDate((data as Loan).returnedOn) }}</template>
         </Column>
-        <Column header="Actions" header-class="column-unlabelled">
+        <Column header="Actions" header-class="column-unlabeled">
           <template #body="{ data }">
             <div class="flex flex-col items-end gap-1 md:flex-row md:justify-end">
               <Button

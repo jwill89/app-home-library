@@ -54,7 +54,7 @@ const row = (data: unknown) => data as Scan
         </div>
       </template>
     </Column>
-    <Column header="Actions" header-class="column-unlabelled">
+    <Column header="Actions" header-class="column-unlabeled">
       <template #body="{ data }">
         <div class="flex flex-col items-end gap-1 md:flex-row md:justify-end">
           <Button

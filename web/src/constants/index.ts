@@ -190,7 +190,7 @@ export const schemes = [
 
 export const unitOptions: { value: Unit; label: string }[] = [
   { value: 'in', label: 'Inches' },
-  { value: 'cm', label: 'Centimetres' },
+  { value: 'cm', label: 'Centimeters' },
 ]
 
 /** The four levels, from the most the log can hold to the least. */

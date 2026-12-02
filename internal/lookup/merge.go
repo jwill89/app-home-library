@@ -46,10 +46,10 @@ type CoverChoice struct {
 }
 
 // The order each field is taken in. Google and Open Library write titles, names, and
-// publishers as the book does; the Library of Congress writes them as a catalogue does
+// publishers as the book does; the Library of Congress writes them as a catalog does
 // (sentence case, names inverted), but its classification and measurements come from
-// a cataloguer with the book in hand. HathiTrust's records are the research libraries'
-// cataloguers' too, so they come next after the Library of Congress' for those, and last for
+// a cataloger with the book in hand. HathiTrust's records are the research libraries'
+// catalogers' too, so they come next after the Library of Congress' for those, and last for
 // the rest. It names no series: what it gives as one is most often a publisher's line
 // ("Bantam spectra book").
 var (

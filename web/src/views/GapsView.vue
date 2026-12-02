@@ -205,7 +205,7 @@ function lookUpEvery() {
           </div>
         </template>
       </Column>
-      <Column header="Actions" header-class="column-unlabelled">
+      <Column header="Actions" header-class="column-unlabeled">
         <template #body="{ data }">
           <div class="flex flex-col items-end gap-1 md:flex-row md:justify-end">
             <RouterLink v-slot="{ navigate }" :to="`/books/${row(data).bookId}/edit`" custom>

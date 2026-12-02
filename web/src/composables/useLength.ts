@@ -3,8 +3,8 @@ import { fromUnit, inUnit } from '@/app/format'
 import { useUnits } from '@/stores/units'
 
 /**
- * A length kept in millimetres, shown and typed in the owner's unit. What was typed stays
- * shown while it still means the same millimetres, so a field never changes under the cursor.
+ * A length kept in millimeters, shown and typed in the owner's unit. What was typed stays
+ * shown while it still means the same millimeters, so a field never changes under the cursor.
  */
 export function useLength(
   get: () => number,

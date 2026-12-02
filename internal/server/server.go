@@ -296,7 +296,7 @@ func (a *App) httpServer() *http.Server {
 	}
 }
 
-// Listen runs the server and the background lookup until the context is cancelled.
+// Listen runs the server and the background lookup until the context is canceled.
 func (a *App) Listen(ctx context.Context) error {
 	srv := a.httpServer()
 	errc := make(chan error, 1)
