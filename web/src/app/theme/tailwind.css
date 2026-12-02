@@ -1,32 +1,33 @@
-/* The theme entry: the Tailwind mapping onto PrimeVue's variables, and base styles.
-   Color values live in preset.ts; this file only names them for utilities and scoped styles. */
+/* The theme entry: the Tailwind mapping onto the palette, and base styles. Color values live
+   in palette.css; this file only names them for utilities and scoped styles. */
 
 /* Declared first so PrimeVue's runtime layer sits under Tailwind's utilities. */
 @layer theme, base, primevue, components, utilities;
 
 @import 'tailwindcss';
+@import './palette.css';
 
 @theme static {
   --color-*: initial;
-  --color-surface-page: var(--p-page-background);
-  --color-surface-panel: var(--p-content-background);
-  --color-hairline: var(--p-content-border-color);
-  --color-outline: var(--p-form-field-border-color);
-  --color-accent: var(--p-primary-color);
-  --color-accent-contrast: var(--p-primary-contrast-color);
-  --color-highlight: var(--p-highlight-background);
-  --color-highlight-ink: var(--p-highlight-color);
-  --color-ink: var(--p-text-color);
-  --color-ink-muted: var(--p-text-muted-color);
-  --color-status-danger: var(--p-status-danger);
-  --color-status-success: var(--p-status-success);
-  --color-shelf-back: var(--p-stacks-back);
-  --color-wood: var(--p-stacks-wood);
-  --color-wood-ink: var(--p-stacks-wood-ink);
-  --color-shade: color-mix(in srgb, var(--p-surface-950), transparent 40%);
+  --color-surface-page: var(--page);
+  --color-surface-panel: var(--panel);
+  --color-hairline: var(--hairline);
+  --color-outline: var(--outline);
+  --color-accent: var(--accent);
+  --color-accent-contrast: var(--accent-contrast);
+  --color-highlight: var(--highlight);
+  --color-highlight-ink: var(--highlight-ink);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-status-danger: var(--danger);
+  --color-status-success: var(--success);
+  --color-shelf-back: var(--shelf-back);
+  --color-wood: var(--wood);
+  --color-wood-ink: var(--wood-ink);
+  --color-shade: color-mix(in srgb, var(--shade), transparent 40%);
 
   /* A mark drawn over the shade or a camera's picture: white in both schemes. */
-  --color-on-shade: var(--p-surface-0);
+  --color-on-shade: var(--on-shade);
 
   /* A book's rounded spine: light along one edge, shadow along the other, on any cloth. */
   --color-spine-lit: rgb(255 255 255 / 20%);

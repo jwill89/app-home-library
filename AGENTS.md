@@ -47,8 +47,8 @@ Read PLAN.md before changing anything structural. It holds the product decisions
 ## UI and accessibility
 
 - WCAG 2.2 AAA is the target, in the light scheme and the dark one alike. A shortfall that cannot be helped is a dated line in docs/decisions.md, never a silent one.
-- Contrast: 7:1 for text, 4.5:1 for large text (24px, or 19px bold), 3:1 for control boundaries, focus rings, and meaningful icons. `src/__tests__/app/theme/contrast.spec.ts` computes every pair from the preset; a new color pair is added there.
-- Colors only through tokens in `web/src/app/theme/`; `npm run lint` fails on a literal color anywhere else. Token names say what they are for (`ink-muted`, `hairline`), never what they look like.
+- Contrast: 7:1 for text, 4.5:1 for large text (24px, or 19px bold), 3:1 for control boundaries, focus rings, and meaningful icons. `src/__tests__/app/theme/contrast.spec.ts` computes every pair from the palette; a new color pair is added there.
+- Colors only through tokens in `web/src/app/theme/`: `palette.css` holds each once for either scheme, `tailwind.css` names them for utilities, and `preset.ts` points PrimeVue's at them; `npm run lint` fails on a literal color anywhere else. Token names say what they are for (`ink-muted`, `hairline`), never what they look like.
 - Light and dark follow the device, or the owner's choice on it in Settings, and are equals: every page is checked in both. The scheme is one class on the page's root (`scheme-dark`), set only by `app/scheme.ts`; nothing styles by `prefers-color-scheme` itself.
 - Every control is at least 44 by 44 CSS pixels, with a pointer or a finger. Focus is always visible. Each animation and transition honors `prefers-reduced-motion` in its own rule; there is no global switch.
 - Prose (descriptions, notes, help) is at most 70 characters wide with line height 1.5 or more, never justified.

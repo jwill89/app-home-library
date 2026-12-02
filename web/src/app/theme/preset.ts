@@ -1,11 +1,11 @@
 import { definePreset } from '@primeuix/themes'
 import Aura from '@primeuix/themes/aura'
 
-// Every color the app uses lives in this directory. The schemes below are the source: the
-// PrimeVue preset is built from them, tailwind.css names them for utilities, and
-// contrast.spec.ts checks every pair the pages put together against WCAG AAA.
+// PrimeVue's theme, pointed at the app's colors (palette.css), which follow the scheme
+// themselves, so a component's tokens are the same in both. The three ramps are the steps
+// PrimeVue takes a color from where the theme leaves one to it.
 
-// Book cloth: the oxblood of an old library binding, the one accent.
+// The accent's, book cloth.
 const cloth = {
   50: '#fdf3f3',
   100: '#fbe5e6',
@@ -20,7 +20,7 @@ const cloth = {
   950: '#3d0f14',
 }
 
-// Paper and ink for the light scheme: warm, like the page of a book.
+// The light scheme's, paper and ink.
 const paper = {
   0: '#ffffff',
   50: '#faf9f7',
@@ -36,7 +36,7 @@ const paper = {
   950: '#12110f',
 }
 
-// Slate for the dark scheme: cool, a reading lamp's room rather than the light one inverted.
+// The dark scheme's, slate.
 const slate = {
   0: '#ffffff',
   50: '#f6f7f9',
@@ -52,225 +52,158 @@ const slate = {
   950: '#111419',
 }
 
-/** The colors of one scheme, named for what they do. */
-export interface Scheme {
-  /** Behind everything. */
-  page: string
-  /** A panel, a dialog, the bars. */
-  panel: string
-  /** Inside a field. */
-  sunken: string
-  /** A secondary button, a hovered row. */
-  raised: string
-  /** Decorative lines between parts; never the only edge of a control. */
-  hairline: string
-  /** The edge of a control: fields, secondary buttons, switches. */
-  outline: string
-  ink: string
-  inkMuted: string
-  accent: string
-  accentHover: string
-  /** Text and icons on the accent. */
-  accentContrast: string
-  /** A selected chip, row, or page. */
-  highlight: string
-  highlightInk: string
-  danger: string
-  dangerHover: string
-  dangerContrast: string
-  success: string
-  /** Behind the books in a bookcase the Stacks draw. */
-  shelfBack: string
-  /** A bookcase's sides and shelves. */
-  wood: string
-  /** Words on a shelf's edge. */
-  woodInk: string
-}
+/** A component's tokens in both schemes: the colors they name follow the scheme. */
+const both = <T>(tokens: T) => ({ light: tokens, dark: tokens })
 
-export const schemes: { light: Scheme; dark: Scheme } = {
-  light: {
-    page: paper[100],
-    panel: paper[0],
-    sunken: paper[0],
-    raised: paper[100],
-    hairline: paper[300],
-    outline: paper[500],
-    ink: paper[900],
-    inkMuted: '#4a453f',
-    accent: cloth[800],
-    accentHover: cloth[900],
-    accentContrast: '#ffffff',
-    highlight: cloth[100],
-    highlightInk: cloth[900],
-    danger: '#8a1c1c',
-    dangerHover: '#701616',
-    dangerContrast: '#ffffff',
-    success: '#1d5c33',
-    // A pale back and a walnut case: light enough that a dark spine and the focus ring stand
-    // out, dark enough that a white one does.
-    shelfBack: '#e9e1d4',
-    wood: '#6b4a2f',
-    woodInk: '#ffffff',
-  },
-  dark: {
-    page: slate[950],
-    panel: slate[900],
-    sunken: slate[950],
-    raised: slate[800],
-    hairline: slate[700],
-    outline: slate[400],
-    ink: slate[50],
-    inkMuted: '#bcc2cc',
-    accent: cloth[200],
-    accentHover: cloth[100],
-    accentContrast: cloth[950],
-    highlight: '#40262c',
-    highlightInk: cloth[100],
-    danger: '#fbb4b4',
-    dangerHover: '#fecaca',
-    dangerContrast: cloth[950],
-    success: '#9ae6b4',
-    shelfBack: slate[800],
-    wood: '#4a3426',
-    woodInk: slate[50],
-  },
-}
-
-function semantic(s: Scheme, surface: Record<number, string>) {
+function semantic(surface: Record<number, string>) {
   return {
     surface,
     primary: {
-      color: s.accent,
-      contrastColor: s.accentContrast,
-      hoverColor: s.accentHover,
-      activeColor: s.accentHover,
+      color: 'var(--accent)',
+      contrastColor: 'var(--accent-contrast)',
+      hoverColor: 'var(--accent-hover)',
+      activeColor: 'var(--accent-hover)',
     },
     highlight: {
-      background: s.highlight,
-      focusBackground: s.highlight,
-      color: s.highlightInk,
-      focusColor: s.highlightInk,
+      background: 'var(--highlight)',
+      focusBackground: 'var(--highlight)',
+      color: 'var(--highlight-ink)',
+      focusColor: 'var(--highlight-ink)',
     },
-    text: { color: s.ink, hoverColor: s.ink, mutedColor: s.inkMuted, hoverMutedColor: s.ink },
+    text: {
+      color: 'var(--ink)',
+      hoverColor: 'var(--ink)',
+      mutedColor: 'var(--ink-muted)',
+      hoverMutedColor: 'var(--ink)',
+    },
     content: {
-      background: s.panel,
-      hoverBackground: s.raised,
-      borderColor: s.hairline,
-      color: s.ink,
-      hoverColor: s.ink,
+      background: 'var(--panel)',
+      hoverBackground: 'var(--raised)',
+      borderColor: 'var(--hairline)',
+      color: 'var(--ink)',
+      hoverColor: 'var(--ink)',
     },
     formField: {
-      background: s.sunken,
-      disabledBackground: s.raised,
-      filledBackground: s.raised,
-      filledHoverBackground: s.raised,
-      filledFocusBackground: s.sunken,
-      borderColor: s.outline,
-      hoverBorderColor: s.inkMuted,
-      focusBorderColor: s.accent,
-      invalidBorderColor: s.danger,
-      color: s.ink,
-      disabledColor: s.inkMuted,
-      placeholderColor: s.inkMuted,
-      invalidPlaceholderColor: s.danger,
-      floatLabelColor: s.inkMuted,
-      floatLabelFocusColor: s.accent,
-      floatLabelActiveColor: s.inkMuted,
-      floatLabelInvalidColor: s.danger,
-      iconColor: s.inkMuted,
+      background: 'var(--sunken)',
+      disabledBackground: 'var(--raised)',
+      filledBackground: 'var(--raised)',
+      filledHoverBackground: 'var(--raised)',
+      filledFocusBackground: 'var(--sunken)',
+      borderColor: 'var(--outline)',
+      hoverBorderColor: 'var(--ink-muted)',
+      focusBorderColor: 'var(--accent)',
+      invalidBorderColor: 'var(--danger)',
+      color: 'var(--ink)',
+      disabledColor: 'var(--ink-muted)',
+      placeholderColor: 'var(--ink-muted)',
+      invalidPlaceholderColor: 'var(--danger)',
+      floatLabelColor: 'var(--ink-muted)',
+      floatLabelFocusColor: 'var(--accent)',
+      floatLabelActiveColor: 'var(--ink-muted)',
+      floatLabelInvalidColor: 'var(--danger)',
+      iconColor: 'var(--ink-muted)',
     },
-    // The app's own tokens, which PrimeVue turns into --p-page-background and --p-status-*.
-    page: { background: s.page },
-    stacks: { back: s.shelfBack, wood: s.wood, woodInk: s.woodInk },
-    status: { danger: s.danger, success: s.success },
   }
 }
 
 // PrimeVue's components draw some of their own colors from mid-gray steps of the surface,
 // which fall short of AAA on these surfaces; each is pointed at a scheme color instead.
-function buttons(s: Scheme) {
-  return {
-    root: {
-      secondary: {
-        background: s.raised,
-        hoverBackground: s.hairline,
-        activeBackground: s.hairline,
-        borderColor: s.outline,
-        hoverBorderColor: s.inkMuted,
-        activeBorderColor: s.inkMuted,
-        color: s.ink,
-        hoverColor: s.ink,
-        activeColor: s.ink,
-        focusRing: { color: s.accent, shadow: 'none' },
-      },
-      danger: {
-        background: s.danger,
-        hoverBackground: s.dangerHover,
-        activeBackground: s.dangerHover,
-        borderColor: s.danger,
-        hoverBorderColor: s.dangerHover,
-        activeBorderColor: s.dangerHover,
-        color: s.dangerContrast,
-        hoverColor: s.dangerContrast,
-        activeColor: s.dangerContrast,
-        focusRing: { color: s.danger, shadow: 'none' },
-      },
+const buttons = {
+  root: {
+    secondary: {
+      background: 'var(--raised)',
+      hoverBackground: 'var(--hairline)',
+      activeBackground: 'var(--hairline)',
+      borderColor: 'var(--outline)',
+      hoverBorderColor: 'var(--ink-muted)',
+      activeBorderColor: 'var(--ink-muted)',
+      color: 'var(--ink)',
+      hoverColor: 'var(--ink)',
+      activeColor: 'var(--ink)',
+      focusRing: { color: 'var(--accent)', shadow: 'none' },
     },
-    text: {
-      primary: { hoverBackground: s.raised, activeBackground: s.raised, color: s.accent },
-      secondary: { hoverBackground: s.raised, activeBackground: s.raised, color: s.inkMuted },
-      danger: { hoverBackground: s.raised, activeBackground: s.raised, color: s.danger },
+    danger: {
+      background: 'var(--danger)',
+      hoverBackground: 'var(--danger-hover)',
+      activeBackground: 'var(--danger-hover)',
+      borderColor: 'var(--danger)',
+      hoverBorderColor: 'var(--danger-hover)',
+      activeBorderColor: 'var(--danger-hover)',
+      color: 'var(--danger-contrast)',
+      hoverColor: 'var(--danger-contrast)',
+      activeColor: 'var(--danger-contrast)',
+      focusRing: { color: 'var(--danger)', shadow: 'none' },
     },
-  }
+  },
+  text: {
+    primary: {
+      hoverBackground: 'var(--raised)',
+      activeBackground: 'var(--raised)',
+      color: 'var(--accent)',
+    },
+    secondary: {
+      hoverBackground: 'var(--raised)',
+      activeBackground: 'var(--raised)',
+      color: 'var(--ink-muted)',
+    },
+    danger: {
+      hoverBackground: 'var(--raised)',
+      activeBackground: 'var(--raised)',
+      color: 'var(--danger)',
+    },
+  },
 }
 
 // A choice in a set of buttons: the chosen one is filled with the accent, so the state is
 // told by more than a shade of gray.
-function toggleButtons(s: Scheme) {
-  return {
-    root: {
-      background: s.raised,
-      checkedBackground: s.raised,
-      hoverBackground: s.raised,
-      borderColor: s.outline,
-      checkedBorderColor: s.outline,
-      color: s.inkMuted,
-      hoverColor: s.ink,
-      checkedColor: s.accentContrast,
-    },
-    content: { checkedBackground: s.accent },
-    icon: { color: s.inkMuted, hoverColor: s.ink, checkedColor: s.accentContrast },
-  }
+const toggleButtons = {
+  root: {
+    background: 'var(--raised)',
+    checkedBackground: 'var(--raised)',
+    hoverBackground: 'var(--raised)',
+    borderColor: 'var(--outline)',
+    checkedBorderColor: 'var(--outline)',
+    color: 'var(--ink-muted)',
+    hoverColor: 'var(--ink)',
+    checkedColor: 'var(--accent-contrast)',
+  },
+  content: { checkedBackground: 'var(--accent)' },
+  icon: {
+    color: 'var(--ink-muted)',
+    hoverColor: 'var(--ink)',
+    checkedColor: 'var(--accent-contrast)',
+  },
 }
 
 // A switch is drawn at the target size: the default is a third of it.
-function switches(s: Scheme) {
-  return {
-    root: {
-      background: s.outline,
-      hoverBackground: s.inkMuted,
-      checkedBackground: s.accent,
-      checkedHoverBackground: s.accentHover,
-    },
-    handle: {
-      background: s.panel,
-      hoverBackground: s.panel,
-      checkedBackground: s.panel,
-      checkedHoverBackground: s.panel,
-    },
-  }
+const switches = {
+  root: {
+    background: 'var(--outline)',
+    hoverBackground: 'var(--ink-muted)',
+    checkedBackground: 'var(--accent)',
+    checkedHoverBackground: 'var(--accent-hover)',
+  },
+  handle: {
+    background: 'var(--panel)',
+    hoverBackground: 'var(--panel)',
+    checkedBackground: 'var(--panel)',
+    checkedHoverBackground: 'var(--panel)',
+  },
 }
 
 // A toast sits on the panel color with a colored edge, so its words keep the panel's contrast.
-function toasts(s: Scheme) {
-  const tone = (color: string) => ({
-    background: s.panel,
-    borderColor: color,
-    color,
-    detailColor: s.ink,
-    closeButton: { hoverBackground: s.raised, focusRing: { color, shadow: 'none' } },
-  })
-  return { success: tone(s.success), error: tone(s.danger), info: tone(s.ink), warn: tone(s.ink) }
+const tone = (color: string) => ({
+  background: 'var(--panel)',
+  borderColor: color,
+  color,
+  detailColor: 'var(--ink)',
+  closeButton: { hoverBackground: 'var(--raised)', focusRing: { color, shadow: 'none' } },
+})
+const toasts = {
+  success: tone('var(--success)'),
+  error: tone('var(--danger)'),
+  info: tone('var(--ink)'),
+  warn: tone('var(--ink)'),
 }
 
 export const preset = definePreset(Aura, {
@@ -284,24 +217,24 @@ export const preset = definePreset(Aura, {
       shadow: 'none',
     },
     colorScheme: {
-      light: semantic(schemes.light, paper),
-      dark: semantic(schemes.dark, slate),
+      light: semantic(paper),
+      dark: semantic(slate),
     },
   },
   components: {
-    button: { colorScheme: { light: buttons(schemes.light), dark: buttons(schemes.dark) } },
+    button: { colorScheme: both(buttons) },
     togglebutton: {
-      colorScheme: { light: toggleButtons(schemes.light), dark: toggleButtons(schemes.dark) },
+      colorScheme: both(toggleButtons),
     },
     toggleswitch: {
       root: { width: '4.5rem', height: '2.75rem', gap: '0.25rem' },
       handle: { size: '2.25rem' },
-      colorScheme: { light: switches(schemes.light), dark: switches(schemes.dark) },
+      colorScheme: both(switches),
     },
     // A toast's close button at the target size: the default is 28 pixels.
     toast: {
       closeButton: { width: '2.75rem', height: '2.75rem' },
-      colorScheme: { light: toasts(schemes.light), dark: toasts(schemes.dark) },
+      colorScheme: both(toasts),
     },
   },
 })

@@ -1,0 +1,78 @@
+/* The app's colors, each once for either scheme: the one place a color is written. Tailwind's
+   names for them are in tailwind.css, PrimeVue's are pointed at them in preset.ts, and
+   contrast.spec.ts checks every pair the pages put together against WCAG AAA. The scheme is the
+   class app/scheme.ts sets on the page's root, which every dialog and toast inherits from. */
+
+/* Light: paper and ink, warm, like the page of a book, with the oxblood of an old library
+   binding as the one accent. */
+:root {
+  /* Behind everything; a panel, a dialog, the bars; inside a field; a secondary button, a
+     hovered row. */
+  --page: #f3f1ed;
+  --panel: #fff;
+  --sunken: #fff;
+  --raised: #f3f1ed;
+
+  /* Decorative lines between parts, never the only edge of a control; and the edge of one:
+     fields, secondary buttons, switches. */
+  --hairline: #d3cdc3;
+  --outline: #7c766c;
+  --ink: #1e1c19;
+  --ink-muted: #4a453f;
+
+  /* The accent, with the text and icons on it. */
+  --accent: #852630;
+  --accent-hover: #6d232c;
+  --accent-contrast: #fff;
+
+  /* A selected chip, row, or page, with its words. */
+  --highlight: #fbe5e6;
+  --highlight-ink: #6d232c;
+
+  /* What a state is, read as words and drawn as marks; danger also fills a button. */
+  --danger: #8a1c1c;
+  --danger-hover: #701616;
+  --danger-contrast: #fff;
+  --success: #1d5c33;
+  --warning: #664a00;
+  --info: #1d4b7a;
+
+  /* Behind the books in a bookcase the Stacks draw, its sides and shelves, and the words on a
+     shelf's edge. A pale back and a walnut case: light enough that a dark spine and the focus
+     ring stand out, dark enough that a white one does. */
+  --shelf-back: #e9e1d4;
+  --wood: #6b4a2f;
+  --wood-ink: #fff;
+
+  /* The shade behind a picture, before it is made see-through, and a mark drawn over it. */
+  --shade: #12110f;
+  --on-shade: #fff;
+}
+
+/* Dark: slate, cool, a reading lamp's room rather than the light one inverted. */
+.scheme-dark {
+  --page: #111419;
+  --panel: #1c2028;
+  --sunken: #111419;
+  --raised: #2b313b;
+  --hairline: #444c5b;
+  --outline: #8791a2;
+  --ink: #f6f7f9;
+  --ink-muted: #bcc2cc;
+  --accent: #f6cfd1;
+  --accent-hover: #fbe5e6;
+  --accent-contrast: #3d0f14;
+  --highlight: #40262c;
+  --highlight-ink: #fbe5e6;
+  --danger: #fbb4b4;
+  --danger-hover: #fecaca;
+  --danger-contrast: #3d0f14;
+  --success: #9ae6b4;
+  --warning: #f2cf7a;
+  --info: #a3cdf5;
+  --shelf-back: #2b313b;
+  --wood: #4a3426;
+  --wood-ink: #f6f7f9;
+  --shade: #111419;
+  --on-shade: #fff;
+}
