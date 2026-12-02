@@ -112,7 +112,6 @@ function checkPrecache(): Plugin {
       outDir = config.build.outDir
     },
     closeBundle: {
-      sequential: true,
       order: 'post',
       handler() {
         const sw = fileURLToPath(new URL(`./${outDir}/sw.js`, import.meta.url))

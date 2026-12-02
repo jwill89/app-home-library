@@ -3,9 +3,19 @@
 # date.
 
 # minimatch 7.0.0 to 11.0.0: denial of service from a crafted glob pattern. It comes with
-# ESLint 10, @eslint/config-array, typescript-eslint and eslint-plugin-jsx-a11y-x (lint/web),
-# which all require ^10.2, and the fix is 11.0.1. Our own lint config writes every pattern.
+# eslint-plugin-jsx-a11y-x 0.2.0, the React lint config's accessibility rules (lint/web),
+# which requires ^10.2.5, and the fix is 11.0.1. The shared lint configs write every pattern
+# it matches.
 [[IgnoredVulns]]
 id = "GHSA-g3hv-75wg-m249"
 ignoreUntil = 2027-02-07
-reason = "Dev tooling only (ESLint through lint/web); the fix, minimatch 11.0.1, is outside ESLint's ^10.2 range."
+reason = "Dev tooling only (eslint-plugin-jsx-a11y-x 0.2.0 through lint/web); the fix, minimatch 11.0.1, is outside its ^10.2.5 range."
+
+# minimatch 7.4.0 to 11.0.7: minimatch.escape() returns a pattern that matches more or less
+# than the text it was given. The same copy as above, through lint/web: the plugin's newest
+# release still requires ^10.2.5, no 10.x carries the fix, 11.0.8, and the plugin never
+# calls escape().
+[[IgnoredVulns]]
+id = "GHSA-c859-jr93-m5j4"
+ignoreUntil = 2027-03-01
+reason = "Dev tooling only (eslint-plugin-jsx-a11y-x 0.2.0 through lint/web), which never calls minimatch.escape(); the fix, minimatch 11.0.8, is outside its ^10.2.5 range."

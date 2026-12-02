@@ -128,7 +128,7 @@ func TestRun(t *testing.T) {
 // gunzip decompresses from into to.
 func gunzip(t *testing.T, from, to string) {
 	t.Helper()
-	in, err := os.Open(from) //nolint:gosec // a snapshot the test just made
+	in, err := os.Open(from)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -137,11 +137,11 @@ func gunzip(t *testing.T, from, to string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	out, err := os.Create(to) //nolint:gosec // a path in the test's own temp folder
+	out, err := os.Create(to)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := io.Copy(out, zr); err != nil { //nolint:gosec // the test's own small snapshot
+	if _, err := io.Copy(out, zr); err != nil {
 		t.Fatal(err)
 	}
 	if err := out.Close(); err != nil {
