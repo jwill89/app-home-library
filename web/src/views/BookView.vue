@@ -736,7 +736,7 @@ function copyLine(c: Copy): string {
                     type="button"
                     severity="secondary"
                     label="Bring it back"
-                    :aria-label="`${c.barcode} is back in the library`"
+                    :aria-label="`Bring it back: copy ${c.barcode}`"
                     @click="bringBack(c)"
                   />
                   <Button
@@ -776,7 +776,7 @@ function copyLine(c: Copy): string {
                     v-if="!c.loan"
                     type="button"
                     text
-                    :aria-label="`Copy ${c.barcode} has left the library`"
+                    :aria-label="`It's gone: copy ${c.barcode} has left the library`"
                     label="It's gone"
                     @click="goneCopy = c"
                   />
@@ -812,7 +812,7 @@ function copyLine(c: Copy): string {
               </p>
               <p v-if="owner && !c.goneAs && places[c.id]?.inUse" class="mt-1 text-sm">
                 {{ placeLine(places[c.id]!) }}
-                <RouterLink to="/shelves" class="text-accent">Shelves</RouterLink>
+                <RouterLink to="/shelves" class="text-accent underline">Shelves</RouterLink>
               </p>
               <div
                 v-if="owner && !c.goneAs"
@@ -829,7 +829,7 @@ function copyLine(c: Copy): string {
                   type="button"
                   text
                   label="Print its labels again"
-                  :aria-label="`Print the labels for ${c.barcode} again`"
+                  :aria-label="`Print its labels again: copy ${c.barcode}`"
                   @click="reprint(c)"
                 />
               </div>
@@ -896,7 +896,7 @@ function copyLine(c: Copy): string {
               severity="danger"
               class="whitespace-nowrap"
               label="Take off"
-              :aria-label="`Take this book off ${courseName((data as CourseUse).course)}`"
+              :aria-label="`Take off the course ${courseName((data as CourseUse).course)}`"
               @click="takeOff(data as CourseUse)"
             />
           </template>

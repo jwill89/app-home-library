@@ -179,7 +179,7 @@ function takeOff(b: CourseBook) {
               severity="danger"
               class="whitespace-nowrap"
               label="Take off"
-              :aria-label="`Take ${(data as CourseBook).title} off the course`"
+              :aria-label="`Take off the course: ${(data as CourseBook).title}`"
               @click="takeOff(data as CourseBook)"
             />
           </template>

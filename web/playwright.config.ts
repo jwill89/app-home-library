@@ -16,4 +16,9 @@ export default defineConfig({
     storageState: 'e2e/.state.json',
     viewport: { width: 1280, height: 900 },
   },
+  // axe runs last, over the library the other tests have filled.
+  projects: [
+    { name: 'flows', testIgnore: 'a11y.e2e.ts' },
+    { name: 'axe', testMatch: 'a11y.e2e.ts', dependencies: ['flows'] },
+  ],
 })

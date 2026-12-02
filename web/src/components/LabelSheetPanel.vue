@@ -197,7 +197,7 @@ async function done() {
             text
             class="whitespace-nowrap"
             label="Skip"
-            :aria-label="`Take the ${sheet.kind} label for ${(data as QueuedLabel).barcode} off the list without printing it`"
+            :aria-label="`Skip the ${sheet.kind} label for ${(data as QueuedLabel).barcode}: take it off the list without printing it`"
             @click="takeOff([(data as QueuedLabel).copyId])"
           />
         </template>

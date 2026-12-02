@@ -265,7 +265,7 @@ async function save() {
               text
               severity="danger"
               label="Remove"
-              :aria-label="`Order by ${keyLabel(k)} no longer`"
+              :aria-label="`Remove ${keyLabel(k)} from the order`"
               :disabled="order.length === 1"
               @click="removeKey(i)"
             />

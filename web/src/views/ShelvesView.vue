@@ -661,7 +661,7 @@ const whereItGoes = computed(() => (place.value ? placeLine(place.value, true) :
                 type="button"
                 text
                 label="Up"
-                :aria-label="`Try ${(data as Area).name} earlier`"
+                :aria-label="`Up: try ${(data as Area).name} earlier`"
                 :disabled="index === 0"
                 @click="moveArea(data as Area, -1)"
               />
@@ -669,7 +669,7 @@ const whereItGoes = computed(() => (place.value ? placeLine(place.value, true) :
                 type="button"
                 text
                 label="Down"
-                :aria-label="`Try ${(data as Area).name} later`"
+                :aria-label="`Down: try ${(data as Area).name} later`"
                 :disabled="index === areas.length - 1"
                 @click="moveArea(data as Area, 1)"
               />
@@ -708,7 +708,7 @@ const whereItGoes = computed(() => (place.value ? placeLine(place.value, true) :
           type="button"
           text
           label="Edit"
-          :aria-label="`Rename or move ${b.name}`"
+          :aria-label="`Edit ${b.name}`"
           @click="editCase(b)"
         />
         <Button

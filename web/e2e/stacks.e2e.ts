@@ -30,7 +30,7 @@ test('a book is found on the shelves, pulled off and put back by the keyboard al
   await page.keyboard.press('Enter')
   await expect(page.getByRole('status').filter({ hasText: '1 book found' })).toBeVisible()
   const spine = page.getByRole('button', {
-    name: `${pullTest.title}, Stacks Series #2, by Stacks Author`,
+    name: `${pullTest.title}, Author, 2, in Stacks Series, by Stacks Author`,
   })
   await expect(spine).toBeFocused()
   await page.keyboard.press('Enter')

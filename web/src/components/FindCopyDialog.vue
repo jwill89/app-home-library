@@ -136,7 +136,8 @@ async function add() {
       </template>
       <p v-else class="prose-text">
         Give your library's search in
-        <RouterLink to="/settings" class="text-accent">Settings</RouterLink> to look for it there.
+        <RouterLink to="/settings" class="text-accent underline">Settings</RouterLink> to look for
+        it there.
       </p>
     </section>
 

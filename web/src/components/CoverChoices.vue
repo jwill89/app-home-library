@@ -28,7 +28,7 @@ interface Tile {
 const tiles = (): Tile[] => [
   ...props.choices.map((c) => ({ value: c.url, url: c.url, name: sourceLabel(c.source) })),
   ...(props.photo ? [{ value: 'photo', url: props.photo, name: 'Your photo' }] : []),
-  ...(props.none ? [{ value: '', name: 'No cover' }] : []),
+  ...(props.none ? [{ value: '', name: 'None' }] : []),
 ]
 
 function sizeText(t: Tile): string {
@@ -39,13 +39,8 @@ function sizeText(t: Tile): string {
   return size ? `${size.width} × ${size.height}` : ''
 }
 
-function nameOf(t: Tile): string {
-  const size = t.url ? sizes.get(t.url) : undefined
-  if (size === 'failed') {
-    return `${t.name}, which could not be shown`
-  }
-  return size ? `${t.name}, ${size.width} by ${size.height} pixels` : t.name
-}
+// The words its tile shows, with a space ending the first part there, or the two would read as one.
+const nameOf = (t: Tile) => [t.name, sizeText(t)].filter(Boolean).join(', ')
 </script>
 
 <template>
@@ -69,7 +64,7 @@ function nameOf(t: Tile): string {
         @failed="() => t.url && sizes.set(t.url, 'failed')"
       />
       <span class="choice__text text-sm">
-        <span>{{ t.value ? t.name : 'None' }}</span>
+        <span>{{ `${t.name} ` }}</span>
         <span v-if="t.url" class="text-ink-muted">{{ sizeText(t) }}</span>
       </span>
       <FontAwesomeIcon v-if="chosen === t.value" :icon="faCheck" class="choice__mark" />

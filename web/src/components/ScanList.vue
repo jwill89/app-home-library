@@ -70,7 +70,7 @@ const row = (data: unknown) => data as Scan
             type="button"
             text
             label="Want it"
-            :aria-label="`Put ${name(row(data))} on the wishlist`"
+            :aria-label="`Want it: put ${name(row(data))} on the wishlist`"
             @click="emit('want', row(data))"
           />
           <Button
@@ -80,8 +80,8 @@ const row = (data: unknown) => data as Scan
             :label="row(data).wantedOn ? 'Got it' : 'Add a copy'"
             :aria-label="
               row(data).wantedOn
-                ? `Got ${name(row(data))}: put it in the library`
-                : `Add another copy of ${name(row(data))}`
+                ? `Got it: put ${name(row(data))} in the library`
+                : `Add a copy of ${name(row(data))}`
             "
             @click="emit('copy', row(data))"
           />
@@ -90,7 +90,7 @@ const row = (data: unknown) => data as Scan
             type="button"
             text
             label="Add by hand"
-            :aria-label="`Add ${row(data).isbn13} by hand`"
+            :aria-label="`Add by hand: ${row(data).isbn13}`"
             @click="emit('byHand', row(data))"
           />
           <Button
@@ -107,7 +107,7 @@ const row = (data: unknown) => data as Scan
             type="button"
             text
             label="Remove"
-            :aria-label="`Take ${name(row(data))} off the list`"
+            :aria-label="`Remove ${name(row(data))} from the list`"
             @click="emit('remove', row(data))"
           />
           <Button

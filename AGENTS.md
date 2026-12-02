@@ -54,6 +54,7 @@ Read PLAN.md before changing anything structural. It holds the product decisions
 - Prose (descriptions, notes, help) is at most 70 characters wide with line height 1.5 or more, never justified.
 - A skip link leads every page in the app's frame, to `<main id="main-content" tabindex="-1">`, moving focus without a hash in the address, and after every move to another page the focus goes to that `main` unless the page focused a field of its own; one `h1` a page, headings in order; landmarks for the bar, the navigation, and the main content. The pages before signing in are a main alone, with nothing to skip.
 - A link standing on its own, not in a sentence, takes `link-target` (a table row's, `row-link`) for its 44-pixel reach. A link inside a sentence is underlined (`underline`), since its color alone is not enough beside muted text (axe's `link-in-text-block`).
+- A control with words on it and a name of its own (`aria-label`) has those words together in the name, best first ("Skip the barcode label for ..."), since a person using voice control says what they see (axe's `label-content-name-mismatch`).
 - Errors say what happened and what to do; a destructive action asks first and says what it removes.
 - Check every page at 390px and at 1280px, in both schemes, with its dialogs open, before calling it done.
 
@@ -69,7 +70,7 @@ Read PLAN.md before changing anything structural. It holds the product decisions
 - The lint configs are shared-tooling's (`web/eslint.config.js`, `web/stylelint.config.mjs`, `web/prettier.config.js`, the TypeScript configs, and `.golangci.yml`, generated from the template with `.golangci.local.yml` on top by `task shared:golangci:sync`). A rule turned off here says why, at the line it does not fit.
 - The Vitest specs live in `web/src/__tests__/`, mirroring the source path, as `*.spec.ts`, on jsdom. The TypeScript configs are `tsconfig.app.json` (the app, without Node's types), `tsconfig.node.json` (the configs, `e2e/` and the scripts), `tsconfig.vitest.json` (the app's, then the shared base, taking in the specs) and a root `tsconfig.json` that only references them for editors.
 - Coverage floors only rise: the front end's in `web/vite.config.ts`, the Go module's in `.github/workflows/ci.yml` and the Taskfile's `test:coverage`, the same number in both (sqlc's output left out of the count).
-- The end-to-end suite runs against the real server built from the tree, on an empty library of its own; `e2e/a11y.e2e.ts` runs every main page through axe at WCAG 2.2 AA, so a new page goes on its list as well as `e2e/pages.e2e.ts`'s.
+- The end-to-end suite runs against the real server built from the tree, on an empty library of its own; `e2e/a11y.e2e.ts` runs every main page through axe at WCAG 2.2 AAA in both color schemes, so a new page goes on its list as well as `e2e/pages.e2e.ts`'s. It is a Playwright project of its own (`axe`) that runs after the others, over the library they filled; with `--no-deps` it runs alone, on an empty one.
 
 ## Known traps
 

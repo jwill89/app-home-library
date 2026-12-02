@@ -213,7 +213,7 @@ function lookUpEvery() {
                 type="button"
                 text
                 label="Edit"
-                :aria-label="`Fill in ${row(data).title} by hand`"
+                :aria-label="`Edit ${row(data).title}`"
                 @click="navigate"
               />
             </RouterLink>
@@ -222,7 +222,7 @@ function lookUpEvery() {
               type="button"
               text
               label="Look up again"
-              :aria-label="`Look ${row(data).title} up again`"
+              :aria-label="`Look up again: ${row(data).title}`"
               :loading="busy === row(data).bookId"
               @click="lookUp(row(data))"
             />

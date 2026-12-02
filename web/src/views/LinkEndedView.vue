@@ -10,7 +10,7 @@ import PublicPage from '@/components/PublicPage.vue'
     </p>
     <p class="text-sm text-ink-muted">
       Your own library?
-      <RouterLink to="/sign-in" class="text-accent">Sign in with a passkey</RouterLink>.
+      <RouterLink to="/sign-in" class="text-accent underline">Sign in with a passkey</RouterLink>.
     </p>
   </PublicPage>
 </template>

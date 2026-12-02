@@ -2,7 +2,7 @@
 
 Written 2026-12-01 against shared-components-vue v0.16.1, from Home Library's code. The kit's own plan, and the order every app moves in, is shared-components-vue's `PLAN.md`; this file covers only what is Home Library's.
 
-**Status:** next of the apps to move (decided 2026-12-02), under way: steps 1 to 3 are done. The American English change and the dependency updates, which touched the backend, were committed on 2026-12-02, so the move starts from a clean tree in a pass of its own (components.md).
+**Status:** next of the apps to move (decided 2026-12-02), under way: steps 1 to 4 are done. The American English change and the dependency updates, which touched the backend, were committed on 2026-12-02, so the move starts from a clean tree in a pass of its own (components.md).
 
 ## Why Home Library goes next
 
@@ -81,8 +81,8 @@ Every toast sits at the top, as the kit has it (decided 2026-12-02): today Home 
 
 ## Tests
 
-- **AAA axe first.** `a11y.e2e.ts` runs `WCAG_22_AA` alone. It gains `'wcag2aaa'`, as the Gallery's and TarotGen.io's have, before anything moves, so any finding it brings is Home Library's own and fixed first, and the move is measured against the standard's target. It runs in both color schemes (decided 2026-12-02), where today's run sees light alone, and after the other specs have filled the library: `a11y.e2e.ts` is first by name, so today it meets an empty one, whatever its comment says.
-- **What it finds**, tried on 2026-12-02 in a copy at 1280 px: on the empty library, nothing in either scheme. On the filled one, the same in both: no contrast finding, and one rule, `label-content-name-mismatch` (WCAG 2.5.3, level A), on the wishlist, Stacks, shelves, labels and gaps pages. A button's name must hold the words it shows: the gaps' "Edit" is named "Fill in ... by hand", a spine shows a surname its name splits from the title. Reading every template finds 18 such buttons beside the spine and the one in ScanList that reads "Got it" or "Add a copy", in dialogs and on pages the run doesn't open among them: AreaDialog, BookView (4), CourseView, DoiSearchDialog, GapsView (2), LabelSheetPanel, ScanList (3), ShelfCheckView, ShelvesView (3), WishlistView.
+- **AAA axe first**: done, 2026-12-02. `a11y.e2e.ts` runs with `'wcag2aaa'`, as the Gallery's and TarotGen.io's do, in both color schemes and after the other specs have filled the library (it was first by name, so it met an empty one), so the move is measured against the standard's target.
+- **What it found**: no contrast finding in either scheme. Buttons whose name left out the words they show (WCAG 2.5.3, level A), fixed on the pages the run opens and, by reading every template, in the dialogs and pages it doesn't. Axe run by hand at 390 and 1280 px in both schemes, on the main pages, the book, series, paper and shelf-check pages, the edit pages and 21 buttons' dialogs, found two links in sentences with no underline, fixed with the three more the templates hold, and one finding that is the dialog's: PrimeVue leaves the page behind an open dialog in reach of axe, so a button there counts as covered. It goes with PrimeVue's Dialog. Not opened: a course's page (the test library has none), the setup page, and the dialogs a source's answer or a camera opens.
 - The end-to-end flows already reach the catalog, documents, shelves, stacks (with the 44 px check), the stale save, upkeep, sign-in and offline. Each screen is moved with its flow green before and after.
 - `useStaleSave.spec.ts` mocks `primevue/useconfirm` and `primevue/usetoast`; it mocks the kit's `ask()` in their place, which throws with no KitConfirmHost, and hears the toasts through `onToast()`, with `dismissAllToasts()` after each test, as MathBot's `setup.ts` does.
 
@@ -91,7 +91,7 @@ Every toast sits at the top, as the kit has it (decided 2026-12-02): today Home 
 1. Commit the American English change, so the move is a pass of its own: done, 2026-12-02.
 2. Vue to 3.5.46 or later, the kit's peer: done, 3.5.46 on 2026-12-02.
 3. The palette leaves the preset; `contrast.spec.ts` follows; warning and info get the values above: done, 2026-12-02. Every variable PrimeVue generates and every Tailwind color came out as before in both schemes.
-4. AAA in the end-to-end run, in both schemes on a filled library, and what it finds fixed.
+4. AAA in the end-to-end run, in both schemes on a filled library, and what it finds fixed: done, 2026-12-02.
 5. Install the kit from its release file, v0.17.0 or later; the `kit` layer in `tailwind.css`, `kit-theme.css` with its spec, the kit's `style.css`, `ConfigProvider` with the page's nonce (Reka's Select writes a `<style>` of its own), and the toast, confirm and lightbox hosts. Nothing on screen changes yet.
 6. The shared pieces: buttons, fields, form fields, toasts, `confirm()` and `ask()`, dialogs, the page header and panel, alerts and states.
 7. The lists, table by table onto KitDataTable, and LibraryTabs onto KitNavList.

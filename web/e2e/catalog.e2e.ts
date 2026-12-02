@@ -27,7 +27,7 @@ test('a wanted book waits on the wishlist until it is got', async ({ page, reque
   await addBook(request, { title: 'Something Wanted' }, true)
   await page.goto('/wishlist')
   await expect(page.getByRole('link', { name: 'Something Wanted' })).toBeVisible()
-  await page.getByRole('button', { name: /Got Something Wanted/ }).click()
+  await page.getByRole('button', { name: /^Got it: put Something Wanted/ }).click()
   await expect(page.getByRole('link', { name: 'Something Wanted' })).toBeHidden()
   await page.goto('/')
   await expect(page.getByText('Something Wanted').first()).toBeVisible()
@@ -43,7 +43,7 @@ test('a copy that has gone keeps its record, and comes back', async ({ page, req
   await dialog.getByLabel('Note').fill('To the school library')
   await dialog.getByRole('button', { name: 'Mark it gone' }).click()
   await expect(page.getByText(/Donated on .*: To the school library/)).toBeVisible()
-  await page.getByRole('button', { name: /is back in the library$/ }).click()
+  await page.getByRole('button', { name: /^Bring it back:/ }).click()
   await expect(page.getByText(/Donated on/)).toBeHidden()
 })
 

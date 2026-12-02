@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { BookRow } from '@/types'
-import { seriesLine } from '@/app/format'
 import { spineHeight, spineWidth, surname } from '@/app/stacks'
 import { spineColors } from '@/app/theme/spine'
 
@@ -25,14 +24,17 @@ const look = computed(() => ({
   '--spine-height': `${String(spineHeight(props.book))}px`,
 }))
 const author = computed(() => surname(props.book))
-// Its name says all the spine shows: the title, the series and its number, and the authors in
-// full.
+// Its name begins with the words the spine shows, in their order, for a person who speaks them to
+// choose it: the title, the surname and the volume. The series and the authors in full follow.
+// On the spine, a space ends each part, or the parts would read as one word.
 const name = computed(() => {
   const b = props.book
   return [
     b.title,
-    b.seriesNumber && seriesLine(b.series, b.seriesNumber),
-    b.authors && `by ${b.authors}`,
+    author.value,
+    b.seriesNumber,
+    b.series && `in ${b.series}`,
+    b.authors !== author.value && `by ${b.authors}`,
   ]
     .filter(Boolean)
     .join(', ')
@@ -50,8 +52,8 @@ const name = computed(() => {
     @click="$emit('pull')"
   >
     <span class="spine__words">
-      <span class="spine__title">{{ book.title }}</span>
-      <span v-if="author" class="spine__author">{{ author }}</span>
+      <span class="spine__title">{{ `${book.title} ` }}</span>
+      <span v-if="author" class="spine__author">{{ `${author} ` }}</span>
     </span>
     <span v-if="book.seriesNumber" class="spine__volume">{{ book.seriesNumber }}</span>
   </button>

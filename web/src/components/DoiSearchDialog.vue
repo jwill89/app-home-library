@@ -87,7 +87,7 @@ function choose(p: DocProposal) {
             <Button
               type="button"
               label="This one"
-              :aria-label="`Use ${paper(data).title}, ${paper(data).doi}`"
+              :aria-label="`This one: ${paper(data).title}, ${paper(data).doi}`"
               @click="choose(paper(data))"
             />
           </div>

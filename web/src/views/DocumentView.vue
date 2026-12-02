@@ -230,7 +230,7 @@ const isImage = (f: DocumentFile) => f.contentType.startsWith('image/')
         <p v-if="doc.authors?.length" class="mt-2">{{ doc.authors.join(', ') }}</p>
         <p v-if="owner && doc.course" class="mt-1 text-ink-muted">
           From
-          <RouterLink :to="`/courses/${doc.courseId}`" class="text-accent">{{
+          <RouterLink :to="`/courses/${doc.courseId}`" class="text-accent underline">{{
             doc.course
           }}</RouterLink>
         </p>
@@ -360,7 +360,7 @@ const isImage = (f: DocumentFile) => f.contentType.startsWith('image/')
                 text
                 class="whitespace-nowrap"
                 :label="(data as DocumentFile).text ? 'The text' : 'Type the text'"
-                :aria-label="`The text of ${(data as DocumentFile).name}`"
+                :aria-label="`${(data as DocumentFile).text ? 'The text' : 'Type the text'} of ${(data as DocumentFile).name}`"
                 @click="showText(data as DocumentFile)"
               />
               <Button

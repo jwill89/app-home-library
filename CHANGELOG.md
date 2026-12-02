@@ -8,6 +8,11 @@ What changes in Home Library, release by release. The format is [Keep a Changelo
 
 - Adopted the shared American English standard: the app's text now reads centimeters, millimeters, and neighbors.
 
+### Fixed
+
+- Voice control finds a button by the words on it, such as "Edit", "Skip" or "Got it", and a book's spine by the title, author and volume it shows.
+- A link inside a sentence is underlined everywhere, so it stands out by more than its color.
+
 ## [1.6.0] - 2026-11-17
 
 ### Added

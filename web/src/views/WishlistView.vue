@@ -128,7 +128,10 @@ async function gotIt(r: BookRow) {
               <div class="text-sm text-ink-muted">{{ row(data).authors }}</div>
               <p v-if="row(data).hadAs" class="text-sm">
                 Had already, in
-                <RouterLink :to="`/books/${row(data).hadAs}`" class="text-accent" @click.stop
+                <RouterLink
+                  :to="`/books/${row(data).hadAs}`"
+                  class="text-accent underline"
+                  @click.stop
                   >another edition</RouterLink
                 >.
               </p>
@@ -146,7 +149,7 @@ async function gotIt(r: BookRow) {
               type="button"
               severity="secondary"
               label="Got it"
-              :aria-label="`Got ${row(data).title}: put it in the library`"
+              :aria-label="`Got it: put ${row(data).title} in the library`"
               @click.stop="gotIt(row(data))"
             />
           </div>

@@ -211,7 +211,7 @@ const misplaced = (d: unknown) => d as Misplaced
                   type="button"
                   text
                   label="It's gone"
-                  :aria-label="`${row(data).barcode} was not found: record it as gone`"
+                  :aria-label="`It's gone: ${row(data).barcode} was not found`"
                   @click="lostCopy = row(data)"
                 />
               </div>
