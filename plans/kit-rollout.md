@@ -2,7 +2,7 @@
 
 Written 2026-12-01 against shared-components-vue v0.16.1, from Home Library's code. The kit's own plan, and the order every app moves in, is shared-components-vue's `PLAN.md`; this file covers only what is Home Library's.
 
-**Status:** next of the apps to move (decided 2026-12-02), not started. It waits for the American English change, committed on 2026-12-02 (Go and SQL in `internal/` among it) and not yet pushed, to ship, since the standards keep a kit move apart from any backend change (components.md).
+**Status:** next of the apps to move (decided 2026-12-02), ready to start. The American English change and the dependency updates, which touched the backend, were committed on 2026-12-02, so the move starts from a clean tree in a pass of its own (components.md).
 
 ## Why Home Library goes next
 
@@ -87,7 +87,7 @@ Every toast sits at the top, as the kit has it (decided 2026-12-02): today Home 
 
 ## Steps
 
-1. Ship the American English change.
+1. Commit the American English change, so the move is a pass of its own: done, 2026-12-02.
 2. Vue to 3.5.46 or later, the kit's peer: done, 3.5.46 on 2026-12-02.
 3. The palette leaves the preset; `contrast.spec.ts` follows; warning and info get the values above.
 4. AAA in the end-to-end run, and what it finds fixed.
