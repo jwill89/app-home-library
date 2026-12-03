@@ -59,6 +59,14 @@
   --container-page: 76rem;
   --container-record: 60rem;
   --container-narrow: 28rem;
+
+  /* The widths a table leaves a lesser column out below (app/columns.ts): each a table's on a page
+     where the window is at the breakpoint of the same name. A line in a cell that stands in for
+     such a column shows below the same width, the table an @container (`@table-md:hidden`). */
+  --container-table-sm: 38rem;
+  --container-table-md: 45rem;
+  --container-table-lg: 61rem;
+  --container-table-xl: 75rem;
 }
 
 @layer base {
@@ -101,8 +109,8 @@
   }
 }
 
-/* What moves or grows, where the device asks for less motion: a fade in place, or a pulse in
-   place of a turn. Each rule below that uses them says what it stands in for. */
+/* What moves or grows, where the device asks for less motion: a fade in place. Each rule below
+   that uses them says what it stands in for. */
 @keyframes fade-in {
   from {
     opacity: 0;
@@ -115,23 +123,12 @@
   }
 }
 
-@keyframes busy-pulse {
-  50% {
-    opacity: 0.5;
-  }
-}
-
 @layer components {
   /* Every control is at least the target size, whatever points at it. */
   .p-inputtext,
   .p-select,
   .p-select-option,
   .p-togglebutton,
-  .p-paginator-first,
-  .p-paginator-prev,
-  .p-paginator-page,
-  .p-paginator-next,
-  .p-paginator-last,
   .p-rating-option {
     min-width: var(--spacing-target);
     min-height: var(--spacing-target);
@@ -141,16 +138,6 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-  }
-
-  /* A column named for screen readers that shows no heading: a cover, a row's buttons. */
-  .column-unlabeled .p-datatable-column-title {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
 
   /* A record's facts, a label beside each value. */
@@ -197,11 +184,6 @@
     text-decoration: underline;
   }
 
-  /* A sortable column's heading is the button that sorts it. */
-  .p-datatable-sortable-column {
-    height: var(--spacing-target);
-  }
-
   /* PrimeVue's motion where the device asks for less. A list of choices comes and goes through
      Vue's transitions, which wait for the animation to end, so it keeps a fade in place of
      growing or sliding. Colors that change on hover, focus or choosing fade as they do, moving
@@ -230,16 +212,6 @@
     .p-progressbar-determinate .p-progressbar-value {
       transition: none;
     }
-  }
-}
-
-/* A busy search's or table's spinner pulses where it is instead of turning. PrimeVue
-   adds its icons' own style outside any layer, after this sheet, so the rule is outside the
-   layers too and names both of the icon's classes to come first. */
-@media (prefers-reduced-motion: reduce) {
-  .p-icon.p-icon-spin {
-    animation-name: busy-pulse;
-    animation-timing-function: ease-in-out;
   }
 }
 

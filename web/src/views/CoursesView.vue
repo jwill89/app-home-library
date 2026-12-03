@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { KitButton, KitPageHeader } from '@jwill89/shared-components-vue'
-import Column from 'primevue/column'
-import DataTable from 'primevue/datatable'
+import { KitButton, KitDataTable, KitPageHeader } from '@jwill89/shared-components-vue'
+import type { KitColumn } from '@jwill89/shared-components-vue'
 import { faPlus } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api } from '@/api/client'
 import type { Course, CourseDetail } from '@/types'
+import { below } from '@/app/columns'
 import { count, courseName, levelLabel, termLabel } from '@/app/format'
 import { useNotice } from '@/composables/useNotice'
 import CourseDialog from '@/components/CourseDialog.vue'
@@ -39,9 +39,15 @@ function added(c: CourseDetail) {
   void router.push(`/courses/${c.id}`)
 }
 
-function open(c: Course) {
-  void router.push(`/courses/${c.id}`)
-}
+// On a phone a row holds the course, its term and school under it, and its books.
+const columns: KitColumn<Course>[] = [
+  { key: 'name', label: 'Course', rowHeader: true, text: courseName },
+  { key: 'term', label: 'When', hideBelow: below.sm, text: termLabel },
+  { key: 'school', label: 'School', hideBelow: below.lg },
+  { key: 'level', label: 'Level', hideBelow: below.xl, text: (c) => levelLabel(c.level) },
+  { key: 'instructor', label: 'Instructor', hideBelow: below.md },
+  { key: 'bookCount', label: 'Books' },
+]
 </script>
 
 <template>
@@ -54,55 +60,26 @@ function open(c: Course) {
       </template>
     </KitPageHeader>
 
-    <DataTable
-      :value="courses"
-      data-key="id"
+    <KitDataTable
+      class="@container"
+      :rows="courses"
+      :columns="columns"
+      row-key="id"
+      label="Courses"
       :loading="!loaded"
-      row-hover
-      class="courses"
-      @row-click="open($event.data as Course)"
+      empty-title="No courses yet"
+      empty-message="Add one, then put the books it used on it."
     >
-      <template #empty>
-        <p class="py-6 text-center text-ink-muted">
-          No courses yet. Add one, then put the books it used on it.
-        </p>
+      <template #cell-name="{ row }">
+        <RouterLink :to="`/courses/${row.id}`" class="row-link">{{ courseName(row) }}</RouterLink>
+        <div class="text-sm font-normal text-ink-muted @table-sm:hidden">{{ termLabel(row) }}</div>
+        <div class="text-sm font-normal text-ink-muted @table-lg:hidden">{{ row.school }}</div>
       </template>
-      <Column header="Course">
-        <template #body="{ data }">
-          <RouterLink :to="`/courses/${(data as Course).id}`" class="row-link" @click.stop>
-            {{ courseName(data as Course) }}
-          </RouterLink>
-          <div class="text-sm text-ink-muted sm:hidden">{{ termLabel(data as Course) }}</div>
-          <div class="text-sm text-ink-muted lg:hidden">{{ (data as Course).school }}</div>
-        </template>
-      </Column>
-      <Column header="When" header-class="max-sm:hidden" body-class="max-sm:hidden">
-        <template #body="{ data }">{{ termLabel(data as Course) }}</template>
-      </Column>
-      <Column
-        field="school"
-        header="School"
-        header-class="max-lg:hidden"
-        body-class="max-lg:hidden"
-      />
-      <Column header="Level" header-class="max-xl:hidden" body-class="max-xl:hidden">
-        <template #body="{ data }">{{ levelLabel((data as Course).level) }}</template>
-      </Column>
-      <Column
-        field="instructor"
-        header="Instructor"
-        header-class="max-md:hidden"
-        body-class="max-md:hidden"
-      />
-      <Column field="bookCount" header="Books" body-class="tabular" />
-    </DataTable>
+      <template #cell-bookCount="{ row }">
+        <span class="tabular">{{ row.bookCount }}</span>
+      </template>
+    </KitDataTable>
 
     <CourseDialog v-model:visible="adding" @saved="added" />
   </div>
 </template>
-
-<style scoped>
-.courses :deep(tbody tr) {
-  cursor: pointer;
-}
-</style>

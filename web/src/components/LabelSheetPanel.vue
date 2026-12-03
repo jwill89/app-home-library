@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { KitAlert, KitButton, KitPagePanel } from '@jwill89/shared-components-vue'
-import Column from 'primevue/column'
-import DataTable from 'primevue/datatable'
+import { KitAlert, KitButton, KitDataTable, KitPagePanel } from '@jwill89/shared-components-vue'
+import type { KitColumn } from '@jwill89/shared-components-vue'
 import { faPrint } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api, apiURL } from '@/api/client'
 import type { LabelSheet, QueuedLabel } from '@/types'
+import { below } from '@/app/columns'
 import { callNumberText, count, labelKindLabel } from '@/app/format'
 import { useNotice } from '@/composables/useNotice'
-import { usePagedTable } from '@/composables/usePagedTable'
 
 // One kind of label sheet: what waits for it, printing it a sheet at a time, and taking what
 // printed well off the list. Labels wait for a full sheet, since a sheet half used should not
@@ -16,9 +15,14 @@ import { usePagedTable } from '@/composables/usePagedTable'
 const props = defineProps<{ sheet: LabelSheet; labels: QueuedLabel[] }>()
 const emit = defineEmits<{ changed: [] }>()
 const notice = useNotice()
-const paged = usePagedTable()
 
 const title = computed(() => labelKindLabel(props.sheet.kind))
+const columns: KitColumn<QueuedLabel>[] = [
+  { key: 'barcode', label: 'Label' },
+  { key: 'title', label: 'Book', rowHeader: true },
+  { key: 'callNumber', label: 'Call number', hideBelow: below.sm },
+  { key: 'actions', label: 'Take off', hideLabel: true },
+]
 const per = computed(() => props.sheet.perSheet)
 const full = computed(() => Math.floor(props.labels.length / per.value))
 const rest = computed(() => props.labels.length % per.value)
@@ -136,62 +140,45 @@ async function done() {
       }}</KitButton>
     </div>
 
-    <DataTable
+    <KitDataTable
       v-if="labels.length"
-      :ref="paged.table"
-      :pt="paged.pt"
-      :value="shown"
-      data-key="copyId"
-      :paginator="shown.length > 10"
-      paginator-position="both"
-      :rows="10"
-      @page="paged.turned"
+      class="@container"
+      :rows="shown"
+      :columns="columns"
+      row-key="copyId"
+      :label="`${title} waiting`"
+      :page-size="10"
+      pages-above
     >
-      <Column header="Label">
-        <template #body="{ data }">
-          <span class="font-mono tabular">{{ (data as QueuedLabel).barcode }}</span>
-        </template>
-      </Column>
-      <Column header="Book">
-        <template #body="{ data }">
-          <RouterLink :to="`/books/${(data as QueuedLabel).bookId}`" class="row-link">{{
-            (data as QueuedLabel).title
-          }}</RouterLink>
-          <div class="font-mono text-sm sm:hidden">
-            {{ callNumberText((data as QueuedLabel).callNumber) }}
+      <template #cell-barcode="{ row }">
+        <span class="font-mono tabular">{{ row.barcode }}</span>
+      </template>
+      <template #cell-title="{ row }">
+        <RouterLink :to="`/books/${row.bookId}`" class="row-link">{{ row.title }}</RouterLink>
+        <div class="font-mono text-sm font-normal @table-sm:hidden">
+          {{ callNumberText(row.callNumber) }}
+        </div>
+        <template v-if="isSpine">
+          <div v-for="m in row.missing ?? []" :key="m" class="text-sm font-normal @table-sm:hidden">
+            {{ missingLabel(m) }}
           </div>
-          <template v-if="isSpine">
-            <div
-              v-for="m in (data as QueuedLabel).missing ?? []"
-              :key="m"
-              class="text-sm sm:hidden"
-            >
-              {{ missingLabel(m) }}
-            </div>
-          </template>
         </template>
-      </Column>
-      <Column header="Call number" header-class="max-sm:hidden" body-class="max-sm:hidden">
-        <template #body="{ data }">
-          <span class="font-mono">{{ callNumberText((data as QueuedLabel).callNumber) }}</span>
-          <template v-if="isSpine">
-            <div v-for="m in (data as QueuedLabel).missing ?? []" :key="m" class="text-sm">
-              {{ missingLabel(m) }}
-            </div>
-          </template>
+      </template>
+      <template #cell-callNumber="{ row }">
+        <span class="font-mono">{{ callNumberText(row.callNumber) }}</span>
+        <template v-if="isSpine">
+          <div v-for="m in row.missing ?? []" :key="m" class="text-sm">{{ missingLabel(m) }}</div>
         </template>
-      </Column>
-      <Column header="Take off" header-class="column-unlabeled">
-        <template #body="{ data }">
-          <KitButton
-            variant="quiet"
-            class="whitespace-nowrap"
-            :aria-label="`Skip the ${sheet.kind} label for ${(data as QueuedLabel).barcode}: take it off the list without printing it`"
-            @click="takeOff([(data as QueuedLabel).copyId])"
-            >Skip</KitButton
-          >
-        </template>
-      </Column>
-    </DataTable>
+      </template>
+      <template #cell-actions="{ row }">
+        <KitButton
+          variant="quiet"
+          class="whitespace-nowrap"
+          :aria-label="`Skip the ${sheet.kind} label for ${row.barcode}: take it off the list without printing it`"
+          @click="takeOff([row.copyId])"
+          >Skip</KitButton
+        >
+      </template>
+    </KitDataTable>
   </KitPagePanel>
 </template>

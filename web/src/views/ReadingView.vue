@@ -1,13 +1,18 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useId } from 'vue'
-import { KitFormField, KitPageHeader, KitPagePanel } from '@jwill89/shared-components-vue'
+import {
+  KitDataTable,
+  KitFormField,
+  KitPageHeader,
+  KitPagePanel,
+} from '@jwill89/shared-components-vue'
+import type { KitColumn } from '@jwill89/shared-components-vue'
 import { storeToRefs } from 'pinia'
-import Column from 'primevue/column'
-import DataTable from 'primevue/datatable'
 import Select from 'primevue/select'
 import { api } from '@/api/client'
-import type { BookRow, FinishedRead, ReadingStats } from '@/types'
+import type { BookRow, FinishedRead, ReadingStats, ReadingYear } from '@/types'
 import { calendarDate, count } from '@/app/format'
+import { below } from '@/app/columns'
 import { useLibrary } from '@/stores/library'
 import { useNotice } from '@/composables/useNotice'
 import BookCover from '@/components/BookCover.vue'
@@ -46,8 +51,23 @@ const summary = computed(() => {
   const y = stats.value?.years?.[0]
   return y ? `${count(y.books, 'book')} finished in ${y.year}` : ''
 })
-const book = (d: unknown) => d as BookRow
-const read = (d: unknown) => d as FinishedRead
+
+const nowColumns: KitColumn<BookRow>[] = [{ key: 'title', label: 'Book', rowHeader: true }]
+const yearColumns: KitColumn<ReadingYear>[] = [
+  { key: 'year', label: 'Year', rowHeader: true },
+  { key: 'books', label: 'Books' },
+  { key: 'pages', label: 'Pages', text: (y) => y.pages.toLocaleString() },
+]
+const readColumns: KitColumn<FinishedRead>[] = [
+  { key: 'title', label: 'Book', rowHeader: true },
+  { key: 'finishedOn', label: 'Finished', text: (r) => calendarDate(r.finishedOn) },
+  {
+    key: 'pages',
+    label: 'Pages',
+    hideBelow: below.sm,
+    text: (r) => (r.pages ? String(r.pages) : ''),
+  },
+]
 </script>
 
 <template>
@@ -57,35 +77,35 @@ const read = (d: unknown) => d as FinishedRead
 
     <div class="flex flex-col gap-6">
       <KitPagePanel title="Reading now">
-        <DataTable :value="now" data-key="id" :loading="!listLoaded">
-          <template #empty><p class="text-ink-muted">Nothing is being read.</p></template>
-          <Column header="Book">
-            <template #body="{ data }">
-              <div class="flex items-start gap-3">
-                <BookCover :cover="book(data).cover" :title="book(data).title" :width="48" />
-                <div class="min-w-0">
-                  <RouterLink :to="`/books/${book(data).id}`" class="row-link">{{
-                    book(data).title
-                  }}</RouterLink>
-                  <div class="text-sm text-ink-muted">{{ book(data).authors }}</div>
-                </div>
+        <KitDataTable
+          :rows="now"
+          :columns="nowColumns"
+          row-key="id"
+          label="Reading now"
+          :loading="!listLoaded"
+          empty-title="Nothing is being read"
+        >
+          <template #cell-title="{ row: b }">
+            <div class="flex items-start gap-3">
+              <BookCover :cover="b.cover" :title="b.title" :width="48" />
+              <div class="min-w-0">
+                <RouterLink :to="`/books/${b.id}`" class="row-link">{{ b.title }}</RouterLink>
+                <div class="text-sm font-normal text-ink-muted">{{ b.authors }}</div>
               </div>
-            </template>
-          </Column>
-        </DataTable>
+            </div>
+          </template>
+        </KitDataTable>
       </KitPagePanel>
 
       <KitPagePanel title="Each year">
-        <DataTable :value="stats?.years ?? []" data-key="year" :loading="!stats">
-          <template #empty><p class="text-ink-muted">No book has been finished yet.</p></template>
-          <Column field="year" header="Year" />
-          <Column field="books" header="Books" />
-          <Column header="Pages">
-            <template #body="{ data }">{{
-              (data as { pages: number }).pages.toLocaleString()
-            }}</template>
-          </Column>
-        </DataTable>
+        <KitDataTable
+          :rows="stats?.years ?? []"
+          :columns="yearColumns"
+          row-key="year"
+          label="Each year"
+          :loading="!stats"
+          empty-title="No book has been finished yet"
+        />
       </KitPagePanel>
 
       <KitPagePanel v-if="years.length" title="Finished">
@@ -99,21 +119,16 @@ const read = (d: unknown) => d as FinishedRead
             option-value="value"
           />
         </KitFormField>
-        <DataTable :value="inYear" :data-key="(r: FinishedRead) => `${r.bookId}-${r.finishedOn}`">
-          <Column header="Book">
-            <template #body="{ data }">
-              <RouterLink :to="`/books/${read(data).bookId}`" class="row-link">{{
-                read(data).title
-              }}</RouterLink>
-            </template>
-          </Column>
-          <Column header="Finished">
-            <template #body="{ data }">{{ calendarDate(read(data).finishedOn) }}</template>
-          </Column>
-          <Column header="Pages" header-class="max-sm:hidden" body-class="max-sm:hidden">
-            <template #body="{ data }">{{ read(data).pages || '' }}</template>
-          </Column>
-        </DataTable>
+        <KitDataTable
+          :rows="inYear"
+          :columns="readColumns"
+          :row-key="(r: FinishedRead) => `${r.bookId}-${r.finishedOn}`"
+          :label="`Finished in ${year}`"
+        >
+          <template #cell-title="{ row: r }">
+            <RouterLink :to="`/books/${r.bookId}`" class="row-link">{{ r.title }}</RouterLink>
+          </template>
+        </KitDataTable>
       </KitPagePanel>
     </div>
   </div>

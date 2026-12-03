@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
-import Column from 'primevue/column'
-import DataTable from 'primevue/datatable'
 import { faPlus, faTrash } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api } from '@/api/client'
 import type { BookRow } from '@/types'
 import { emptyCopy } from '@/app/book'
-import { confirm, KitButton, KitPageHeader } from '@jwill89/shared-components-vue'
+import { confirm, KitButton, KitDataTable, KitPageHeader } from '@jwill89/shared-components-vue'
+import type { KitColumn } from '@jwill89/shared-components-vue'
+import { below } from '@/app/columns'
 import { calendarDate, count } from '@/app/format'
 import { useLibrary } from '@/stores/library'
 import { useNotice } from '@/composables/useNotice'
@@ -21,7 +20,6 @@ const library = useLibrary()
 const { wishlist, loaded } = storeToRefs(library)
 const session = useSession()
 const notice = useNotice()
-const router = useRouter()
 onMounted(() => {
   if (!loaded.value) {
     void library.load()
@@ -32,7 +30,25 @@ const summary = computed(() => {
   const n = wishlist.value.length
   return loaded.value ? `${count(n, 'book')} wanted` : ''
 })
-const row = (data: unknown) => data as BookRow
+const columns = computed<KitColumn<BookRow>[]>(() => [
+  { key: 'title', label: 'Book', rowHeader: true },
+  {
+    key: 'wantedOn',
+    label: 'Wanted since',
+    hideBelow: below.md,
+    text: (r) => calendarDate(r.wantedOn),
+  },
+  ...(session.isOwner
+    ? [
+        {
+          key: 'actions',
+          label: 'Actions',
+          hideLabel: true,
+          align: 'end',
+        } satisfies KitColumn<BookRow>,
+      ]
+    : []),
+])
 
 // Wanted books the house has in another edition (an import's hardcover of the owner's
 // paperback): each says so, and they come off the list together, after asking.
@@ -102,54 +118,35 @@ async function gotIt(r: BookRow) {
       </template>
     </KitPageHeader>
 
-    <DataTable
-      :value="wishlist"
-      data-key="id"
+    <KitDataTable
+      :rows="wishlist"
+      :columns="columns"
+      row-key="id"
+      label="Wishlist"
       :loading="!loaded"
-      row-hover
-      @row-click="router.push(`/books/${row($event.data).id}`)"
+      empty-title="Nothing wanted yet"
+      empty-message="Add a book you want, or put one on the list from a scan."
     >
-      <template #empty>
-        <p class="py-6 text-center text-ink-muted">
-          Nothing wanted yet. Add a book you want, or put one on the list from a scan.
-        </p>
+      <template #cell-title="{ row }">
+        <div class="flex items-start gap-3">
+          <BookCover :cover="row.cover" :title="row.title" :width="48" />
+          <div class="min-w-0">
+            <RouterLink :to="`/books/${row.id}`" class="row-link">{{ row.title }}</RouterLink>
+            <div class="text-sm font-normal text-ink-muted">{{ row.authors }}</div>
+            <p v-if="row.hadAs" class="text-sm font-normal">
+              Had already, in
+              <RouterLink :to="`/books/${row.hadAs}`" class="text-accent underline"
+                >another edition</RouterLink
+              >.
+            </p>
+          </div>
+        </div>
       </template>
-      <Column header="Book">
-        <template #body="{ data }">
-          <div class="flex items-start gap-3">
-            <BookCover :cover="row(data).cover" :title="row(data).title" :width="48" />
-            <div class="min-w-0">
-              <RouterLink :to="`/books/${row(data).id}`" class="row-link">{{
-                row(data).title
-              }}</RouterLink>
-              <div class="text-sm text-ink-muted">{{ row(data).authors }}</div>
-              <p v-if="row(data).hadAs" class="text-sm">
-                Had already, in
-                <RouterLink
-                  :to="`/books/${row(data).hadAs}`"
-                  class="text-accent underline"
-                  @click.stop
-                  >another edition</RouterLink
-                >.
-              </p>
-            </div>
-          </div>
-        </template>
-      </Column>
-      <Column header="Wanted since" header-class="max-md:hidden" body-class="max-md:hidden">
-        <template #body="{ data }">{{ calendarDate(row(data).wantedOn) }}</template>
-      </Column>
-      <Column v-if="session.isOwner" header="Actions" header-class="column-unlabeled">
-        <template #body="{ data }">
-          <div class="flex justify-end">
-            <KitButton
-              :aria-label="`Got it: put ${row(data).title} in the library`"
-              @click.stop="gotIt(row(data))"
-              >Got it</KitButton
-            >
-          </div>
-        </template>
-      </Column>
-    </DataTable>
+      <template #cell-actions="{ row }">
+        <KitButton :aria-label="`Got it: put ${row.title} in the library`" @click="gotIt(row)"
+          >Got it</KitButton
+        >
+      </template>
+    </KitDataTable>
   </div>
 </template>

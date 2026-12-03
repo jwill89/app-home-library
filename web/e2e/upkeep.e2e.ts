@@ -149,7 +149,7 @@ test('a link of one paper alone: the visitor has that paper, and no books', asyn
   await dialog.getByLabel('And these papers').fill('Shared Alone')
   await page.getByRole('option', { name: /A Paper Shared Alone/ }).click()
   await expect(
-    dialog.getByRole('cell', { name: 'A Paper Shared Alone', exact: true }),
+    dialog.getByRole('rowheader', { name: 'A Paper Shared Alone', exact: true }),
   ).toBeVisible()
   await dialog.getByRole('button', { name: 'Make the link' }).click()
   const url = await page.getByRole('textbox', { name: 'Link' }).inputValue()

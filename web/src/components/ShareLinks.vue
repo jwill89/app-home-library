@@ -1,7 +1,5 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, useId, watch } from 'vue'
-import Column from 'primevue/column'
-import DataTable from 'primevue/datatable'
 import SelectButton from 'primevue/selectbutton'
 import ToggleSwitch from 'primevue/toggleswitch'
 import {
@@ -16,12 +14,15 @@ import {
   KitAlert,
   KitButton,
   KitCombobox,
+  KitDataTable,
   KitDialog,
   KitFormField,
   KitPagePanel,
   KitTextField,
   confirm,
 } from '@jwill89/shared-components-vue'
+import type { KitColumn } from '@jwill89/shared-components-vue'
+import { below } from '@/app/columns'
 import { addDays, count, courseLabel, day, endOf, lastDay, listed, today } from '@/app/format'
 import { categories } from '@/constants'
 import { useLibrary } from '@/stores/library'
@@ -178,6 +179,10 @@ function addBook(b: BookRow) {
 function removeBook(b: number) {
   scope.value.bookIds = (scope.value.bookIds ?? []).filter((x) => x !== b)
 }
+const bookColumns: KitColumn<(typeof chosenBooks.value)[number]>[] = [
+  { key: 'title', label: 'Books chosen', rowHeader: true },
+  { key: 'actions', label: 'Remove', hideLabel: true, align: 'end' },
+]
 
 // The papers a link shows, a course's whole and one by one, in one list.
 interface PaperChoice {
@@ -203,7 +208,10 @@ const chosenPapers = computed<PaperChoice[]>(() => [
     label: papers.value.find((d) => d.id === p)?.title ?? 'A paper no longer here',
   })),
 ])
-const choice = (d: unknown) => d as PaperChoice
+const paperColumns: KitColumn<PaperChoice>[] = [
+  { key: 'label', label: 'Papers chosen', rowHeader: true },
+  { key: 'actions', label: 'Remove', hideLabel: true, align: 'end' },
+]
 const courseToAdd = ref<number | null>(null)
 const courseOptions = computed(() =>
   courses.value
@@ -365,7 +373,15 @@ const header = computed(() => {
   }
   return editing.value ? `Change the link for ${editing.value.name}` : 'Make a share link'
 })
-const link = (d: unknown) => d as ShareLink
+const columns: KitColumn<ShareLink>[] = [
+  { key: 'name', label: 'For', rowHeader: true },
+  { key: 'createdAt', label: 'Made', hideBelow: below.md, text: (s) => day(s.createdAt) },
+  { key: 'expiresAt', label: 'Works', hideBelow: below.sm, text: goodUntil },
+  // Settings is a record's width, where a table in a box is 57rem at most, never `lg`'s 61rem: it
+  // shows from `md`, on any window it showed on before and a little narrower.
+  { key: 'lastUsedAt', label: 'Last opened', hideBelow: below.md, text: (s) => day(s.lastUsedAt) },
+  { key: 'actions', label: 'Actions', hideLabel: true, align: 'end' },
+]
 </script>
 
 <template>
@@ -377,44 +393,37 @@ const link = (d: unknown) => d as ShareLink
       notes; they cannot change anything. Anyone holding the link can use it, so give each person or
       group their own, and revoke it when it is done.
     </p>
-    <DataTable :value="shares" data-key="id" class="mb-4">
-      <template #empty><p class="text-ink-muted">No share links.</p></template>
-      <Column header="For">
-        <template #body="{ data }">
-          <div class="font-semibold">{{ link(data).name }}</div>
-          <div class="text-sm text-ink-muted">{{ shows(link(data).scope) }}</div>
-          <!-- On a phone the name's column takes when the link works, and the room. -->
-          <div class="text-sm text-ink-muted sm:hidden">{{ goodUntil(link(data)) }}</div>
-        </template>
-      </Column>
-      <Column header="Made" header-class="max-md:hidden" body-class="max-md:hidden">
-        <template #body="{ data }">{{ day(link(data).createdAt) }}</template>
-      </Column>
-      <Column header="Works" header-class="max-sm:hidden" body-class="max-sm:hidden">
-        <template #body="{ data }">{{ goodUntil(link(data)) }}</template>
-      </Column>
-      <Column header="Last opened" header-class="max-lg:hidden" body-class="max-lg:hidden">
-        <template #body="{ data }">{{ day(link(data).lastUsedAt) }}</template>
-      </Column>
-      <Column header="Actions" header-class="column-unlabeled">
-        <template #body="{ data }">
-          <div class="flex flex-wrap justify-end gap-1">
-            <KitButton
-              variant="quiet"
-              :aria-label="`Change the link for ${link(data).name}`"
-              @click="change(link(data))"
-              ><template #icon><FontAwesomeIcon :icon="faPen" /></template>Change</KitButton
-            >
-            <KitButton
-              variant="quiet"
-              :aria-label="`Revoke the link for ${link(data).name}`"
-              @click="revoke(link(data))"
-              >Revoke</KitButton
-            >
-          </div>
-        </template>
-      </Column>
-    </DataTable>
+    <KitDataTable
+      class="mb-4 @container"
+      :rows="shares"
+      :columns="columns"
+      row-key="id"
+      label="Share links"
+      empty-title="No share links"
+    >
+      <template #cell-name="{ row }">
+        {{ row.name }}
+        <div class="text-sm font-normal text-ink-muted">{{ shows(row.scope) }}</div>
+        <!-- Where the table is narrow the name's column takes when the link works, and the room. -->
+        <div class="text-sm font-normal text-ink-muted @table-sm:hidden">{{ goodUntil(row) }}</div>
+      </template>
+      <template #cell-actions="{ row }">
+        <div class="flex flex-wrap justify-end gap-1">
+          <KitButton
+            variant="quiet"
+            :aria-label="`Change the link for ${row.name}`"
+            @click="change(row)"
+            ><template #icon><FontAwesomeIcon :icon="faPen" /></template>Change</KitButton
+          >
+          <KitButton
+            variant="quiet"
+            :aria-label="`Revoke the link for ${row.name}`"
+            @click="revoke(row)"
+            >Revoke</KitButton
+          >
+        </div>
+      </template>
+    </KitDataTable>
     <KitButton variant="primary" @click="start"
       ><template #icon><FontAwesomeIcon :icon="faLink" /></template>Make a share link</KitButton
     >
@@ -487,21 +496,22 @@ const link = (d: unknown) => d as ShareLink
                 hint="Each shown whatever its kind. Type a title, an author, a series, or an ISBN."
                 @chosen="addBook"
               />
-              <DataTable v-if="chosenBooks.length" :value="chosenBooks" data-key="id">
-                <Column field="title" header="Books chosen" />
-                <Column header="Remove" header-class="column-unlabeled">
-                  <template #body="{ data }">
-                    <div class="flex justify-end">
-                      <KitButton
-                        variant="quiet"
-                        :aria-label="`Remove ${(data as BookRow).title}`"
-                        @click="removeBook((data as BookRow).id)"
-                        >Remove</KitButton
-                      >
-                    </div>
-                  </template>
-                </Column>
-              </DataTable>
+              <KitDataTable
+                v-if="chosenBooks.length"
+                :rows="chosenBooks"
+                :columns="bookColumns"
+                row-key="id"
+                label="Books chosen"
+              >
+                <template #cell-actions="{ row }">
+                  <KitButton
+                    variant="quiet"
+                    :aria-label="`Remove ${row.title}`"
+                    @click="removeBook(row.id)"
+                    >Remove</KitButton
+                  >
+                </template>
+              </KitDataTable>
             </template>
             <KitFormField
               v-if="scope.books !== 'none'"
@@ -551,21 +561,22 @@ const link = (d: unknown) => d as ShareLink
                 />
               </KitFormField>
               <PaperPicker :papers="papers" label="And these papers" @chosen="addPaper" />
-              <DataTable v-if="chosenPapers.length" :value="chosenPapers" data-key="key">
-                <Column field="label" header="Papers chosen" />
-                <Column header="Remove" header-class="column-unlabeled">
-                  <template #body="{ data }">
-                    <div class="flex justify-end">
-                      <KitButton
-                        variant="quiet"
-                        :aria-label="`Remove ${choice(data).label}`"
-                        @click="removePaper(choice(data))"
-                        >Remove</KitButton
-                      >
-                    </div>
-                  </template>
-                </Column>
-              </DataTable>
+              <KitDataTable
+                v-if="chosenPapers.length"
+                :rows="chosenPapers"
+                :columns="paperColumns"
+                row-key="key"
+                label="Papers chosen"
+              >
+                <template #cell-actions="{ row }">
+                  <KitButton
+                    variant="quiet"
+                    :aria-label="`Remove ${row.label}`"
+                    @click="removePaper(row)"
+                    >Remove</KitButton
+                  >
+                </template>
+              </KitDataTable>
             </template>
           </div>
         </KitPagePanel>

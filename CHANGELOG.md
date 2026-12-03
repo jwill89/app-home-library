@@ -20,6 +20,11 @@ What changes in Home Library, release by release. The format is [Keep a Changelo
 - Page titles and boxes have a new look, with a larger title and heading and more room inside a box on a wide screen, and the trail of pages over a title is divided by "/". Each part of a form, such as a book's "This edition", has a heading, so a screen reader can move to it from its list of headings, and says the part's name as it goes into any field in it.
 - A message that stays on a page sits in a box tinted by its kind, with an icon: "No connection" over a list kept on the device, what an import brought in, a link or a code shown only once, the labels just sent to print, and a form's error that has no field of its own.
 - A list that holds nothing says so in a line of its own with what to do, such as the Stacks before the first book, or a paper with no files.
+- Lists have a new look: the library, papers, loans, shelves and every other list. The buttons that turn a long list's pages are above the list as well as below it, as before, and say which page of how many is showing.
+- A row of the library, papers, courses or wishlist opens its book, paper or course by the link on its title, where a press anywhere on the row opened it.
+- On a phone, a list leaves out the columns it has no room for, as before, and a list inside a box does so a little sooner.
+- The search for a paper's DOI lists what Crossref found, each with its "This one" button, rather than in a table.
+- The Books, Wishlist, Series, Reading, Papers and Stacks tabs have a new look: the current one is on a tinted background as well as in bold over its accent bar.
 
 ### Fixed
 

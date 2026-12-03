@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
-import { KitButton, KitPageHeader, KitTextField } from '@jwill89/shared-components-vue'
-import Column from 'primevue/column'
-import DataTable from 'primevue/datatable'
+import {
+  KitButton,
+  KitDataTable,
+  KitPageHeader,
+  KitTextField,
+} from '@jwill89/shared-components-vue'
+import type { KitColumn, KitSort } from '@jwill89/shared-components-vue'
 import {
   faArrowsRotate,
   faMagnifyingGlass,
@@ -12,15 +15,13 @@ import {
 import { api } from '@/api/client'
 import type { DocumentRow, DocumentSuggestions } from '@/types'
 import { useFeed } from '@/composables/useFeed'
+import { below } from '@/app/columns'
 import { count, documentKindLabel } from '@/app/format'
 import { useNotice } from '@/composables/useNotice'
-import { usePagedTable } from '@/composables/usePagedTable'
 import { useSession } from '@/stores/session'
 import LibraryTabs from '@/components/LibraryTabs.vue'
 import SuggestedChanges from '@/components/SuggestedChanges.vue'
 
-const paged = usePagedTable()
-const router = useRouter()
 const notice = useNotice()
 const session = useSession()
 
@@ -52,14 +53,15 @@ watch(search, () => {
 })
 
 // The list sorts by any column; by title until the owner chooses another. A search's answers
-// come best match first, until a column is chosen.
-const sortField = ref<string | undefined>('title')
-const sortOrder = ref<1 | -1 | 0 | undefined>(1)
+// come best match first, until a column is chosen, from their first page.
+const sort = ref<KitSort | null>({ key: 'title', direction: 'ascending' })
+const page = ref(1)
 watch(searched, (now, before) => {
+  page.value = 1
   if (now && !before) {
-    sortField.value = undefined
-  } else if (!now && sortField.value === undefined) {
-    ;[sortField.value, sortOrder.value] = ['title', 1]
+    sort.value = null
+  } else if (!now && sort.value === null) {
+    sort.value = { key: 'title', direction: 'ascending' }
   }
 })
 // The words the Kind and Year columns sort by, beside each row.
@@ -71,7 +73,41 @@ const shown = computed(() =>
   })),
 )
 type Row = (typeof shown.value)[number]
-const row = (d: unknown) => d as Row
+
+const columns = computed<KitColumn<Row>[]>(() => [
+  { key: 'title', label: 'Paper', sortable: true, rowHeader: true },
+  { key: 'kindLabel', label: 'Kind', sortable: true, hideBelow: below.md },
+  {
+    key: 'year',
+    label: 'Year',
+    sortable: true,
+    hideBelow: below.md,
+    sortValue: (r) => r.published,
+  },
+  ...(session.isOwner
+    ? [
+        {
+          key: 'course',
+          label: 'Course',
+          sortable: true,
+          hideBelow: below.lg,
+        } satisfies KitColumn<Row>,
+      ]
+    : []),
+  { key: 'files', label: 'Files', sortable: true, hideBelow: below.sm, sortValue: (r) => r.files },
+])
+
+// A list with nothing in it says why: nothing has the words searched, or nothing is here yet.
+const empty = computed(() =>
+  searched.value
+    ? { title: 'Nothing has those words', message: 'Try fewer, or other ones.' }
+    : session.isOwner
+      ? {
+          title: 'No papers yet',
+          message: 'Add an article, a handout, or a syllabus, with a PDF or photos of its pages.',
+        }
+      : { title: 'No papers are shared here', message: undefined },
+)
 
 // Every paper with a DOI asked about again, one after another: blanks filled, and what
 // Crossref gives otherwise offered together at the end.
@@ -144,10 +180,6 @@ function marked(snippet: string): { text: string; match: boolean }[] {
 
 const byline = (r: DocumentRow) =>
   [(r.authors ?? []).join(', '), r.container, r.published.slice(0, 4)].filter(Boolean).join(' · ')
-
-function open(r: DocumentRow) {
-  void router.push(`/papers/${r.id}`)
-}
 </script>
 
 <template>
@@ -185,94 +217,40 @@ function open(r: DocumentRow) {
       ><template #before><FontAwesomeIcon :icon="faMagnifyingGlass" /></template
     ></KitTextField>
 
-    <DataTable
-      :ref="paged.table"
-      v-model:sort-field="sortField"
-      v-model:sort-order="sortOrder"
-      :pt="paged.pt"
-      :value="shown"
-      data-key="id"
+    <KitDataTable
+      v-model:sort="sort"
+      v-model:page="page"
+      class="@container"
+      :rows="shown"
+      :columns="columns"
+      row-key="id"
+      label="Papers"
+      :page-size="50"
+      pages-above
+      clearable-sort
       :loading="!loaded"
-      :paginator="shown.length > 50"
-      paginator-position="both"
-      :rows="50"
-      removable-sort
-      row-hover
-      class="documents"
-      @page="paged.turned"
-      @row-click="open($event.data as DocumentRow)"
+      :empty-title="empty.title"
+      :empty-message="empty.message"
     >
-      <template #empty>
-        <p class="py-6 text-center text-ink-muted">
-          {{
-            searched
-              ? 'Nothing has those words. Try fewer, or other ones.'
-              : session.isOwner
-                ? 'No papers yet. Add an article, a handout, or a syllabus, with a PDF or photos of its pages.'
-                : 'No papers are shared here.'
-          }}
+      <template #cell-title="{ row }">
+        <RouterLink :to="`/papers/${row.id}`" class="row-link">{{ row.title }}</RouterLink>
+        <div v-if="byline(row)" class="text-sm font-normal text-ink-muted">{{ byline(row) }}</div>
+        <div class="text-sm font-normal text-ink-muted @table-md:hidden">{{ row.kindLabel }}</div>
+        <p v-if="row.snippet" class="snippet mt-1 text-sm font-normal">
+          <template v-for="(part, i) in marked(row.snippet)" :key="i"
+            ><mark v-if="part.match">{{ part.text }}</mark
+            ><template v-else>{{ part.text }}</template></template
+          >
         </p>
       </template>
-      <Column header="Paper" field="title" sortable>
-        <template #body="{ data }">
-          <RouterLink :to="`/papers/${(data as DocumentRow).id}`" class="row-link" @click.stop>
-            {{ (data as DocumentRow).title }}
-          </RouterLink>
-          <div v-if="byline(data as DocumentRow)" class="text-sm text-ink-muted">
-            {{ byline(data as DocumentRow) }}
-          </div>
-          <div class="text-sm text-ink-muted md:hidden">
-            {{ documentKindLabel((data as DocumentRow).kind) }}
-          </div>
-          <p v-if="(data as DocumentRow).snippet" class="snippet mt-1 text-sm">
-            <template v-for="(part, i) in marked((data as DocumentRow).snippet)" :key="i"
-              ><mark v-if="part.match">{{ part.text }}</mark
-              ><template v-else>{{ part.text }}</template></template
-            >
-          </p>
-        </template>
-      </Column>
-      <Column
-        header="Kind"
-        field="kindLabel"
-        sortable
-        header-class="max-md:hidden"
-        body-class="max-md:hidden"
-      >
-        <template #body="{ data }">{{ row(data).kindLabel }}</template>
-      </Column>
-      <Column
-        header="Year"
-        field="published"
-        sortable
-        header-class="max-md:hidden"
-        body-class="max-md:hidden tabular"
-      >
-        <template #body="{ data }">{{ row(data).year }}</template>
-      </Column>
-      <Column
-        v-if="session.isOwner"
-        field="course"
-        header="Course"
-        sortable
-        header-class="max-lg:hidden"
-        body-class="max-lg:hidden"
-      />
-      <Column
-        header="Files"
-        field="files"
-        sortable
-        header-class="max-sm:hidden"
-        body-class="max-sm:hidden tabular"
-      >
-        <template #body="{ data }">
-          {{ (data as DocumentRow).files }}
-          <div v-if="(data as DocumentRow).reading" class="text-sm text-ink-muted">
-            {{ (data as DocumentRow).reading }} being read
-          </div>
-        </template>
-      </Column>
-    </DataTable>
+      <template #cell-year="{ row }">
+        <span class="tabular">{{ row.year }}</span>
+      </template>
+      <template #cell-files="{ row }">
+        <span class="tabular">{{ row.files }}</span>
+        <div v-if="row.reading" class="text-sm text-ink-muted">{{ row.reading }} being read</div>
+      </template>
+    </KitDataTable>
 
     <SuggestedChanges
       v-if="session.isOwner"
@@ -284,10 +262,6 @@ function open(r: DocumentRow) {
 </template>
 
 <style scoped>
-.documents :deep(tbody tr) {
-  cursor: pointer;
-}
-
 .snippet {
   max-width: 70ch;
   line-height: 1.5;

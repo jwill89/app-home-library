@@ -3,11 +3,10 @@ import { ref, watch } from 'vue'
 import {
   KitButton,
   KitDialog,
+  KitEmptyState,
   KitErrorState,
   KitLoadingState,
 } from '@jwill89/shared-components-vue'
-import Column from 'primevue/column'
-import DataTable from 'primevue/datatable'
 import { api } from '@/api/client'
 import type { DocProposal } from '@/types'
 import { calendarDate, listed } from '@/app/format'
@@ -43,7 +42,6 @@ async function search() {
   found.value = data.candidates ?? []
 }
 
-const paper = (d: unknown) => d as DocProposal
 // A long list of authors is cut short: the first three tell one paper from another.
 const people = (names: string[] | null) =>
   (names ?? []).length > 3
@@ -70,40 +68,35 @@ function choose(p: DocProposal) {
       :message="problem"
       @retry="search"
     />
-    <DataTable v-else :value="found" data-key="doi">
-      <template #empty>
-        <p class="prose-text text-ink-muted">
-          Crossref has nothing close to that title. Check it, or fill the details in yourself.
-        </p>
-      </template>
-      <Column header="Paper">
-        <template #body="{ data }">
-          <div class="font-semibold">{{ paper(data).title }}</div>
-          <div class="text-sm">{{ people(paper(data).authors) }}</div>
+    <KitEmptyState
+      v-else-if="!found.length"
+      title="Crossref has nothing close to that title"
+      message="Check it, or fill the details in yourself."
+    />
+    <!-- A few candidates to choose among: a button each, beside what tells them apart. -->
+    <ul v-else class="mt-4 divide-y divide-hairline" aria-label="Papers Crossref found">
+      <li
+        v-for="p in found"
+        :key="p.doi"
+        class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3"
+      >
+        <div class="min-w-0 flex-1 basis-64">
+          <div class="font-semibold">{{ p.title }}</div>
+          <div class="text-sm">{{ people(p.authors) }}</div>
           <div class="text-sm text-ink-muted">
-            {{
-              [paper(data).container, calendarDate(paper(data).published)]
-                .filter(Boolean)
-                .join(' · ')
-            }}
+            {{ [p.container, calendarDate(p.published)].filter(Boolean).join(' · ') }}
           </div>
           <!-- A DOI is one long word: it breaks anywhere, so the choice beside it stays in view. -->
-          <div class="font-mono text-sm break-all">{{ paper(data).doi }}</div>
-        </template>
-      </Column>
-      <Column header="Actions" header-class="column-unlabeled">
-        <template #body="{ data }">
-          <div class="flex justify-end">
-            <KitButton
-              variant="primary"
-              :aria-label="`This one: ${paper(data).title}, ${paper(data).doi}`"
-              @click="choose(paper(data))"
-              >This one</KitButton
-            >
-          </div>
-        </template>
-      </Column>
-    </DataTable>
+          <div class="font-mono text-sm break-all">{{ p.doi }}</div>
+        </div>
+        <KitButton
+          variant="primary"
+          :aria-label="`This one: ${p.title}, ${p.doi}`"
+          @click="choose(p)"
+          >This one</KitButton
+        >
+      </li>
+    </ul>
     <template #footer>
       <KitButton @click="open = false">None of these</KitButton>
     </template>

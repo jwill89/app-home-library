@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useId, useTemplateRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import Column from 'primevue/column'
-import DataTable from 'primevue/datatable'
 import {
   faArrowsRotate,
   faFileArrowUp,
@@ -17,6 +15,7 @@ import type { Document, DocumentFile, DocumentSuggestions } from '@/types'
 import {
   KitAlert,
   KitButton,
+  KitDataTable,
   KitDialog,
   KitEmptyState,
   KitErrorState,
@@ -27,6 +26,8 @@ import {
   KitTextarea,
   confirm,
 } from '@jwill89/shared-components-vue'
+import type { KitColumn } from '@jwill89/shared-components-vue'
+import { below } from '@/app/columns'
 import { addDocumentFile, documentCite, documentFileTypes } from '@/app/documents'
 import {
   calendarDate,
@@ -52,6 +53,13 @@ const notice = useNotice()
 const uid = useId()
 // A visitor reads a paper their link shows and opens its files; the rest is the owner's.
 const { isOwner: owner } = useSession()
+const fileColumns: KitColumn<DocumentFile>[] = [
+  { key: 'preview', label: 'Preview', hideLabel: true, width: '6rem', hideBelow: below.sm },
+  { key: 'name', label: 'File', rowHeader: true },
+  ...(owner
+    ? [{ key: 'actions', label: 'Actions', hideLabel: true } satisfies KitColumn<DocumentFile>]
+    : []),
+]
 
 const doc = ref<Document | null>(null)
 // Why the paper couldn't be loaded, while none is shown. A load that fails with the paper on
@@ -325,69 +333,57 @@ const isImage = (f: DocumentFile) => f.contentType.startsWith('image/')
         title="No files yet"
         message="Photograph each page, or add the PDF. The words in them are read in the background, so a search finds them."
       />
-      <DataTable v-if="doc.files?.length" :value="doc.files" data-key="id">
-        <Column
-          header="Preview"
-          header-class="column-unlabeled w-24 max-sm:hidden"
-          body-class="max-sm:hidden"
-        >
-          <template #body="{ data }">
-            <a
-              :href="fileURL(doc.id, (data as DocumentFile).id)"
-              target="_blank"
-              rel="noopener"
-              class="block"
+      <KitDataTable
+        v-if="doc.files?.length"
+        :rows="doc.files"
+        :columns="fileColumns"
+        row-key="id"
+        label="Files"
+      >
+        <template #cell-preview="{ row: f }">
+          <a :href="fileURL(doc.id, f.id)" target="_blank" rel="noopener" class="block">
+            <img
+              v-if="isImage(f)"
+              :src="fileURL(doc.id, f.id)"
+              :alt="`${f.name}, opens in a new tab`"
+              loading="lazy"
+              class="thumb"
+            />
+            <span v-else class="thumb"
+              ><FontAwesomeIcon :icon="faFilePdf" class="text-2xl" /><span class="sr-only"
+                >{{ f.name }}, opens in a new tab</span
+              ></span
             >
-              <img
-                v-if="isImage(data as DocumentFile)"
-                :src="fileURL(doc.id, (data as DocumentFile).id)"
-                :alt="`${(data as DocumentFile).name}, opens in a new tab`"
-                loading="lazy"
-                class="thumb"
-              />
-              <span v-else class="thumb"
-                ><FontAwesomeIcon :icon="faFilePdf" class="text-2xl" /><span class="sr-only"
-                  >{{ (data as DocumentFile).name }}, opens in a new tab</span
-                ></span
-              >
-            </a>
-          </template>
-        </Column>
-        <Column header="File">
-          <template #body="{ data }">
-            <a
-              :href="fileURL(doc.id, (data as DocumentFile).id)"
-              target="_blank"
-              rel="noopener"
-              class="row-link break-all"
-              >{{ (data as DocumentFile).name }}</a
+          </a>
+        </template>
+        <template #cell-name="{ row: f }">
+          <a
+            :href="fileURL(doc.id, f.id)"
+            target="_blank"
+            rel="noopener"
+            class="row-link break-all"
+            >{{ f.name }}</a
+          >
+          <div class="text-sm font-normal text-ink-muted">{{ fileSize(f.size) }}</div>
+          <div v-if="owner" class="text-sm font-normal">
+            {{ textStatusLabel(f.textStatus) }}
+          </div>
+        </template>
+        <template #cell-actions="{ row: f }">
+          <div class="flex flex-col items-end gap-1 sm:flex-row sm:justify-end">
+            <KitButton
+              variant="quiet"
+              class="whitespace-nowrap"
+              :aria-label="`${f.text ? 'The text' : 'Type the text'} of ${f.name}`"
+              @click="showText(f)"
+              >{{ f.text ? 'The text' : 'Type the text' }}</KitButton
             >
-            <div class="text-sm text-ink-muted">{{ fileSize((data as DocumentFile).size) }}</div>
-            <div v-if="owner" class="text-sm">
-              {{ textStatusLabel((data as DocumentFile).textStatus) }}
-            </div>
-          </template>
-        </Column>
-        <Column v-if="owner" header="Actions" header-class="column-unlabeled">
-          <template #body="{ data }">
-            <div class="flex flex-col items-end gap-1 sm:flex-row sm:justify-end">
-              <KitButton
-                variant="quiet"
-                class="whitespace-nowrap"
-                :aria-label="`${(data as DocumentFile).text ? 'The text' : 'Type the text'} of ${(data as DocumentFile).name}`"
-                @click="showText(data as DocumentFile)"
-                >{{ (data as DocumentFile).text ? 'The text' : 'Type the text' }}</KitButton
-              >
-              <KitButton
-                variant="quiet"
-                :aria-label="`Remove ${(data as DocumentFile).name}`"
-                @click="removeFile(data as DocumentFile)"
-                >Remove</KitButton
-              >
-            </div>
-          </template>
-        </Column>
-      </DataTable>
+            <KitButton variant="quiet" :aria-label="`Remove ${f.name}`" @click="removeFile(f)"
+              >Remove</KitButton
+            >
+          </div>
+        </template>
+      </KitDataTable>
     </KitPagePanel>
 
     <KitPagePanel title="Cite it" class="mt-6">

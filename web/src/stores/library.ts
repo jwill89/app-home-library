@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
+import type { KitSort } from '@jwill89/shared-components-vue'
 import { api, isOffline } from '@/api/client'
 import type { BookRow, ReadStatus } from '@/types'
 import { listen } from '@/composables/useFeed'
@@ -23,12 +24,11 @@ export const useLibrary = defineStore('library', () => {
   const format = ref(ALL)
   const category = ref(ALL)
   // Where in the list the owner was, so going back to it from a book lands on the same page.
-  const first = ref(0)
-  const pageRows = ref(50)
-  const sortField = ref('title')
-  const sortOrder = ref<1 | -1 | 0>(1)
+  const page = ref(1)
+  const pageSize = ref(50)
+  const sort = ref<KitSort | null>({ key: 'title', direction: 'ascending' })
   // A new search or filter is a new list, read from its start.
-  watch([search, section, status, format, category], () => (first.value = 0))
+  watch([search, section, status, format, category], () => (page.value = 1))
 
   // When the list came from this device, for want of a connection: the day it was kept.
   const offlineSince = ref('')
@@ -137,10 +137,9 @@ export const useLibrary = defineStore('library', () => {
     status,
     format,
     category,
-    first,
-    pageRows,
-    sortField,
-    sortOrder,
+    page,
+    pageSize,
+    sort,
     sections,
     filtered,
     load,

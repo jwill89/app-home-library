@@ -1,24 +1,23 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useId, watch } from 'vue'
-import Column from 'primevue/column'
-import DataTable from 'primevue/datatable'
 import Select from 'primevue/select'
 import { faArrowsRotate } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api } from '@/api/client'
 import type { BookGaps, Suggestions } from '@/types'
 import {
   KitButton,
+  KitDataTable,
   KitFormField,
   KitPageHeader,
   KitPagePanel,
   confirm,
 } from '@jwill89/shared-components-vue'
+import type { KitColumn } from '@jwill89/shared-components-vue'
 import { useFeed } from '@/composables/useFeed'
 import { count, detailChoices, detailLabel } from '@/app/format'
 import { useNotice } from '@/composables/useNotice'
 import { useQueue } from '@/composables/useQueue'
-import { usePagedTable } from '@/composables/usePagedTable'
-import { maxRefresh, refreshRows } from '@/app/rows'
+import { byTitle, maxRefresh, refreshRows } from '@/app/rows'
 import BookCover from '@/components/BookCover.vue'
 import QueueProgress from '@/components/QueueProgress.vue'
 import SuggestedChanges from '@/components/SuggestedChanges.vue'
@@ -27,7 +26,6 @@ import SuggestedChanges from '@/components/SuggestedChanges.vue'
 // by hand on its Edit page, or looked up again, one now or all in the background; what the
 // background finds otherwise waits on the page of suggested changes.
 const notice = useNotice()
-const paged = usePagedTable()
 const id = useId()
 
 const books = ref<BookGaps[]>([])
@@ -65,14 +63,19 @@ watch(fields, (now) => {
   }
 })
 const shown = computed(() =>
-  field.value === 'any'
-    ? books.value
-    : books.value.filter((b) => (b.missing ?? []).some((m) => m === field.value)),
+  byTitle(
+    field.value === 'any'
+      ? books.value
+      : books.value.filter((b) => (b.missing ?? []).some((m) => m === field.value)),
+  ),
 )
 const summary = computed(() =>
   loaded.value ? `${count(books.value.length, 'book lacks', 'books lack')} something` : '',
 )
-const row = (d: unknown) => d as BookGaps
+const columns: KitColumn<BookGaps>[] = [
+  { key: 'title', label: 'Book', rowHeader: true },
+  { key: 'actions', label: 'Actions', hideLabel: true, align: 'end' },
+]
 const lacks = (b: BookGaps) => (b.missing ?? []).map(detailLabel).join(', ')
 
 const busy = ref(0)
@@ -180,56 +183,44 @@ async function lookUpEvery() {
       />
     </KitFormField>
 
-    <DataTable
-      :ref="paged.table"
-      :pt="paged.pt"
-      :value="shown"
-      data-key="bookId"
-      sort-field="title"
-      :sort-order="1"
+    <KitDataTable
+      :rows="shown"
+      :columns="columns"
+      row-key="bookId"
+      label="Books missing details"
+      :page-size="50"
+      pages-above
       :loading="!loaded"
-      :paginator="shown.length > 50"
-      paginator-position="both"
-      :rows="50"
-      @page="paged.turned"
+      empty-title="Every book has every detail"
     >
-      <template #empty>
-        <p class="py-6 text-center text-ink-muted">Every book has every detail.</p>
+      <template #cell-title="{ row }">
+        <div class="flex items-start gap-3">
+          <BookCover :cover="row.cover" :title="row.title" :width="48" />
+          <div class="min-w-0">
+            <RouterLink :to="`/books/${row.bookId}`" class="row-link">{{ row.title }}</RouterLink>
+            <div class="text-sm font-normal text-ink-muted">{{ row.authors }}</div>
+            <div class="text-sm font-normal">Lacks {{ lacks(row).toLowerCase() }}</div>
+          </div>
+        </div>
       </template>
-      <Column header="Book">
-        <template #body="{ data }">
-          <div class="flex items-start gap-3">
-            <BookCover :cover="row(data).cover" :title="row(data).title" :width="48" />
-            <div class="min-w-0">
-              <RouterLink :to="`/books/${row(data).bookId}`" class="row-link">{{
-                row(data).title
-              }}</RouterLink>
-              <div class="text-sm text-ink-muted">{{ row(data).authors }}</div>
-              <div class="text-sm">Lacks {{ lacks(row(data)).toLowerCase() }}</div>
-            </div>
-          </div>
-        </template>
-      </Column>
-      <Column header="Actions" header-class="column-unlabeled">
-        <template #body="{ data }">
-          <div class="flex flex-col items-end gap-1 md:flex-row md:justify-end">
-            <RouterLink v-slot="{ navigate }" :to="`/books/${row(data).bookId}/edit`" custom>
-              <KitButton variant="quiet" :aria-label="`Edit ${row(data).title}`" @click="navigate"
-                >Edit</KitButton
-              >
-            </RouterLink>
-            <KitButton
-              v-if="row(data).isbn13"
-              variant="quiet"
-              :aria-label="`Look up again: ${row(data).title}`"
-              :loading="busy === row(data).bookId"
-              @click="lookUp(row(data))"
-              >Look up again</KitButton
+      <template #cell-actions="{ row }">
+        <div class="flex flex-col items-end gap-1 md:flex-row md:justify-end">
+          <RouterLink v-slot="{ navigate }" :to="`/books/${row.bookId}/edit`" custom>
+            <KitButton variant="quiet" :aria-label="`Edit ${row.title}`" @click="navigate"
+              >Edit</KitButton
             >
-          </div>
-        </template>
-      </Column>
-    </DataTable>
+          </RouterLink>
+          <KitButton
+            v-if="row.isbn13"
+            variant="quiet"
+            :aria-label="`Look up again: ${row.title}`"
+            :loading="busy === row.bookId"
+            @click="lookUp(row)"
+            >Look up again</KitButton
+          >
+        </div>
+      </template>
+    </KitDataTable>
 
     <SuggestedChanges
       v-model:visible="suggesting"

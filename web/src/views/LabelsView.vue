@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, useId } from 'vue'
 import {
   KitButton,
+  KitDataTable,
   KitDialog,
   KitFormField,
   KitNumberField,
@@ -9,13 +10,13 @@ import {
   KitPagePanel,
   KitTextField,
 } from '@jwill89/shared-components-vue'
+import type { KitColumn } from '@jwill89/shared-components-vue'
 import ToggleSwitch from 'primevue/toggleswitch'
-import Column from 'primevue/column'
-import DataTable from 'primevue/datatable'
 import SelectButton from 'primevue/selectbutton'
 import { faRuler } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api, apiURL } from '@/api/client'
 import type { LabelSheet, QueuedLabel, ShelvingRule } from '@/types'
+import { below } from '@/app/columns'
 import { labelKindLabel, shelvingLabel } from '@/app/format'
 import { shelvings } from '@/constants'
 import { useMissing } from '@/composables/useMissing'
@@ -28,6 +29,12 @@ const id = useId()
 const sheets = ref<LabelSheet[]>([])
 const queue = ref<QueuedLabel[]>([])
 const rules = ref<ShelvingRule[]>([])
+const ruleColumns: KitColumn<ShelvingRule>[] = [
+  { key: 'name', label: 'Section', rowHeader: true },
+  { key: 'shelving', label: 'Shelved' },
+  { key: 'copies', label: 'Copies', hideBelow: below.sm },
+  { key: 'actions', label: 'Edit', hideLabel: true },
+]
 const loaded = ref(false)
 
 async function load() {
@@ -258,33 +265,23 @@ async function saveRule() {
           shelved by series), then the volume for a book in a series. A change here reaches the
           labels printed after it.
         </p>
-        <DataTable :value="rules" data-key="id">
-          <Column field="name" header="Section" />
-          <Column header="Shelved">
-            <template #body="{ data }">
-              {{ shelvingLabel((data as ShelvingRule).shelving) }}
-              <div class="font-mono text-sm text-ink-muted">
-                {{ example(data as ShelvingRule) }}
-              </div>
-            </template>
-          </Column>
-          <Column
-            field="copies"
-            header="Copies"
-            header-class="max-sm:hidden"
-            body-class="max-sm:hidden tabular"
-          />
-          <Column header="Edit" header-class="column-unlabeled">
-            <template #body="{ data }">
-              <KitButton
-                variant="quiet"
-                :aria-label="`Edit how ${(data as ShelvingRule).name} is shelved`"
-                @click="editRule(data as ShelvingRule)"
-                >Edit</KitButton
-              >
-            </template>
-          </Column>
-        </DataTable>
+        <KitDataTable :rows="rules" :columns="ruleColumns" row-key="id" label="Call numbers">
+          <template #cell-shelving="{ row }">
+            {{ shelvingLabel(row.shelving) }}
+            <div class="font-mono text-sm text-ink-muted">{{ example(row) }}</div>
+          </template>
+          <template #cell-copies="{ row }">
+            <span class="tabular">{{ row.copies }}</span>
+          </template>
+          <template #cell-actions="{ row }">
+            <KitButton
+              variant="quiet"
+              :aria-label="`Edit how ${row.name} is shelved`"
+              @click="editRule(row)"
+              >Edit</KitButton
+            >
+          </template>
+        </KitDataTable>
       </KitPagePanel>
     </div>
 

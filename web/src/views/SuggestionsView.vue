@@ -2,12 +2,13 @@
 import { computed, onMounted, ref, useId, watch } from 'vue'
 import {
   KitButton,
+  KitDataTable,
+  KitEmptyState,
   KitFormField,
   KitPageHeader,
   KitPagePanel,
 } from '@jwill89/shared-components-vue'
-import Column from 'primevue/column'
-import DataTable from 'primevue/datatable'
+import type { KitColumn } from '@jwill89/shared-components-vue'
 import Select from 'primevue/select'
 import { api } from '@/api/client'
 import type { SuggestedBook, Suggestions } from '@/types'
@@ -15,8 +16,7 @@ import { useFeed } from '@/composables/useFeed'
 import { count, detailChoices, detailLabel, listed } from '@/app/format'
 import { useNotice } from '@/composables/useNotice'
 import { useQueue } from '@/composables/useQueue'
-import { usePagedTable } from '@/composables/usePagedTable'
-import { maxRefresh, refreshRows } from '@/app/rows'
+import { byTitle, maxRefresh, refreshRows } from '@/app/rows'
 import BookCover from '@/components/BookCover.vue'
 import QueueProgress from '@/components/QueueProgress.vue'
 import SuggestedChanges from '@/components/SuggestedChanges.vue'
@@ -24,7 +24,6 @@ import SuggestedChanges from '@/components/SuggestedChanges.vue'
 // Every book whose lookup, asked for by the owner, found details the sources give otherwise:
 // each waits here until it is taken or kept as it is, a book or many at a time.
 const notice = useNotice()
-const paged = usePagedTable()
 const id = useId()
 
 const books = ref<SuggestedBook[]>([])
@@ -63,16 +62,21 @@ watch(fields, (now) => {
   }
 })
 const shown = computed(() =>
-  field.value === 'any'
-    ? books.value
-    : books.value.filter((b) => (b.fields ?? []).includes(field.value as Field)),
+  byTitle(
+    field.value === 'any'
+      ? books.value
+      : books.value.filter((b) => (b.fields ?? []).includes(field.value as Field)),
+  ),
 )
 const summary = computed(() =>
   loaded.value
     ? `${count(books.value.length, 'book has', 'books have')} details the sources give otherwise`
     : '',
 )
-const row = (d: unknown) => d as SuggestedBook
+const columns: KitColumn<SuggestedBook>[] = [
+  { key: 'title', label: 'Book', rowHeader: true },
+  { key: 'actions', label: 'Actions', hideLabel: true, align: 'end' },
+]
 const differs = (b: SuggestedBook) =>
   listed((b.fields ?? []).map((f) => detailLabel(f).toLowerCase()))
 
@@ -166,53 +170,43 @@ watch(suggesting, (open) => {
       />
     </KitFormField>
 
-    <DataTable
-      :ref="paged.table"
-      :pt="paged.pt"
-      :value="shown"
-      data-key="bookId"
-      sort-field="title"
-      :sort-order="1"
+    <KitDataTable
+      :rows="shown"
+      :columns="columns"
+      row-key="bookId"
+      label="Books with suggested changes"
+      :page-size="50"
+      pages-above
       :loading="!loaded"
-      :paginator="shown.length > 50"
-      paginator-position="both"
-      :rows="50"
-      @page="paged.turned"
     >
       <template #empty>
-        <p v-if="loaded" class="prose-text mx-auto py-6 text-center text-ink-muted">
-          Nothing to decide. To ask the sources about every book again, choose Look up every book on
-          <RouterLink to="/gaps" class="underline">Missing details</RouterLink>.
-        </p>
+        <KitEmptyState title="Nothing to decide">
+          <template #message>
+            To ask the sources about every book again, choose Look up every book on
+            <RouterLink to="/gaps" class="underline">Missing details</RouterLink>.
+          </template>
+        </KitEmptyState>
       </template>
-      <Column header="Book">
-        <template #body="{ data }">
-          <div class="flex items-start gap-3">
-            <BookCover :cover="row(data).cover" :title="row(data).title" :width="48" />
-            <div class="min-w-0">
-              <RouterLink :to="`/books/${row(data).bookId}`" class="row-link">{{
-                row(data).title
-              }}</RouterLink>
-              <div class="text-sm text-ink-muted">{{ row(data).authors }}</div>
-              <div class="text-sm">Differs in {{ differs(row(data)) }}</div>
-            </div>
+      <template #cell-title="{ row }">
+        <div class="flex items-start gap-3">
+          <BookCover :cover="row.cover" :title="row.title" :width="48" />
+          <div class="min-w-0">
+            <RouterLink :to="`/books/${row.bookId}`" class="row-link">{{ row.title }}</RouterLink>
+            <div class="text-sm font-normal text-ink-muted">{{ row.authors }}</div>
+            <div class="text-sm font-normal">Differs in {{ differs(row) }}</div>
           </div>
-        </template>
-      </Column>
-      <Column header="Actions" header-class="column-unlabeled">
-        <template #body="{ data }">
-          <div class="flex justify-end">
-            <KitButton
-              variant="quiet"
-              :aria-label="`Review what the sources give for ${row(data).title}`"
-              :loading="opening === row(data).bookId"
-              @click="review([row(data)])"
-              >Review</KitButton
-            >
-          </div>
-        </template>
-      </Column>
-    </DataTable>
+        </div>
+      </template>
+      <template #cell-actions="{ row }">
+        <KitButton
+          variant="quiet"
+          :aria-label="`Review what the sources give for ${row.title}`"
+          :loading="opening === row.bookId"
+          @click="review([row])"
+          >Review</KitButton
+        >
+      </template>
+    </KitDataTable>
 
     <SuggestedChanges v-model:visible="suggesting" :suggestions="suggestions" />
   </div>

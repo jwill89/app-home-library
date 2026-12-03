@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useId } from 'vue'
 import { useRouter } from 'vue-router'
-import Column from 'primevue/column'
-import DataTable from 'primevue/datatable'
 import SelectButton from 'primevue/selectbutton'
 import {
   faFileCode,
@@ -15,13 +13,16 @@ import type { LogLevel, Passkey, SetupCode } from '@/types'
 import {
   KitAlert,
   KitButton,
+  KitDataTable,
   KitFormField,
   KitPageHeader,
   KitPagePanel,
   KitTextField,
   confirm,
 } from '@jwill89/shared-components-vue'
+import type { KitColumn } from '@jwill89/shared-components-vue'
 import { day, logLevelLabel } from '@/app/format'
+import { below } from '@/app/columns'
 import { librarySearch, librarySearchLink } from '@/app/libraryLink'
 import { logLevels, schemes } from '@/constants'
 import { useLogLevel } from '@/composables/useLogLevel'
@@ -34,6 +35,12 @@ const session = useSession()
 const router = useRouter()
 const notice = useNotice()
 const passkeys = ref<Passkey[]>([])
+const passkeyColumns: KitColumn<Passkey>[] = [
+  { key: 'name', label: 'Device', rowHeader: true },
+  { key: 'site', label: 'Address', hideBelow: below.md },
+  { key: 'lastUsedAt', label: 'Last used', text: (p) => day(p.lastUsedAt) },
+  { key: 'actions', label: 'Remove', hideLabel: true },
+]
 const code = ref<SetupCode | null>(null)
 const here = location.hostname
 const id = useId()
@@ -174,37 +181,33 @@ const until = (s: string) =>
         Manager, iCloud Keychain) puts each on all your devices; without one, every device makes its
         own. This page is on <span class="font-mono">{{ here }}</span>.
       </p>
-      <DataTable :value="passkeys" data-key="id" class="mb-4">
-        <template #empty><p class="text-ink-muted">No passkeys.</p></template>
-        <Column header="Device">
-          <template #body="{ data }">
-            {{ (data as Passkey).name }}
-            <!-- On a phone the address folds under the device, as the author does in the library. -->
-            <div class="font-mono text-sm break-all text-ink-muted md:hidden">
-              {{ (data as Passkey).site }}
-            </div>
-          </template>
-        </Column>
-        <Column
-          field="site"
-          header="Address"
-          header-class="max-md:hidden"
-          body-class="max-md:hidden font-mono"
-        />
-        <Column header="Last used">
-          <template #body="{ data }">{{ day((data as Passkey).lastUsedAt) }}</template>
-        </Column>
-        <Column header="Remove" header-class="column-unlabeled">
-          <template #body="{ data }">
-            <KitButton
-              variant="quiet"
-              :aria-label="`Remove the passkey ${(data as Passkey).name} on ${(data as Passkey).site}`"
-              @click="remove(data as Passkey)"
-              >Remove</KitButton
-            >
-          </template>
-        </Column>
-      </DataTable>
+      <KitDataTable
+        class="mb-4 @container"
+        :rows="passkeys"
+        :columns="passkeyColumns"
+        row-key="id"
+        label="Passkeys"
+        empty-title="No passkeys"
+      >
+        <template #cell-name="{ row: p }">
+          {{ p.name }}
+          <!-- On a phone the address folds under the device, as the author does in the library. -->
+          <div class="font-mono text-sm font-normal break-all text-ink-muted @table-md:hidden">
+            {{ p.site }}
+          </div>
+        </template>
+        <template #cell-site="{ row: p }">
+          <span class="font-mono">{{ p.site }}</span>
+        </template>
+        <template #cell-actions="{ row: p }">
+          <KitButton
+            variant="quiet"
+            :aria-label="`Remove the passkey ${p.name} on ${p.site}`"
+            @click="remove(p)"
+            >Remove</KitButton
+          >
+        </template>
+      </KitDataTable>
       <div class="flex flex-wrap gap-2">
         <KitButton variant="primary" @click="addHere"
           ><template #icon><FontAwesomeIcon :icon="faKey" /></template>Add a passkey on this

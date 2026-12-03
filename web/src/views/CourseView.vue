@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import Column from 'primevue/column'
-import DataTable from 'primevue/datatable'
 import ToggleSwitch from 'primevue/toggleswitch'
 import { faPen, faPlus, faTrash } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api } from '@/api/client'
@@ -11,11 +9,14 @@ import type { CourseBook, CourseDetail, DocumentRow } from '@/types'
 import {
   confirm,
   KitButton,
+  KitDataTable,
   KitErrorState,
   KitLoadingState,
   KitPageHeader,
   KitPagePanel,
 } from '@jwill89/shared-components-vue'
+import type { KitColumn } from '@jwill89/shared-components-vue'
+import { below } from '@/app/columns'
 import { calendarDate, courseName, documentKindLabel, levelLabel, termLabel } from '@/app/format'
 import { goBack } from '@/app/navigation'
 import { useNotice } from '@/composables/useNotice'
@@ -24,6 +25,22 @@ import CourseCopyDialog from '@/components/CourseCopyDialog.vue'
 import CourseDialog from '@/components/CourseDialog.vue'
 
 const props = defineProps<{ id: number }>()
+const bookColumns: KitColumn<CourseBook>[] = [
+  { key: 'cover', label: 'Cover', hideLabel: true, width: '4rem', hideBelow: below.sm },
+  { key: 'title', label: 'Book', rowHeader: true },
+  { key: 'required', label: 'Required' },
+  { key: 'actions', label: 'Take off', hideLabel: true },
+]
+const paperColumns: KitColumn<DocumentRow>[] = [
+  { key: 'title', label: 'Paper', rowHeader: true },
+  { key: 'kind', label: 'Kind', text: (d) => documentKindLabel(d.kind) },
+  {
+    key: 'published',
+    label: 'Date',
+    hideBelow: below.sm,
+    text: (d) => calendarDate(d.published),
+  },
+]
 const router = useRouter()
 const notice = useNotice()
 const course = ref<CourseDetail | null>(null)
@@ -151,53 +168,38 @@ async function takeOff(b: CourseBook) {
           ><template #icon><FontAwesomeIcon :icon="faPlus" /></template>Add a book</KitButton
         >
       </template>
-      <DataTable :value="course.books ?? []" data-key="copyId">
-        <template #empty>
-          <p class="text-ink-muted">No books on this course yet.</p>
+      <KitDataTable
+        :rows="course.books ?? []"
+        :columns="bookColumns"
+        row-key="copyId"
+        label="Books"
+        empty-title="No books on this course yet"
+      >
+        <template #cell-cover="{ row: b }">
+          <BookCover :cover="b.cover" :title="b.title" :width="48" />
         </template>
-        <Column
-          header="Cover"
-          header-class="column-unlabeled w-16 max-sm:hidden"
-          body-class="max-sm:hidden"
-        >
-          <template #body="{ data }">
-            <BookCover
-              :cover="(data as CourseBook).cover"
-              :title="(data as CourseBook).title"
-              :width="48"
-            />
-          </template>
-        </Column>
-        <Column header="Book">
-          <template #body="{ data }">
-            <RouterLink :to="`/books/${(data as CourseBook).bookId}`" class="row-link">{{
-              (data as CourseBook).title
-            }}</RouterLink>
-            <div class="text-sm text-ink-muted">{{ (data as CourseBook).authors }}</div>
-            <div class="font-mono text-sm tabular">{{ (data as CourseBook).barcode }}</div>
-          </template>
-        </Column>
-        <Column header="Required">
-          <template #body="{ data }">
-            <ToggleSwitch
-              :model-value="(data as CourseBook).required"
-              :aria-label="`${(data as CourseBook).title} was required for the course`"
-              @update:model-value="setRequired(data as CourseBook, $event)"
-            />
-          </template>
-        </Column>
-        <Column header="Take off" header-class="column-unlabeled">
-          <template #body="{ data }">
-            <KitButton
-              variant="quiet"
-              class="whitespace-nowrap"
-              :aria-label="`Take off the course: ${(data as CourseBook).title}`"
-              @click="takeOff(data as CourseBook)"
-              >Take off</KitButton
-            >
-          </template>
-        </Column>
-      </DataTable>
+        <template #cell-title="{ row: b }">
+          <RouterLink :to="`/books/${b.bookId}`" class="row-link">{{ b.title }}</RouterLink>
+          <div class="text-sm font-normal text-ink-muted">{{ b.authors }}</div>
+          <div class="font-mono text-sm font-normal tabular">{{ b.barcode }}</div>
+        </template>
+        <template #cell-required="{ row: b }">
+          <ToggleSwitch
+            :model-value="b.required"
+            :aria-label="`${b.title} was required for the course`"
+            @update:model-value="setRequired(b, $event)"
+          />
+        </template>
+        <template #cell-actions="{ row: b }">
+          <KitButton
+            variant="quiet"
+            class="whitespace-nowrap"
+            :aria-label="`Take off the course: ${b.title}`"
+            @click="takeOff(b)"
+            >Take off</KitButton
+          >
+        </template>
+      </KitDataTable>
     </KitPagePanel>
 
     <KitPagePanel title="Papers" class="mt-6">
@@ -208,29 +210,21 @@ async function takeOff(b: CourseBook) {
           >
         </RouterLink>
       </template>
-      <DataTable :value="course.documents ?? []" data-key="id">
-        <template #empty>
-          <p class="text-ink-muted">
-            No papers from this course yet: its syllabus, handouts, notes, or exams.
-          </p>
+      <KitDataTable
+        :rows="course.documents ?? []"
+        :columns="paperColumns"
+        row-key="id"
+        label="Papers"
+        empty-title="No papers from this course yet"
+        empty-message="Add its syllabus, handouts, notes, or exams."
+      >
+        <template #cell-title="{ row: d }">
+          <RouterLink :to="`/papers/${d.id}`" class="row-link">{{ d.title }}</RouterLink>
+          <div v-if="d.authors?.length" class="text-sm font-normal text-ink-muted">
+            {{ d.authors.join(', ') }}
+          </div>
         </template>
-        <Column header="Paper">
-          <template #body="{ data }">
-            <RouterLink :to="`/papers/${(data as DocumentRow).id}`" class="row-link">{{
-              (data as DocumentRow).title
-            }}</RouterLink>
-            <div v-if="(data as DocumentRow).authors?.length" class="text-sm text-ink-muted">
-              {{ (data as DocumentRow).authors?.join(', ') }}
-            </div>
-          </template>
-        </Column>
-        <Column header="Kind">
-          <template #body="{ data }">{{ documentKindLabel((data as DocumentRow).kind) }}</template>
-        </Column>
-        <Column header="Date" header-class="max-sm:hidden" body-class="max-sm:hidden">
-          <template #body="{ data }">{{ calendarDate((data as DocumentRow).published) }}</template>
-        </Column>
-      </DataTable>
+      </KitDataTable>
     </KitPagePanel>
 
     <CourseDialog v-model:visible="editing" :course="course" @saved="shown" />

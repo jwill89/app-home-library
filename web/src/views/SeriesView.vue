@@ -3,13 +3,12 @@ import { computed, onMounted, ref, useId, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useRouter } from 'vue-router'
 import { faArrowsRotate, faCheck, faPen } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
-import Column from 'primevue/column'
-import DataTable from 'primevue/datatable'
 import { api } from '@/api/client'
 import { messageOf } from '@/app/problem'
 import type { Book, BookRow, Series, Suggestions } from '@/types'
 import {
   KitButton,
+  KitDataTable,
   KitDialog,
   KitErrorState,
   KitFormField,
@@ -18,6 +17,8 @@ import {
   KitTextField,
   confirm,
 } from '@jwill89/shared-components-vue'
+import type { KitColumn } from '@jwill89/shared-components-vue'
+import { below } from '@/app/columns'
 import { byVolume, count, numberRanges } from '@/app/format'
 import { useLibrary } from '@/stores/library'
 import { goBack, type Crumb } from '@/app/navigation'
@@ -76,7 +77,12 @@ const books = computed(() =>
     .filter((r) => r.seriesId === props.id)
     .sort((a, b) => byVolume(a.seriesNumber, b.seriesNumber) || a.title.localeCompare(b.title)),
 )
-const row = (d: unknown) => d as BookRow
+const columns: KitColumn<BookRow>[] = [
+  { key: 'seriesNumber', label: 'No.', width: '3.5rem' },
+  { key: 'cover', label: 'Cover', hideLabel: true, width: '4rem', hideBelow: below.sm },
+  // One cell holds the book and what is done to it, laid out to fit a phone's width.
+  { key: 'title', label: 'Book', rowHeader: true },
+]
 
 const summary = computed(() => {
   const s = series.value
@@ -308,48 +314,41 @@ async function saveName() {
 
     <p v-if="progress" role="status" class="prose-text mb-4">{{ progress }}</p>
 
-    <DataTable :value="books" data-key="id" :loading="!loaded">
-      <template #empty>
-        <p class="py-6 text-center text-ink-muted">No books in this series.</p>
+    <KitDataTable
+      :rows="books"
+      :columns="columns"
+      row-key="id"
+      :label="`Books in ${series.name}`"
+      :loading="!loaded"
+      empty-title="No books in this series"
+    >
+      <template #cell-seriesNumber="{ row: b }">
+        <span class="tabular">{{ b.seriesNumber }}</span>
       </template>
-      <Column header="No." header-class="w-14" body-class="tabular">
-        <template #body="{ data }">{{ row(data).seriesNumber }}</template>
-      </Column>
-      <Column
-        header="Cover"
-        header-class="column-unlabeled w-16 max-sm:hidden"
-        body-class="max-sm:hidden"
-      >
-        <template #body="{ data }">
-          <BookCover :cover="row(data).cover" :title="row(data).title" :width="48" />
-        </template>
-      </Column>
-      <!-- One cell holds the book and what is done to it, laid out to fit a phone's width. -->
-      <Column header="Book">
-        <template #body="{ data }">
-          <div class="volume">
-            <div class="volume__title">
-              <RouterLink :to="`/books/${row(data).id}`" class="row-link">{{
-                row(data).title
-              }}</RouterLink>
-              <div v-if="row(data).authors" class="text-sm text-ink-muted">
-                {{ row(data).authors }}
-              </div>
-              <div v-if="row(data).wantedOn" class="text-sm text-ink-muted">On the wishlist</div>
+      <template #cell-cover="{ row: b }">
+        <BookCover :cover="b.cover" :title="b.title" :width="48" />
+      </template>
+      <template #cell-title="{ row: b }">
+        <div class="volume">
+          <div class="volume__title">
+            <RouterLink :to="`/books/${b.id}`" class="row-link">{{ b.title }}</RouterLink>
+            <div v-if="b.authors" class="text-sm font-normal text-ink-muted">
+              {{ b.authors }}
             </div>
-            <ReadStatusChoice v-if="!row(data).wantedOn" :book="row(data)" />
-            <KitButton
-              v-if="owner"
-              variant="quiet"
-              :aria-label="`Not in this series: ${row(data).title}`"
-              :disabled="looking"
-              @click="leave(row(data))"
-              >Not in this series</KitButton
-            >
+            <div v-if="b.wantedOn" class="text-sm font-normal text-ink-muted">On the wishlist</div>
           </div>
-        </template>
-      </Column>
-    </DataTable>
+          <ReadStatusChoice v-if="!b.wantedOn" :book="b" />
+          <KitButton
+            v-if="owner"
+            variant="quiet"
+            :aria-label="`Not in this series: ${b.title}`"
+            :disabled="looking"
+            @click="leave(b)"
+            >Not in this series</KitButton
+          >
+        </div>
+      </template>
+    </KitDataTable>
 
     <SuggestedChanges
       v-if="owner"

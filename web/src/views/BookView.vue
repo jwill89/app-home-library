@@ -2,8 +2,6 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
-import Column from 'primevue/column'
-import DataTable from 'primevue/datatable'
 import SelectButton from 'primevue/selectbutton'
 import {
   faArrowsRotate,
@@ -34,12 +32,15 @@ import {
   confirm,
   KitAlert,
   KitButton,
+  KitDataTable,
   KitDialog,
   KitErrorState,
   KitLoadingState,
   KitPageHeader,
   KitPagePanel,
 } from '@jwill89/shared-components-vue'
+import type { KitColumn } from '@jwill89/shared-components-vue'
+import { below } from '@/app/columns'
 import {
   acquiredLabel,
   calendarDate,
@@ -484,6 +485,42 @@ async function reprint(c: Copy) {
 }
 const barcodeOf = (copyId: number) => book.value?.copies?.find((c) => c.id === copyId)?.barcode
 
+const readingColumns: KitColumn<Reading>[] = [
+  {
+    key: 'finishedOn',
+    label: 'Finished',
+    rowHeader: true,
+    text: (r) => (r.finishedOn ? calendarDate(r.finishedOn) : 'Not finished'),
+  },
+  {
+    key: 'startedOn',
+    label: 'Begun',
+    text: (r) => (r.startedOn ? calendarDate(r.startedOn) : ''),
+  },
+  ...(owner
+    ? [
+        {
+          key: 'actions',
+          label: 'Actions',
+          hideLabel: true,
+          align: 'end',
+        } satisfies KitColumn<Reading>,
+      ]
+    : []),
+]
+// A copy's one cell holds all it is, with what can be done with it.
+const copyColumns: KitColumn<Copy>[] = [{ key: 'barcode', label: 'Copy' }]
+const courseColumns: KitColumn<CourseUse>[] = [
+  { key: 'course', label: 'Course', rowHeader: true, text: (u) => courseName(u.course) },
+  {
+    key: 'required',
+    label: 'Required',
+    hideBelow: below.sm,
+    text: (u) => (u.required ? 'Required' : 'Not required'),
+  },
+  { key: 'actions', label: 'Take off', hideLabel: true },
+]
+
 const people = computed(() =>
   roles
     .map((r) => ({
@@ -623,30 +660,21 @@ function copyLine(c: Copy): string {
         </div>
         <div v-if="book.readings?.length" class="mt-4">
           <h2 class="mb-2 text-lg">Earlier reads</h2>
-          <DataTable :value="book.readings" data-key="id">
-            <Column header="Finished">
-              <template #body="{ data: r }: { data: Reading }">{{
-                r.finishedOn ? calendarDate(r.finishedOn) : 'Not finished'
-              }}</template>
-            </Column>
-            <Column header="Begun">
-              <template #body="{ data: r }: { data: Reading }">{{
-                r.startedOn ? calendarDate(r.startedOn) : ''
-              }}</template>
-            </Column>
-            <Column v-if="owner" header="Actions" header-class="column-unlabeled">
-              <template #body="{ data: r }: { data: Reading }">
-                <div class="flex justify-end">
-                  <KitButton
-                    variant="quiet"
-                    :aria-label="`Remove the read finished ${calendarDate(r.finishedOn) || 'not at all'}`"
-                    @click="removeReading(r)"
-                    >Remove</KitButton
-                  >
-                </div>
-              </template>
-            </Column>
-          </DataTable>
+          <KitDataTable
+            :rows="book.readings"
+            :columns="readingColumns"
+            row-key="id"
+            label="Earlier reads"
+          >
+            <template #cell-actions="{ row: r }">
+              <KitButton
+                variant="quiet"
+                :aria-label="`Remove the read finished ${calendarDate(r.finishedOn) || 'not at all'}`"
+                @click="removeReading(r)"
+                >Remove</KitButton
+              >
+            </template>
+          </KitDataTable>
         </div>
 
         <p v-if="book.wantedOn" class="mt-4 font-semibold">
@@ -726,113 +754,112 @@ function copyLine(c: Copy): string {
           ><template #icon><FontAwesomeIcon :icon="faPlus" /></template>Add a copy</KitButton
         >
       </template>
-      <DataTable
-        :value="book.copies ?? []"
-        data-key="id"
-        :row-class="(c: Copy) => (c.id === scanned ? 'copies__scanned-row' : '')"
+      <KitDataTable
+        :rows="book.copies ?? []"
+        :columns="copyColumns"
+        row-key="id"
+        label="Copies"
+        empty-title="No copy is on the shelves"
+        empty-message="The record stays for the history."
       >
-        <template #empty>
-          <p class="text-ink-muted">No copy is on the shelves. The record stays for the history.</p>
-        </template>
-        <Column header="Copy">
-          <template #body="{ data: c }: { data: Copy }">
-            <div :id="`copy-${c.id}`" :tabindex="c.id === scanned ? -1 : undefined">
-              <p v-if="c.id === scanned" class="copies__scanned">The copy you scanned</p>
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="flex flex-wrap items-baseline gap-x-3">
-                  <span class="font-mono text-lg tabular">{{ c.barcode }}</span>
-                  <span v-if="c.callNumber?.length" class="font-mono">
-                    <span class="sr-only">Call number </span>{{ callNumberText(c.callNumber) }}
-                  </span>
+        <template #cell-barcode="{ row: c }">
+          <div
+            :id="`copy-${c.id}`"
+            :tabindex="c.id === scanned ? -1 : undefined"
+            :class="{ 'copies__scanned-copy': c.id === scanned }"
+          >
+            <p v-if="c.id === scanned" class="copies__scanned">The copy you scanned</p>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="flex flex-wrap items-baseline gap-x-3">
+                <span class="font-mono text-lg tabular">{{ c.barcode }}</span>
+                <span v-if="c.callNumber?.length" class="font-mono">
+                  <span class="sr-only">Call number </span>{{ callNumberText(c.callNumber) }}
                 </span>
-                <span v-if="owner && c.goneAs" class="flex flex-wrap gap-1">
-                  <KitButton :aria-label="`Bring it back: copy ${c.barcode}`" @click="bringBack(c)"
-                    >Bring it back</KitButton
-                  >
-                  <KitButton
-                    variant="quiet"
-                    :aria-label="`Remove copy ${c.barcode}`"
-                    @click="removeCopy(c)"
-                    >Remove</KitButton
-                  >
-                </span>
-                <span v-else-if="owner" class="flex flex-wrap gap-1">
-                  <KitButton
-                    v-if="c.loan"
-                    :aria-label="`${c.barcode} is back: mark it returned today`"
-                    @click="returned(c.loan)"
-                    >Returned</KitButton
-                  >
-                  <KitButton v-else :aria-label="`Lend copy ${c.barcode}`" @click="lend(c)"
-                    ><template #icon><FontAwesomeIcon :icon="faBookArrowRight" /></template
-                    >Lend</KitButton
-                  >
-                  <KitButton
-                    variant="quiet"
-                    :aria-label="`Edit copy ${c.barcode}`"
-                    @click="editCopy(c)"
-                    >Edit</KitButton
-                  >
-                  <KitButton
-                    v-if="!c.loan"
-                    variant="quiet"
-                    :aria-label="`It's gone: copy ${c.barcode} has left the library`"
-                    @click="goneCopy = c"
-                    >It's gone</KitButton
-                  >
-                  <KitButton
-                    variant="quiet"
-                    :aria-label="`Remove copy ${c.barcode}`"
-                    @click="removeCopy(c)"
-                    >Remove</KitButton
-                  >
-                </span>
-              </div>
-              <p v-if="c.goneAs" class="text-sm font-semibold">{{ goneLine(c) }}</p>
-              <div v-if="c.loan" class="mb-1 flex flex-wrap items-center gap-x-3">
-                <span class="text-sm font-semibold">{{ loanLine(c.loan) }}</span>
-                <LateNote v-if="overdueBy(c.loan)" :days="overdueBy(c.loan)" />
+              </span>
+              <span v-if="owner && c.goneAs" class="flex flex-wrap gap-1">
+                <KitButton :aria-label="`Bring it back: copy ${c.barcode}`" @click="bringBack(c)"
+                  >Bring it back</KitButton
+                >
                 <KitButton
                   variant="quiet"
-                  :aria-label="`Change the loan of ${c.barcode}`"
-                  @click="editLoan(c.loan)"
-                  >Change the loan</KitButton
+                  :aria-label="`Remove copy ${c.barcode}`"
+                  @click="removeCopy(c)"
+                  >Remove</KitButton
                 >
-              </div>
-              <p v-else-if="!owner" class="text-sm font-semibold">
-                {{ c.onLoan ? 'Out on loan' : 'On the shelf' }}
-              </p>
-              <p v-if="copyLine(c)" class="text-sm">{{ copyLine(c) }}</p>
-              <p v-if="c.notes" class="prose-text mt-1 text-sm text-ink-muted">{{ c.notes }}</p>
-              <p v-if="owner && c.seenOn && !c.goneAs" class="text-sm text-ink-muted">
-                Last found on a shelf check {{ calendarDate(c.seenOn) }}
-              </p>
-              <p v-if="owner && !c.goneAs && places[c.id]?.inUse" class="mt-1 text-sm">
-                {{ placeLine(places[c.id]!) }}
-                <RouterLink to="/shelves" class="text-accent underline">Shelves</RouterLink>
-              </p>
-              <div
-                v-if="owner && !c.goneAs"
-                class="mt-1 flex flex-wrap items-center gap-x-3 text-sm"
-              >
-                <template v-if="c.labels?.length">
-                  <span class="text-ink-muted">{{ labelsWaiting(c.labels) }}</span>
-                  <RouterLink to="/labels" class="link-target text-accent"
-                    >Open the Labels page</RouterLink
-                  >
-                </template>
+              </span>
+              <span v-else-if="owner" class="flex flex-wrap gap-1">
                 <KitButton
-                  v-else
-                  variant="quiet"
-                  :aria-label="`Print its labels again: copy ${c.barcode}`"
-                  @click="reprint(c)"
-                  >Print its labels again</KitButton
+                  v-if="c.loan"
+                  :aria-label="`${c.barcode} is back: mark it returned today`"
+                  @click="returned(c.loan)"
+                  >Returned</KitButton
                 >
-              </div>
+                <KitButton v-else :aria-label="`Lend copy ${c.barcode}`" @click="lend(c)"
+                  ><template #icon><FontAwesomeIcon :icon="faBookArrowRight" /></template
+                  >Lend</KitButton
+                >
+                <KitButton
+                  variant="quiet"
+                  :aria-label="`Edit copy ${c.barcode}`"
+                  @click="editCopy(c)"
+                  >Edit</KitButton
+                >
+                <KitButton
+                  v-if="!c.loan"
+                  variant="quiet"
+                  :aria-label="`It's gone: copy ${c.barcode} has left the library`"
+                  @click="goneCopy = c"
+                  >It's gone</KitButton
+                >
+                <KitButton
+                  variant="quiet"
+                  :aria-label="`Remove copy ${c.barcode}`"
+                  @click="removeCopy(c)"
+                  >Remove</KitButton
+                >
+              </span>
             </div>
-          </template>
-        </Column>
-      </DataTable>
+            <p v-if="c.goneAs" class="text-sm font-semibold">{{ goneLine(c) }}</p>
+            <div v-if="c.loan" class="mb-1 flex flex-wrap items-center gap-x-3">
+              <span class="text-sm font-semibold">{{ loanLine(c.loan) }}</span>
+              <LateNote v-if="overdueBy(c.loan)" :days="overdueBy(c.loan)" />
+              <KitButton
+                variant="quiet"
+                :aria-label="`Change the loan of ${c.barcode}`"
+                @click="editLoan(c.loan)"
+                >Change the loan</KitButton
+              >
+            </div>
+            <p v-else-if="!owner" class="text-sm font-semibold">
+              {{ c.onLoan ? 'Out on loan' : 'On the shelf' }}
+            </p>
+            <p v-if="copyLine(c)" class="text-sm">{{ copyLine(c) }}</p>
+            <p v-if="c.notes" class="prose-text mt-1 text-sm text-ink-muted">{{ c.notes }}</p>
+            <p v-if="owner && c.seenOn && !c.goneAs" class="text-sm text-ink-muted">
+              Last found on a shelf check {{ calendarDate(c.seenOn) }}
+            </p>
+            <p v-if="owner && !c.goneAs && places[c.id]?.inUse" class="mt-1 text-sm">
+              {{ placeLine(places[c.id]!) }}
+              <RouterLink to="/shelves" class="text-accent underline">Shelves</RouterLink>
+            </p>
+            <div v-if="owner && !c.goneAs" class="mt-1 flex flex-wrap items-center gap-x-3 text-sm">
+              <template v-if="c.labels?.length">
+                <span class="text-ink-muted">{{ labelsWaiting(c.labels) }}</span>
+                <RouterLink to="/labels" class="link-target text-accent"
+                  >Open the Labels page</RouterLink
+                >
+              </template>
+              <KitButton
+                v-else
+                variant="quiet"
+                :aria-label="`Print its labels again: copy ${c.barcode}`"
+                @click="reprint(c)"
+                >Print its labels again</KitButton
+              >
+            </div>
+          </div>
+        </template>
+      </KitDataTable>
     </KitPagePanel>
 
     <KitPagePanel v-if="owner" title="Courses" class="mt-6">
@@ -842,57 +869,46 @@ function copyLine(c: Copy): string {
           course</KitButton
         >
       </template>
-      <DataTable
-        :value="book.courses ?? []"
-        :data-key="(u: CourseUse) => `${u.course.id}-${u.copyId}`"
+      <KitDataTable
+        class="@container"
+        :rows="book.courses ?? []"
+        :columns="courseColumns"
+        :row-key="(u: CourseUse) => `${u.course.id}-${u.copyId}`"
+        label="Courses"
+        empty-title="Not on any course"
+        :empty-message="
+          book.copies?.length ? undefined : 'A course lists copies. Add a copy of this book first.'
+        "
       >
-        <template #empty>
-          <p class="text-ink-muted">
+        <template #cell-course="{ row: u }">
+          <RouterLink :to="`/courses/${u.course.id}`" class="row-link">{{
+            courseName(u.course)
+          }}</RouterLink>
+          <div class="text-sm font-normal text-ink-muted">
             {{
-              book.copies?.length
-                ? 'Not on any course.'
-                : 'A course lists copies. Add a copy of this book first.'
+              [
+                termLabel(u.course),
+                u.course.school,
+                (book.copies?.length ?? 0) > 1 ? barcodeOf(u.copyId) : '',
+              ]
+                .filter(Boolean)
+                .join(' · ')
             }}
-          </p>
+          </div>
+          <div class="text-sm font-normal @table-sm:hidden">
+            {{ u.required ? 'Required' : 'Not required' }}
+          </div>
         </template>
-        <Column header="Course">
-          <template #body="{ data }">
-            <RouterLink :to="`/courses/${(data as CourseUse).course.id}`" class="row-link">{{
-              courseName((data as CourseUse).course)
-            }}</RouterLink>
-            <div class="text-sm text-ink-muted">
-              {{
-                [
-                  termLabel((data as CourseUse).course),
-                  (data as CourseUse).course.school,
-                  (book.copies?.length ?? 0) > 1 ? barcodeOf((data as CourseUse).copyId) : '',
-                ]
-                  .filter(Boolean)
-                  .join(' · ')
-              }}
-            </div>
-            <div class="text-sm sm:hidden">
-              {{ (data as CourseUse).required ? 'Required' : 'Not required' }}
-            </div>
-          </template>
-        </Column>
-        <Column header="Required" header-class="max-sm:hidden" body-class="max-sm:hidden">
-          <template #body="{ data }">{{
-            (data as CourseUse).required ? 'Required' : 'Not required'
-          }}</template>
-        </Column>
-        <Column header="Take off" header-class="column-unlabeled">
-          <template #body="{ data }">
-            <KitButton
-              variant="quiet"
-              class="whitespace-nowrap"
-              :aria-label="`Take off the course ${courseName((data as CourseUse).course)}`"
-              @click="takeOff(data as CourseUse)"
-              >Take off</KitButton
-            >
-          </template>
-        </Column>
-      </DataTable>
+        <template #cell-actions="{ row: u }">
+          <KitButton
+            variant="quiet"
+            class="whitespace-nowrap"
+            :aria-label="`Take off the course ${courseName(u.course)}`"
+            @click="takeOff(u)"
+            >Take off</KitButton
+          >
+        </template>
+      </KitDataTable>
     </KitPagePanel>
 
     <KitPagePanel title="Cite it" class="mt-6">
@@ -955,8 +971,9 @@ function copyLine(c: Copy): string {
 }
 
 /* A bar beside the scanned copy marks it; its colors stay the panel's, whose pairs are tested. */
-:deep(.copies__scanned-row) > td:first-child {
-  border-left: 4px solid var(--color-accent);
+.copies__scanned-copy {
+  padding-inline-start: 0.75rem;
+  border-inline-start: 4px solid var(--color-accent);
 }
 
 .copies__scanned {

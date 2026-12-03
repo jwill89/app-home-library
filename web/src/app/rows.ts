@@ -1,6 +1,16 @@
 /** Past this many books named at once, a list is fetched whole rather than book by book. */
 export const maxRefresh = 200
 
+const words = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
+
+/**
+ * A list by title, as a reader orders one, case and accents aside and a number by its size, as the
+ * table sorts a column: for a list with no column to sort, whose new rows the feed adds at its end.
+ */
+export function byTitle<T extends { title: string }>(list: readonly T[]): T[] {
+  return [...list].sort((a, b) => words.compare(a.title, b.title))
+}
+
 /**
  * Brings a list up to date with the records the change feed named, fetched again: one asked for
  * and not in the answer is no longer listed, and one not in the list yet is new. A row is

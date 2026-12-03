@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { refreshRows } from '@/app/rows'
+import { byTitle, refreshRows } from '@/app/rows'
 
 interface Row {
   id: number
@@ -26,5 +26,18 @@ describe('refreshRows', () => {
   it('says when nothing changed', () => {
     const list: Row[] = [{ id: 1, title: 'A' }]
     expect(refreshRows(list, new Set([1, 9]), [{ id: 1, title: 'A' }], (r) => r.id)).toBe(false)
+  })
+})
+
+describe('byTitle', () => {
+  it('orders by title as a reader does, a number by its size, and leaves the list as it was', () => {
+    const list: Row[] = [
+      { id: 1, title: 'volume 10' },
+      { id: 2, title: 'Émile' },
+      { id: 3, title: 'Volume 9' },
+      { id: 4, title: 'Dune' },
+    ]
+    expect(byTitle(list).map((r) => r.title)).toEqual(['Dune', 'Émile', 'Volume 9', 'volume 10'])
+    expect(list[0]?.title).toBe('volume 10')
   })
 })

@@ -3,6 +3,7 @@ import { computed, onMounted, ref, useId } from 'vue'
 import {
   KitAlert,
   KitButton,
+  KitDataTable,
   KitErrorState,
   KitFormField,
   KitLoadingState,
@@ -10,8 +11,7 @@ import {
   KitPagePanel,
   KitTextField,
 } from '@jwill89/shared-components-vue'
-import Column from 'primevue/column'
-import DataTable from 'primevue/datatable'
+import type { KitColumn } from '@jwill89/shared-components-vue'
 import { api } from '@/api/client'
 import type { ShelfBook, ShelfPlan } from '@/types'
 import { scanNote, type ScanNote } from '@/app/barcodes'
@@ -141,8 +141,15 @@ const lostOpen = computed({
     }
   },
 })
-const row = (d: unknown) => d as ShelfBook
-const misplaced = (d: unknown) => d as Misplaced
+const elsewhereColumns: KitColumn<Misplaced>[] = [
+  { key: 'title', label: 'Book', rowHeader: true },
+  { key: 'where', label: 'Where it belongs' },
+]
+const expectedColumns: KitColumn<ShelfBook>[] = [
+  { key: 'title', label: 'Book', rowHeader: true },
+  { key: 'found', label: 'Found', text: (b) => (found.value.has(b.copyId) ? 'Found' : 'Not yet') },
+  { key: 'actions', label: 'Actions', hideLabel: true, align: 'end' },
+]
 </script>
 
 <template>
@@ -196,55 +203,48 @@ const misplaced = (d: unknown) => d as Misplaced
       </KitPagePanel>
 
       <KitPagePanel v-if="elsewhere.length" title="Found here, belongs elsewhere" class="mb-4">
-        <DataTable :value="elsewhere" data-key="barcode">
-          <Column header="Book">
-            <template #body="{ data }">
-              <div class="font-semibold">{{ misplaced(data).title }}</div>
-              <div class="font-mono text-sm">{{ misplaced(data).barcode }}</div>
-            </template>
-          </Column>
-          <Column header="Where it belongs">
-            <template #body="{ data }">{{ misplaced(data).where }}</template>
-          </Column>
-        </DataTable>
+        <KitDataTable
+          :rows="elsewhere"
+          :columns="elsewhereColumns"
+          row-key="barcode"
+          label="Found here, belongs elsewhere"
+        >
+          <template #cell-title="{ row: m }">
+            {{ m.title }}
+            <div class="font-mono text-sm font-normal">{{ m.barcode }}</div>
+          </template>
+        </KitDataTable>
       </KitPagePanel>
 
       <KitPagePanel :title="`On this shelf: ${missing.length} not found yet`">
-        <DataTable :value="expected" data-key="copyId">
-          <template #empty>
-            <p class="text-ink-muted">The layout puts no books on this shelf.</p>
+        <KitDataTable
+          :rows="expected"
+          :columns="expectedColumns"
+          row-key="copyId"
+          label="On this shelf"
+          empty-title="The layout puts no books on this shelf"
+        >
+          <template #cell-title="{ row: b }">
+            {{ b.title }}
+            <div class="font-mono text-sm font-normal">
+              {{ b.barcode }} {{ callNumberText(b.callNumber) }}
+            </div>
+            <div v-if="b.onLoan" class="text-sm font-normal text-ink-muted">Out on loan</div>
           </template>
-          <Column header="Book">
-            <template #body="{ data }">
-              <div class="font-semibold">{{ row(data).title }}</div>
-              <div class="font-mono text-sm">
-                {{ row(data).barcode }} {{ callNumberText(row(data).callNumber) }}
-              </div>
-              <div v-if="row(data).onLoan" class="text-sm text-ink-muted">Out on loan</div>
-            </template>
-          </Column>
-          <Column header="Found">
-            <template #body="{ data }">
-              <span v-if="found.has(row(data).copyId)" class="font-semibold text-status-success"
-                >Found</span
-              >
-              <span v-else class="text-ink-muted">Not yet</span>
-            </template>
-          </Column>
-          <Column header="Actions" header-class="column-unlabeled">
-            <template #body="{ data }">
-              <div class="flex justify-end">
-                <KitButton
-                  v-if="!found.has(row(data).copyId) && !row(data).onLoan"
-                  variant="quiet"
-                  :aria-label="`It's gone: ${row(data).barcode} was not found`"
-                  @click="lostCopy = row(data)"
-                  >It's gone</KitButton
-                >
-              </div>
-            </template>
-          </Column>
-        </DataTable>
+          <template #cell-found="{ row: b }">
+            <span v-if="found.has(b.copyId)" class="font-semibold text-status-success">Found</span>
+            <span v-else class="text-ink-muted">Not yet</span>
+          </template>
+          <template #cell-actions="{ row: b }">
+            <KitButton
+              v-if="!found.has(b.copyId) && !b.onLoan"
+              variant="quiet"
+              :aria-label="`It's gone: ${b.barcode} was not found`"
+              @click="lostCopy = b"
+              >It's gone</KitButton
+            >
+          </template>
+        </KitDataTable>
       </KitPagePanel>
     </template>
 

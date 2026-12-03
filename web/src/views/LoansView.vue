@@ -1,13 +1,12 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, useId } from 'vue'
-import Column from 'primevue/column'
-import DataTable from 'primevue/datatable'
+import { computed, onMounted, ref, useId, watch } from 'vue'
 import Select from 'primevue/select'
 import { faBookArrowRight } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api } from '@/api/client'
 import type { Borrower, BorrowerInput, Loan } from '@/types'
 import {
   KitButton,
+  KitDataTable,
   KitDialog,
   KitFormField,
   KitPageHeader,
@@ -16,6 +15,8 @@ import {
   KitTextarea,
   confirm,
 } from '@jwill89/shared-components-vue'
+import type { KitColumn } from '@jwill89/shared-components-vue'
+import { below } from '@/app/columns'
 import { useFeed } from '@/composables/useFeed'
 import { calendarDate } from '@/app/format'
 import { loanLine, overdueBy } from '@/app/loans'
@@ -23,13 +24,11 @@ import { useReturnLoan } from '@/composables/useReturnLoan'
 import { useMissing } from '@/composables/useMissing'
 import { useNotice } from '@/composables/useNotice'
 import { useStaleSave } from '@/composables/useStaleSave'
-import { usePagedTable } from '@/composables/usePagedTable'
 import BookCover from '@/components/BookCover.vue'
 import LateNote from '@/components/LateNote.vue'
 import LoanDialog from '@/components/LoanDialog.vue'
 import LoansCalendar from '@/components/LoansCalendar.vue'
 
-const paged = usePagedTable()
 const notice = useNotice()
 const stale = useStaleSave()
 const id = useId()
@@ -84,11 +83,42 @@ const summary = computed(() => {
   return parts.join(' · ')
 })
 
+type OutLoan = (typeof out.value)[number]
+const outColumns: KitColumn<OutLoan>[] = [
+  { key: 'title', label: 'Book', rowHeader: true },
+  { key: 'borrower', label: 'Lent to', hideBelow: below.md },
+  { key: 'lentOn', label: 'Lent on', hideBelow: below.lg, text: (l) => calendarDate(l.lentOn) },
+  { key: 'dueOn', label: 'Due back', hideBelow: below.md },
+  { key: 'actions', label: 'Actions', hideLabel: true, align: 'end' },
+]
+
+const borrowerColumns: KitColumn<Borrower>[] = [
+  { key: 'name', label: 'Name', rowHeader: true },
+  { key: 'out', label: 'Has now' },
+  { key: 'loans', label: 'Loans', hideBelow: below.sm },
+  { key: 'actions', label: 'Actions', hideLabel: true, align: 'end' },
+]
+
 const ALL = 0
 const who = ref(ALL)
 const history = computed(() =>
   loans.value.filter((l) => l.returnedOn && (who.value === ALL || l.borrowerId === who.value)),
 )
+// Another borrower's loans are another list, read from its first page.
+const historyPage = ref(1)
+watch(who, () => (historyPage.value = 1))
+const historyColumns: KitColumn<Loan>[] = [
+  { key: 'title', label: 'Book', rowHeader: true },
+  { key: 'borrower', label: 'Lent to', hideBelow: below.md },
+  { key: 'lentOn', label: 'Lent on', hideBelow: below.lg, text: (l) => calendarDate(l.lentOn) },
+  {
+    key: 'returnedOn',
+    label: 'Returned',
+    hideBelow: below.md,
+    text: (l) => calendarDate(l.returnedOn),
+  },
+  { key: 'actions', label: 'Actions', hideLabel: true, align: 'end' },
+]
 const whoOptions = computed(() => [
   { value: ALL, label: 'Everyone' },
   ...borrowers.value.map((b) => ({ value: b.id, label: b.name })),
@@ -222,115 +252,88 @@ async function removeBorrower(b: Borrower) {
     </KitPageHeader>
 
     <KitPagePanel title="Out now">
-      <DataTable :value="out" data-key="id" :loading="!loaded">
-        <template #empty>
-          <p class="text-ink-muted">Every copy is on the shelf.</p>
+      <KitDataTable
+        class="@container"
+        :rows="out"
+        :columns="outColumns"
+        row-key="id"
+        label="Out now"
+        :loading="!loaded"
+        empty-title="Every copy is on the shelf"
+      >
+        <template #cell-title="{ row }">
+          <div class="flex items-start gap-3">
+            <BookCover :cover="row.cover" :title="row.title" :width="48" class="max-sm:hidden" />
+            <div class="min-w-0">
+              <RouterLink :to="`/books/${row.bookId}`" class="row-link">{{ row.title }}</RouterLink>
+              <div class="text-sm font-normal text-ink-muted">{{ row.authors }}</div>
+              <div class="font-mono text-sm font-normal tabular">{{ row.barcode }}</div>
+              <!-- Where the table is narrow the loan folds under its book, as the author does in the
+                   library. -->
+              <div class="text-sm font-normal @table-md:hidden">{{ loanLine(row) }}</div>
+              <LateNote v-if="row.late" :days="row.late" class="font-normal @table-md:hidden" />
+            </div>
+          </div>
         </template>
-        <Column header="Book">
-          <template #body="{ data }">
-            <div class="flex items-start gap-3">
-              <BookCover
-                :cover="(data as Loan).cover"
-                :title="(data as Loan).title"
-                :width="48"
-                class="max-sm:hidden"
-              />
-              <div class="min-w-0">
-                <RouterLink :to="`/books/${(data as Loan).bookId}`" class="row-link">{{
-                  (data as Loan).title
-                }}</RouterLink>
-                <div class="text-sm text-ink-muted">{{ (data as Loan).authors }}</div>
-                <div class="font-mono text-sm tabular">{{ (data as Loan).barcode }}</div>
-                <!-- On a phone the loan folds under its book, as the author does in the library. -->
-                <div class="text-sm md:hidden">{{ loanLine(data as Loan) }}</div>
-                <LateNote
-                  v-if="(data as { late: number }).late"
-                  :days="(data as { late: number }).late"
-                  class="md:hidden"
-                />
-              </div>
-            </div>
-          </template>
-        </Column>
-        <Column
-          field="borrower"
-          header="Lent to"
-          header-class="max-md:hidden"
-          body-class="max-md:hidden"
-        />
-        <Column header="Lent on" header-class="max-lg:hidden" body-class="max-lg:hidden">
-          <template #body="{ data }">{{ calendarDate((data as Loan).lentOn) }}</template>
-        </Column>
-        <Column header="Due back" header-class="max-md:hidden" body-class="max-md:hidden">
-          <template #body="{ data }">
-            <span v-if="(data as Loan).dueOn">{{ calendarDate((data as Loan).dueOn) }}</span>
-            <span v-else class="text-ink-muted">No date</span>
-            <div v-if="(data as { late: number }).late">
-              <LateNote :days="(data as { late: number }).late" />
-            </div>
-          </template>
-        </Column>
-        <Column header="Actions" header-class="column-unlabeled">
-          <template #body="{ data }">
-            <div class="flex flex-col items-end gap-1 md:flex-row md:justify-end">
-              <KitButton
-                :aria-label="`${(data as Loan).barcode} is back: mark it returned today`"
-                @click="returned(data as Loan)"
-                >Returned</KitButton
-              >
-              <KitButton
-                variant="quiet"
-                :aria-label="`Edit the loan of ${(data as Loan).barcode}`"
-                @click="editLoan(data as Loan)"
-                >Edit</KitButton
-              >
-            </div>
-          </template>
-        </Column>
-      </DataTable>
+        <template #cell-dueOn="{ row }">
+          <span v-if="row.dueOn">{{ calendarDate(row.dueOn) }}</span>
+          <span v-else class="text-ink-muted">No date</span>
+          <div v-if="row.late"><LateNote :days="row.late" /></div>
+        </template>
+        <template #cell-actions="{ row }">
+          <div class="flex flex-col items-end gap-1 md:flex-row md:justify-end">
+            <KitButton
+              :aria-label="`${row.barcode} is back: mark it returned today`"
+              @click="returned(row)"
+              >Returned</KitButton
+            >
+            <KitButton
+              variant="quiet"
+              :aria-label="`Edit the loan of ${row.barcode}`"
+              @click="editLoan(row)"
+              >Edit</KitButton
+            >
+          </div>
+        </template>
+      </KitDataTable>
     </KitPagePanel>
 
     <KitPagePanel title="Borrowers" class="mt-6">
-      <DataTable :value="borrowers" data-key="id" :loading="!loaded">
-        <template #empty>
-          <p class="text-ink-muted">
-            No one yet. A borrower is added the first time you lend them a book.
-          </p>
+      <KitDataTable
+        :rows="borrowers"
+        :columns="borrowerColumns"
+        row-key="id"
+        label="Borrowers"
+        :loading="!loaded"
+        empty-title="No one yet"
+        empty-message="A borrower is added the first time you lend them a book."
+      >
+        <template #cell-name="{ row }">
+          {{ row.name }}
+          <div v-if="row.contact" class="text-sm font-normal text-ink-muted break-all">
+            {{ row.contact }}
+          </div>
         </template>
-        <Column header="Name">
-          <template #body="{ data }">
-            {{ (data as Borrower).name }}
-            <div v-if="(data as Borrower).contact" class="text-sm text-ink-muted break-all">
-              {{ (data as Borrower).contact }}
-            </div>
-          </template>
-        </Column>
-        <Column field="out" header="Has now" body-class="tabular" />
-        <Column
-          field="loans"
-          header="Loans"
-          header-class="max-sm:hidden"
-          body-class="max-sm:hidden tabular"
-        />
-        <Column header="Actions" header-class="column-unlabeled">
-          <template #body="{ data }">
-            <div class="flex flex-col items-end gap-1 md:flex-row md:justify-end">
-              <KitButton
-                variant="quiet"
-                :aria-label="`Edit ${(data as Borrower).name}`"
-                @click="editBorrower(data as Borrower)"
-                >Edit</KitButton
-              >
-              <KitButton
-                variant="quiet"
-                :aria-label="`Remove ${(data as Borrower).name}`"
-                @click="removeBorrower(data as Borrower)"
-                >Remove</KitButton
-              >
-            </div>
-          </template>
-        </Column>
-      </DataTable>
+        <template #cell-out="{ row }">
+          <span class="tabular">{{ row.out }}</span>
+        </template>
+        <template #cell-loans="{ row }">
+          <span class="tabular">{{ row.loans }}</span>
+        </template>
+        <template #cell-actions="{ row }">
+          <div class="flex flex-col items-end gap-1 md:flex-row md:justify-end">
+            <KitButton variant="quiet" :aria-label="`Edit ${row.name}`" @click="editBorrower(row)"
+              >Edit</KitButton
+            >
+            <KitButton
+              variant="quiet"
+              :aria-label="`Remove ${row.name}`"
+              @click="removeBorrower(row)"
+              >Remove</KitButton
+            >
+          </div>
+        </template>
+      </KitDataTable>
     </KitPagePanel>
 
     <KitPagePanel title="History" class="mt-6">
@@ -343,63 +346,43 @@ async function removeBorrower(b: Borrower) {
           aria-label="Whose loans"
         />
       </template>
-      <DataTable
-        :ref="paged.table"
-        :pt="paged.pt"
-        :value="history"
-        data-key="id"
+      <KitDataTable
+        v-model:page="historyPage"
+        class="@container"
+        :rows="history"
+        :columns="historyColumns"
+        row-key="id"
+        label="History"
+        :page-size="25"
+        pages-above
         :loading="!loaded"
-        :paginator="history.length > 25"
-        paginator-position="both"
-        :rows="25"
-        @page="paged.turned"
+        empty-title="No loans have come back yet"
       >
-        <template #empty>
-          <p class="text-ink-muted">No loans have come back yet.</p>
+        <template #cell-title="{ row }">
+          <RouterLink :to="`/books/${row.bookId}`" class="row-link">{{ row.title }}</RouterLink>
+          <div class="font-mono text-sm font-normal tabular">{{ row.barcode }}</div>
+          <div class="text-sm font-normal @table-md:hidden">{{ loanLine(row) }}</div>
+          <div class="text-sm font-normal @table-md:hidden">
+            Returned {{ calendarDate(row.returnedOn) }}
+          </div>
         </template>
-        <Column header="Book">
-          <template #body="{ data }">
-            <RouterLink :to="`/books/${(data as Loan).bookId}`" class="row-link">{{
-              (data as Loan).title
-            }}</RouterLink>
-            <div class="font-mono text-sm tabular">{{ (data as Loan).barcode }}</div>
-            <div class="text-sm md:hidden">{{ loanLine(data as Loan) }}</div>
-            <div class="text-sm md:hidden">
-              Returned {{ calendarDate((data as Loan).returnedOn) }}
-            </div>
-          </template>
-        </Column>
-        <Column
-          field="borrower"
-          header="Lent to"
-          header-class="max-md:hidden"
-          body-class="max-md:hidden"
-        />
-        <Column header="Lent on" header-class="max-lg:hidden" body-class="max-lg:hidden">
-          <template #body="{ data }">{{ calendarDate((data as Loan).lentOn) }}</template>
-        </Column>
-        <Column header="Returned" header-class="max-md:hidden" body-class="max-md:hidden">
-          <template #body="{ data }">{{ calendarDate((data as Loan).returnedOn) }}</template>
-        </Column>
-        <Column header="Actions" header-class="column-unlabeled">
-          <template #body="{ data }">
-            <div class="flex flex-col items-end gap-1 md:flex-row md:justify-end">
-              <KitButton
-                variant="quiet"
-                :aria-label="`Edit the loan of ${(data as Loan).barcode} to ${(data as Loan).borrower}`"
-                @click="editLoan(data as Loan)"
-                >Edit</KitButton
-              >
-              <KitButton
-                variant="quiet"
-                :aria-label="`Remove the loan of ${(data as Loan).barcode} to ${(data as Loan).borrower}`"
-                @click="removeLoan(data as Loan)"
-                >Remove</KitButton
-              >
-            </div>
-          </template>
-        </Column>
-      </DataTable>
+        <template #cell-actions="{ row }">
+          <div class="flex flex-col items-end gap-1 md:flex-row md:justify-end">
+            <KitButton
+              variant="quiet"
+              :aria-label="`Edit the loan of ${row.barcode} to ${row.borrower}`"
+              @click="editLoan(row)"
+              >Edit</KitButton
+            >
+            <KitButton
+              variant="quiet"
+              :aria-label="`Remove the loan of ${row.barcode} to ${row.borrower}`"
+              @click="removeLoan(row)"
+              >Remove</KitButton
+            >
+          </div>
+        </template>
+      </KitDataTable>
     </KitPagePanel>
 
     <LoanDialog v-model:visible="loanOpen" :loan="editing" @saved="saved" />

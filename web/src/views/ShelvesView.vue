@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useId, watch } from 'vue'
 import { storeToRefs } from 'pinia'
-import Column from 'primevue/column'
-import DataTable from 'primevue/datatable'
 import ToggleSwitch from 'primevue/toggleswitch'
 import { faPlus, faTags } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api, apiURL } from '@/api/client'
@@ -18,6 +16,7 @@ import type {
 } from '@/types'
 import {
   KitButton,
+  KitDataTable,
   KitDialog,
   KitFormField,
   KitNumberField,
@@ -26,6 +25,8 @@ import {
   KitTextField,
   confirm,
 } from '@jwill89/shared-components-vue'
+import type { KitColumn } from '@jwill89/shared-components-vue'
+import { below } from '@/app/columns'
 import {
   areaOrderText,
   areaRulesText,
@@ -41,7 +42,6 @@ import { measured, shelfLacks } from '@/app/shelves'
 import { useMissing } from '@/composables/useMissing'
 import { useNotice } from '@/composables/useNotice'
 import { useStaleSave } from '@/composables/useStaleSave'
-import { usePagedTable } from '@/composables/usePagedTable'
 import { useUnits } from '@/stores/units'
 import AreaDialog from '@/components/AreaDialog.vue'
 import BookPicker from '@/components/BookPicker.vue'
@@ -49,7 +49,6 @@ import LengthField from '@/components/LengthField.vue'
 import ShelfFields from '@/components/ShelfFields.vue'
 import UnitChoice from '@/components/UnitChoice.vue'
 
-const paged = usePagedTable()
 const notice = useNotice()
 const stale = useStaleSave()
 const id = useId()
@@ -98,6 +97,25 @@ const showsBooks = computed(() => !!layout.value && (layout.value.inUse || layou
 const plansOf = (b: Bookcase) => (layout.value?.shelves ?? []).filter((p) => p.bookcaseId === b.id)
 const percent = (p: ShelfPlan) => Math.round((p.usedMm / p.widthMm) * 100)
 const range = (p: ShelfPlan) => (p.first === p.last ? p.first : `${p.first} to ${p.last}`)
+
+const areaColumns: KitColumn<Area>[] = [
+  { key: 'name', label: 'Area', rowHeader: true },
+  { key: 'actions', label: 'Actions', hideLabel: true, align: 'end' },
+]
+// A bookcase's shelves: what each holds or would, once there is a layout to say.
+const shelfColumns = computed<KitColumn<ShelfPlan>[]>(() => [
+  { key: 'position', label: 'Shelf', rowHeader: true },
+  ...(showsBooks.value
+    ? [
+        {
+          key: 'books',
+          label: layout.value?.suggested ? 'Would hold' : 'Holds',
+        } satisfies KitColumn<ShelfPlan>,
+      ]
+    : []),
+  { key: 'size', label: 'Size', hideBelow: below.md, text: (p) => shelfSize(p, unit.value) },
+  { key: 'actions', label: 'Actions', hideLabel: true, align: 'end' },
+])
 
 // The layout: how full, suggested, put to use, let go.
 const fill = ref(80)
@@ -161,6 +179,10 @@ function list(title: string, books: ShelfBook[] | null | undefined) {
   listOpen.value = true
 }
 const deweyText = (b: ShelfBook) => (b.deweyEstimated ? `~${b.dewey}` : b.dewey)
+const listColumns: KitColumn<ShelfBook>[] = [
+  { key: 'title', label: 'Book', rowHeader: true },
+  { key: 'size', label: 'Size' },
+]
 
 // Areas: which books go on which shelves, and in what order.
 const editingArea = ref<Area | null>(null)
@@ -648,56 +670,47 @@ const whereItGoes = computed(() => (place.value ? placeLine(place.value, true) :
         A book goes to the first area, from the top, whose rules take it, and stands among its books
         in the area's order.
       </p>
-      <DataTable :value="areas" data-key="id">
-        <template #empty>
-          <p class="prose-text text-ink-muted">
-            No areas yet. Add one, like Nonfiction ordered by subject then author, and give it
-            shelves.
-          </p>
+      <KitDataTable
+        :rows="areas"
+        :columns="areaColumns"
+        row-key="id"
+        label="Areas"
+        empty-title="No areas yet"
+        empty-message="Add one, like Nonfiction ordered by subject then author, and give it shelves."
+      >
+        <template #cell-name="{ row }">
+          {{ row.name }}
+          <div class="prose-text text-sm font-normal">{{ areaRulesText(row, unit) }}</div>
+          <div class="prose-text text-sm font-normal text-ink-muted">
+            {{ areaOrderText(row.order) }}
+          </div>
+          <div class="prose-text text-sm font-normal text-ink-muted">{{ areaShelves(row) }}</div>
         </template>
-        <Column header="Area">
-          <template #body="{ data }">
-            <div class="font-semibold">{{ (data as Area).name }}</div>
-            <div class="prose-text text-sm">{{ areaRulesText(data as Area, unit) }}</div>
-            <div class="prose-text text-sm text-ink-muted">
-              {{ areaOrderText((data as Area).order) }}
-            </div>
-            <div class="prose-text text-sm text-ink-muted">{{ areaShelves(data as Area) }}</div>
-          </template>
-        </Column>
-        <Column header="Actions" header-class="column-unlabeled">
-          <template #body="{ data, index }">
-            <div class="flex flex-col items-end gap-1 md:flex-row md:justify-end">
-              <KitButton
-                variant="quiet"
-                :aria-label="`Up: try ${(data as Area).name} earlier`"
-                :disabled="index === 0"
-                @click="moveArea(data as Area, -1)"
-                >Up</KitButton
-              >
-              <KitButton
-                variant="quiet"
-                :aria-label="`Down: try ${(data as Area).name} later`"
-                :disabled="index === areas.length - 1"
-                @click="moveArea(data as Area, 1)"
-                >Down</KitButton
-              >
-              <KitButton
-                variant="quiet"
-                :aria-label="`Edit ${(data as Area).name}`"
-                @click="openArea(data as Area)"
-                >Edit</KitButton
-              >
-              <KitButton
-                variant="quiet"
-                :aria-label="`Remove ${(data as Area).name}`"
-                @click="removeArea(data as Area)"
-                >Remove</KitButton
-              >
-            </div>
-          </template>
-        </Column>
-      </DataTable>
+        <template #cell-actions="{ row }">
+          <div class="flex flex-col items-end gap-1 md:flex-row md:justify-end">
+            <KitButton
+              variant="quiet"
+              :aria-label="`Up: try ${row.name} earlier`"
+              :disabled="areas.indexOf(row) === 0"
+              @click="moveArea(row, -1)"
+              >Up</KitButton
+            >
+            <KitButton
+              variant="quiet"
+              :aria-label="`Down: try ${row.name} later`"
+              :disabled="areas.indexOf(row) === areas.length - 1"
+              @click="moveArea(row, 1)"
+              >Down</KitButton
+            >
+            <KitButton variant="quiet" :aria-label="`Edit ${row.name}`" @click="openArea(row)"
+              >Edit</KitButton
+            >
+            <KitButton variant="quiet" :aria-label="`Remove ${row.name}`" @click="removeArea(row)"
+              >Remove</KitButton
+            >
+          </div>
+        </template>
+      </KitDataTable>
     </KitPagePanel>
 
     <KitPagePanel v-if="layout?.inUse" title="Where does this go?" class="mt-6">
@@ -717,106 +730,89 @@ const whereItGoes = computed(() => (place.value ? placeLine(place.value, true) :
           >Remove</KitButton
         >
       </template>
-      <DataTable :value="plansOf(b)" data-key="id">
-        <template #empty><p class="text-ink-muted">No shelves yet.</p></template>
-        <Column header="Shelf">
-          <template #body="{ data }">
-            <span class="font-semibold">{{ (data as ShelfPlan).position }}</span>
-            <div class="text-sm" :class="{ 'text-ink-muted': !(data as ShelfPlan).area }">
-              {{ (data as ShelfPlan).area || 'No area' }}
-            </div>
-            <div v-if="!showsBooks" class="text-sm text-ink-muted md:hidden">
-              {{ shelfSize(data as ShelfPlan, unit) }}
-            </div>
-          </template>
-        </Column>
-        <Column v-if="showsBooks" :header="layout?.suggested ? 'Would hold' : 'Holds'">
-          <template #body="{ data }">
-            <span v-if="(data as ShelfPlan).books?.length" class="font-mono">{{
-              range(data as ShelfPlan)
-            }}</span>
-            <span v-else class="text-ink-muted">Empty</span>
-            <div class="fill mt-2" aria-hidden="true">
-              <div
-                class="fill__bar"
-                :class="{ 'fill__bar--over': (data as ShelfPlan).overMm > 0 }"
-                :style="{ width: `${Math.min(percent(data as ShelfPlan), 100)}%` }"
-              />
-            </div>
-            <div class="mt-1 text-sm">
-              {{ count((data as ShelfPlan).books?.length ?? 0, 'book') }},
-              {{ percent(data as ShelfPlan) }}% full
-              <span v-if="(data as ShelfPlan).overMm > 0" class="font-semibold">
-                · over by {{ lengthIn((data as ShelfPlan).overMm, unit) }}
-              </span>
-              <span
-                v-if="layout?.inUse && !layout.suggested && !(data as ShelfPlan).inUse"
-                class="text-ink-muted"
-              >
-                · not in the layout in use: suggest again</span
-              >
-            </div>
-            <div v-if="(data as ShelfPlan).gapMm > 0" class="text-sm">
-              Leave {{ lengthIn((data as ShelfPlan).gapMm, unit) }} empty at the left: the first
-              book is too tall for the brace.
-            </div>
-            <div class="text-sm text-ink-muted md:hidden">
-              {{ shelfSize(data as ShelfPlan, unit) }}
-            </div>
-          </template>
-        </Column>
-        <Column
-          header="Size"
-          header-class="max-md:hidden"
-          body-class="max-md:hidden whitespace-nowrap"
-        >
-          <template #body="{ data }">{{ shelfSize(data as ShelfPlan, unit) }}</template>
-        </Column>
-        <Column header="Actions" header-class="column-unlabeled">
-          <template #body="{ data }">
-            <div class="flex flex-col items-end gap-1 md:flex-row md:justify-end">
-              <KitButton
-                v-if="showsBooks"
-                variant="quiet"
-                :aria-label="`The books on shelf ${(data as ShelfPlan).position}`"
-                :disabled="!(data as ShelfPlan).books?.length"
-                @click="
-                  list(
-                    `${b.name}, shelf ${(data as ShelfPlan).position}`,
-                    (data as ShelfPlan).books,
-                  )
-                "
-                >Books</KitButton
-              >
-              <RouterLink
-                v-if="layout?.inUse && !layout.suggested && (data as ShelfPlan).books?.length"
-                v-slot="{ navigate }"
-                :to="`/shelves/${(data as ShelfPlan).id}/check`"
-                custom
-              >
-                <KitButton
-                  variant="quiet"
-                  :aria-label="`Check shelf ${(data as ShelfPlan).position}: scan its books`"
-                  @click="navigate"
-                  >Check</KitButton
-                >
-              </RouterLink>
+      <KitDataTable
+        class="@container"
+        :rows="plansOf(b)"
+        :columns="shelfColumns"
+        row-key="id"
+        :label="`Shelves of ${b.name}`"
+        empty-title="No shelves yet"
+      >
+        <template #cell-position="{ row }">
+          {{ row.position }}
+          <div class="text-sm font-normal" :class="{ 'text-ink-muted': !row.area }">
+            {{ row.area || 'No area' }}
+          </div>
+          <div v-if="!showsBooks" class="text-sm font-normal text-ink-muted @table-md:hidden">
+            {{ shelfSize(row, unit) }}
+          </div>
+        </template>
+        <template #cell-books="{ row }">
+          <span v-if="row.books?.length" class="font-mono">{{ range(row) }}</span>
+          <span v-else class="text-ink-muted">Empty</span>
+          <div class="fill mt-2" aria-hidden="true">
+            <div
+              class="fill__bar"
+              :class="{ 'fill__bar--over': row.overMm > 0 }"
+              :style="{ width: `${Math.min(percent(row), 100)}%` }"
+            />
+          </div>
+          <div class="mt-1 text-sm">
+            {{ count(row.books?.length ?? 0, 'book') }}, {{ percent(row) }}% full
+            <span v-if="row.overMm > 0" class="font-semibold">
+              · over by {{ lengthIn(row.overMm, unit) }}
+            </span>
+            <span v-if="layout?.inUse && !layout.suggested && !row.inUse" class="text-ink-muted">
+              · not in the layout in use: suggest again</span
+            >
+          </div>
+          <div v-if="row.gapMm > 0" class="text-sm">
+            Leave {{ lengthIn(row.gapMm, unit) }} empty at the left: the first book is too tall for
+            the brace.
+          </div>
+          <div class="text-sm text-ink-muted @table-md:hidden">{{ shelfSize(row, unit) }}</div>
+        </template>
+        <template #cell-size="{ row }">
+          <span class="whitespace-nowrap">{{ shelfSize(row, unit) }}</span>
+        </template>
+        <template #cell-actions="{ row }">
+          <div class="flex flex-col items-end gap-1 md:flex-row md:justify-end">
+            <KitButton
+              v-if="showsBooks"
+              variant="quiet"
+              :aria-label="`The books on shelf ${row.position}`"
+              :disabled="!row.books?.length"
+              @click="list(`${b.name}, shelf ${row.position}`, row.books)"
+              >Books</KitButton
+            >
+            <RouterLink
+              v-if="layout?.inUse && !layout.suggested && row.books?.length"
+              v-slot="{ navigate }"
+              :to="`/shelves/${row.id}/check`"
+              custom
+            >
               <KitButton
                 variant="quiet"
-                :aria-label="`Edit shelf ${(data as ShelfPlan).position}`"
-                @click="editShelf(data as ShelfPlan)"
-                >Edit</KitButton
+                :aria-label="`Check shelf ${row.position}: scan its books`"
+                @click="navigate"
+                >Check</KitButton
               >
-              <KitButton
-                variant="quiet"
-                :aria-label="`Remove shelf ${(data as ShelfPlan).position}`"
-                @click="removeShelf(data as ShelfPlan)"
-                >Remove</KitButton
-              >
-            </div>
-          </template>
-        </Column>
-      </DataTable>
+            </RouterLink>
+            <KitButton
+              variant="quiet"
+              :aria-label="`Edit shelf ${row.position}`"
+              @click="editShelf(row)"
+              >Edit</KitButton
+            >
+            <KitButton
+              variant="quiet"
+              :aria-label="`Remove shelf ${row.position}`"
+              @click="removeShelf(row)"
+              >Remove</KitButton
+            >
+          </div>
+        </template>
+      </KitDataTable>
     </KitPagePanel>
 
     <KitDialog
@@ -941,39 +937,32 @@ const whereItGoes = computed(() => (place.value ? placeLine(place.value, true) :
     />
 
     <KitDialog v-model:open="listOpen" :title="listing?.title ?? ''" width="wide">
-      <DataTable
+      <KitDataTable
         v-if="listing"
-        :ref="paged.table"
-        :pt="paged.pt"
-        :value="listing.books"
-        data-key="copyId"
-        :paginator="listing.books.length > 20"
-        paginator-position="both"
-        :rows="20"
-        @page="paged.turned"
+        :rows="listing.books"
+        :columns="listColumns"
+        row-key="copyId"
+        :label="listing.title"
+        :page-size="20"
+        pages-above
       >
-        <Column header="Book">
-          <template #body="{ data }">
-            <RouterLink :to="`/books/${(data as ShelfBook).bookId}`" class="row-link">{{
-              (data as ShelfBook).title
-            }}</RouterLink>
-            <div class="font-mono text-sm">
-              {{ callNumberText((data as ShelfBook).callNumber) }}
-              <span v-if="(data as ShelfBook).deweyEstimated" class="text-ink-muted"
-                >· Dewey {{ deweyText(data as ShelfBook) }}, estimated from its LC class</span
-              >
-            </div>
-            <div v-if="(data as ShelfBook).onLoan" class="text-sm text-ink-muted">Out on loan</div>
-          </template>
-        </Column>
-        <Column header="Size" body-class="whitespace-nowrap text-sm">
-          <template #body="{ data }">
-            {{ lengthIn((data as ShelfBook).thicknessMm, unit) }} thick,
-            {{ lengthIn((data as ShelfBook).heightMm, unit) }} tall
-            <div v-if="(data as ShelfBook).estimated" class="text-ink-muted">estimated</div>
-          </template>
-        </Column>
-      </DataTable>
+        <template #cell-title="{ row }">
+          <RouterLink :to="`/books/${row.bookId}`" class="row-link">{{ row.title }}</RouterLink>
+          <div class="font-mono text-sm font-normal">
+            {{ callNumberText(row.callNumber) }}
+            <span v-if="row.deweyEstimated" class="text-ink-muted"
+              >· Dewey {{ deweyText(row) }}, estimated from its LC class</span
+            >
+          </div>
+          <div v-if="row.onLoan" class="text-sm font-normal text-ink-muted">Out on loan</div>
+        </template>
+        <template #cell-size="{ row }">
+          <div class="text-sm whitespace-nowrap">
+            {{ lengthIn(row.thicknessMm, unit) }} thick, {{ lengthIn(row.heightMm, unit) }} tall
+            <div v-if="row.estimated" class="text-ink-muted">estimated</div>
+          </div>
+        </template>
+      </KitDataTable>
     </KitDialog>
   </div>
 </template>

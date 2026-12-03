@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue'
 import { storeToRefs } from 'pinia'
-import { KitAlert, KitDialog, KitFormField } from '@jwill89/shared-components-vue'
-import Column from 'primevue/column'
-import DataTable from 'primevue/datatable'
+import { KitAlert, KitDataTable, KitDialog, KitFormField } from '@jwill89/shared-components-vue'
+import type { KitColumn } from '@jwill89/shared-components-vue'
 import SelectButton from 'primevue/selectbutton'
 import { api } from '@/api/client'
 import type {
@@ -45,6 +44,8 @@ const { unit } = storeToRefs(useUnits())
 interface Row {
   key: string
   recordId: number
+  /** Where its record stands among those offered, which keeps a record's details together. */
+  place: number
   record: string
   field: string
   label: string
@@ -71,12 +72,13 @@ const paperOf = (p: DocumentSuggestions) => latestPapers.value.get(p.document.id
 const done = ref(new Set<string>())
 
 const rows = computed<Row[]>(() => [
-  ...books.value.flatMap((s) => {
+  ...books.value.flatMap((s, place) => {
     const book = bookOf(s)
     const now = bookToInput(book)
     return (s.fields ?? []).map((field) => ({
       key: `${book.id}:${field}`,
       recordId: book.id,
+      place,
       record: book.title,
       field,
       label: detailLabel(field),
@@ -86,12 +88,13 @@ const rows = computed<Row[]>(() => [
       thenFrom: sourceLabel(s.suggested.sources[field]),
     }))
   }),
-  ...papers.value.flatMap((p) => {
+  ...papers.value.flatMap((p, place) => {
     const paper = paperOf(p)
     const now = documentToInput(paper)
     return (p.fields ?? []).map((field) => ({
       key: `${paper.id}:${field}`,
       recordId: paper.id,
+      place: books.value.length + place,
       record: paper.title,
       field,
       label: paperDetailLabel(field, now.kind),
@@ -102,7 +105,9 @@ const rows = computed<Row[]>(() => [
     }))
   }),
 ])
-const row = (d: unknown) => d as Row
+// One column: each detail with its two values and the choice between them, under its record's
+// name where there are several, in the order they were offered.
+const columns: KitColumn<Row>[] = [{ key: 'label', label: 'Detail' }]
 
 // Every detail is the owner's to decide: taken, kept, or left for later. Nothing is chosen for
 // them, and only what they chose is saved.
@@ -359,51 +364,41 @@ async function save() {
     <KitAlert v-if="missing.errors.decided" tone="error" live>
       {{ missing.errors.decided }}
     </KitAlert>
-    <DataTable
-      :value="rows"
-      data-key="key"
-      :row-group-mode="many ? 'subheader' : undefined"
-      group-rows-by="recordId"
-      :pt="{ rowGroupHeaderCell: { colspan: 1 } }"
+    <KitDataTable
+      :rows="rows"
+      :columns="columns"
+      row-key="key"
+      :label="`Changes for ${noun === 'paper' ? 'papers' : 'books'}`"
+      :group-by="many ? 'place' : undefined"
     >
-      <!-- A record's name heads its rows: PrimeVue spans one column fewer than there are, for a
-           grouping column this table does not show. -->
-      <template #groupheader="{ data }">
-        <span class="font-semibold">{{ row(data).record }}</span>
+      <template #group="{ rows: details }">{{ details[0]?.record }}</template>
+      <template #cell-label="{ row }">
+        <div :id="`${id}-${row.key}`" class="font-semibold">
+          {{ row.label }}<span v-if="many" class="sr-only"> of {{ row.record }}</span>
+        </div>
+        <dl class="change">
+          <dt>Now</dt>
+          <dd>
+            <span class="change__value">{{ row.now }}</span>
+            <span v-if="row.nowFrom" class="text-sm text-ink-muted"> from {{ row.nowFrom }}</span>
+          </dd>
+          <dt>Suggested</dt>
+          <dd>
+            <span class="change__value">{{ row.then }}</span>
+            <span v-if="row.thenFrom" class="text-sm text-ink-muted"> from {{ row.thenFrom }}</span>
+          </dd>
+        </dl>
+        <SelectButton
+          :model-value="decided.get(row.key) ?? null"
+          :options="choices"
+          option-label="label"
+          option-value="value"
+          :aria-labelledby="`${id}-${row.key}`"
+          class="mt-2"
+          @update:model-value="decide(row.key, $event)"
+        />
       </template>
-      <Column header="Detail">
-        <template #body="{ data }">
-          <div :id="`${id}-${row(data).key}`" class="font-semibold">
-            {{ row(data).label }}<span v-if="many" class="sr-only"> of {{ row(data).record }}</span>
-          </div>
-          <dl class="change">
-            <dt>Now</dt>
-            <dd>
-              <span class="change__value">{{ row(data).now }}</span>
-              <span v-if="row(data).nowFrom" class="text-sm text-ink-muted">
-                from {{ row(data).nowFrom }}</span
-              >
-            </dd>
-            <dt>Suggested</dt>
-            <dd>
-              <span class="change__value">{{ row(data).then }}</span>
-              <span v-if="row(data).thenFrom" class="text-sm text-ink-muted">
-                from {{ row(data).thenFrom }}</span
-              >
-            </dd>
-          </dl>
-          <SelectButton
-            :model-value="decided.get(row(data).key) ?? null"
-            :options="choices"
-            option-label="label"
-            option-value="value"
-            :aria-labelledby="`${id}-${row(data).key}`"
-            class="mt-2"
-            @update:model-value="decide(row(data).key, $event)"
-          />
-        </template>
-      </Column>
-    </DataTable>
+    </KitDataTable>
   </KitDialog>
 </template>
 

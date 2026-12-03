@@ -1,17 +1,16 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { storeToRefs } from 'pinia'
-import { useRouter } from 'vue-router'
 import {
   KitAlert,
   KitButton,
+  KitDataTable,
   KitErrorState,
   KitPageHeader,
   KitPagePanel,
   KitTextField,
 } from '@jwill89/shared-components-vue'
-import Column from 'primevue/column'
-import DataTable from 'primevue/datatable'
+import type { KitColumn } from '@jwill89/shared-components-vue'
 import Select from 'primevue/select'
 import {
   faListCheck,
@@ -23,18 +22,17 @@ import {
 import { api } from '@/api/client'
 import type { BookRow } from '@/types'
 import { categories, formats, readStatuses } from '@/constants'
+import { below } from '@/app/columns'
 import { count, day, formatLabel, seriesLine } from '@/app/format'
 import { useFeed } from '@/composables/useFeed'
 import { ALL, useLibrary } from '@/stores/library'
 import { useQueue } from '@/composables/useQueue'
-import { usePagedTable } from '@/composables/usePagedTable'
 import { useSession } from '@/stores/session'
 import BookCover from '@/components/BookCover.vue'
 import LibraryTabs from '@/components/LibraryTabs.vue'
 import QueueProgress from '@/components/QueueProgress.vue'
 import ReadStatusChoice from '@/components/ReadStatusChoice.vue'
 
-const paged = usePagedTable()
 const library = useLibrary()
 const {
   filtered,
@@ -44,16 +42,14 @@ const {
   status,
   format,
   category,
-  first,
-  pageRows,
-  sortField,
-  sortOrder,
+  page,
+  pageSize,
+  sort,
   sections,
   loaded,
   offlineSince,
   failed,
 } = storeToRefs(library)
-const router = useRouter()
 const session = useSession()
 // While the background lookup works through an import, the list follows it.
 // The list keeps up with the lookup's books by itself, from the change feed.
@@ -109,9 +105,46 @@ const categoryTabs = computed(() => {
   ]
 })
 
-function open(row: BookRow) {
-  void router.push(`/books/${row.id}`)
-}
+// On a phone a row holds the cover, the title with its author under it, and the status; the
+// rest come back as the table widens.
+const columns = computed<KitColumn<BookRow>[]>(() => [
+  { key: 'cover', label: 'Cover', hideLabel: true, width: '4rem' },
+  { key: 'title', label: 'Title', sortable: true, rowHeader: true },
+  { key: 'authors', label: 'Author', sortable: true, hideBelow: below.md },
+  {
+    key: 'format',
+    label: 'Format',
+    sortable: true,
+    hideBelow: below.lg,
+    text: (r) => (r.format ? formatLabel(r.format) : ''),
+  },
+  { key: 'ddc', label: 'Dewey', sortable: true, hideBelow: below.md },
+  {
+    key: 'readStatus',
+    label: 'Status',
+    sortable: true,
+    hideBelow: session.isOwner ? undefined : below.sm,
+  },
+  ...(sections.value.length
+    ? [
+        {
+          key: 'sections',
+          label: 'Section',
+          sortable: true,
+          hideBelow: below.xl,
+        } satisfies KitColumn<BookRow>,
+      ]
+    : []),
+])
+
+// A list with nothing in it says why: nothing matches, or nothing has been added yet.
+const empty = computed(() =>
+  books.value.length
+    ? { title: 'Nothing matches', message: 'Clear the search or a filter.' }
+    : session.isOwner
+      ? { title: 'No books yet', message: 'Add one, or import from Bookshelf.' }
+      : { title: 'No books here yet', message: undefined },
+)
 </script>
 
 <template>
@@ -208,112 +241,46 @@ function open(row: BookRow) {
       />
     </div>
 
-    <DataTable
-      :ref="paged.table"
-      v-model:first="first"
-      v-model:rows="pageRows"
-      v-model:sort-field="sortField"
-      v-model:sort-order="sortOrder"
-      :pt="paged.pt"
-      :value="filtered"
-      data-key="id"
-      paginator
-      paginator-position="both"
-      :rows-per-page-options="[25, 50, 100, 250]"
-      removable-sort
-      row-hover
-      class="library"
+    <KitDataTable
+      v-model:page="page"
+      v-model:page-size="pageSize"
+      v-model:sort="sort"
+      class="library @container"
+      :rows="filtered"
+      :columns="columns"
+      row-key="id"
+      label="Books"
+      :page-sizes="[25, 50, 100, 250]"
+      pages-above
+      clearable-sort
       :loading="!loaded"
-      @page="paged.turned"
-      @row-click="open($event.data as BookRow)"
+      :empty-title="empty.title"
+      :empty-message="empty.message"
     >
-      <template #empty>
-        <p class="py-6 text-center text-ink-muted">
-          {{
-            books.length
-              ? 'Nothing matches. Clear the search or a filter.'
-              : session.isOwner
-                ? 'No books yet. Add one, or import from Bookshelf.'
-                : 'No books here yet.'
-          }}
-        </p>
+      <template #cell-cover="{ row }">
+        <BookCover :cover="row.cover" :title="row.title" :width="48" />
       </template>
-      <Column header="Cover" header-class="column-unlabeled w-16">
-        <template #body="{ data }">
-          <BookCover
-            :cover="(data as BookRow).cover"
-            :title="(data as BookRow).title"
-            :width="48"
-          />
-        </template>
-      </Column>
-      <Column field="title" header="Title" sortable>
-        <template #body="{ data }">
-          <RouterLink :to="`/books/${(data as BookRow).id}`" class="row-link" @click.stop>
-            {{ (data as BookRow).title }}
-          </RouterLink>
-          <div v-if="(data as BookRow).subtitle" class="text-sm text-ink-muted">
-            {{ (data as BookRow).subtitle }}
-          </div>
-          <div class="text-sm text-ink-muted md:hidden">{{ (data as BookRow).authors }}</div>
-          <div v-if="(data as BookRow).series" class="text-sm text-ink-muted">
-            {{ seriesLine((data as BookRow).series, (data as BookRow).seriesNumber) }}
-          </div>
-        </template>
-      </Column>
-      <Column
-        field="authors"
-        header="Author"
-        sortable
-        header-class="max-md:hidden"
-        body-class="max-md:hidden"
-      />
-      <Column
-        field="format"
-        header="Format"
-        sortable
-        header-class="max-lg:hidden"
-        body-class="max-lg:hidden"
-      >
-        <template #body="{ data }">{{
-          (data as BookRow).format ? formatLabel((data as BookRow).format) : ''
-        }}</template>
-      </Column>
-      <Column
-        field="ddc"
-        header="Dewey"
-        sortable
-        header-class="max-md:hidden"
-        body-class="max-md:hidden font-mono tabular"
-      />
-      <Column
-        field="readStatus"
-        header="Status"
-        sortable
-        :header-class="session.isOwner ? '' : 'max-sm:hidden'"
-        :body-class="session.isOwner ? '' : 'max-sm:hidden'"
-      >
-        <template #body="{ data }">
-          <ReadStatusChoice :book="data as BookRow" />
-        </template>
-      </Column>
-      <Column
-        v-if="sections.length"
-        field="sections"
-        header="Section"
-        sortable
-        header-class="max-xl:hidden"
-        body-class="max-xl:hidden"
-      />
-    </DataTable>
+      <template #cell-title="{ row }">
+        <RouterLink :to="`/books/${row.id}`" class="row-link">{{ row.title }}</RouterLink>
+        <div v-if="row.subtitle" class="text-sm font-normal text-ink-muted">
+          {{ row.subtitle }}
+        </div>
+        <div class="text-sm font-normal text-ink-muted @table-md:hidden">{{ row.authors }}</div>
+        <div v-if="row.series" class="text-sm font-normal text-ink-muted">
+          {{ seriesLine(row.series, row.seriesNumber) }}
+        </div>
+      </template>
+      <template #cell-ddc="{ row }">
+        <span class="font-mono tabular">{{ row.ddc }}</span>
+      </template>
+      <template #cell-readStatus="{ row }">
+        <ReadStatusChoice :book="row" />
+      </template>
+    </KitDataTable>
   </div>
 </template>
 
 <style scoped>
-.library :deep(tbody tr) {
-  cursor: pointer;
-}
-
 /* On a phone a row holds a cover, the title, and the status: closer cells fit all three. */
 @media (width < 40rem) {
   .library :deep(th),
