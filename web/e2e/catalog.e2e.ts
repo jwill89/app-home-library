@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { addBook } from './library'
+import { addBook, toasts } from './library'
 
 test('a book added by hand is in the library, on its own page', async ({ page }) => {
   await page.goto('/add')
@@ -98,7 +98,7 @@ test('a whole series marked read, with no day made up', async ({ page, request }
   await page.getByRole('link', { name: 'A Read Saga', exact: true }).click()
   await page.getByRole('button', { name: 'Mark read' }).click()
   await page.getByRole('button', { name: 'Mark them read' }).click()
-  await expect(page.getByText('Marked 2 books of A Read Saga read')).toBeVisible()
+  await expect(toasts(page).getByText('Marked 2 books of A Read Saga read')).toBeVisible()
   for (const id of ids) {
     const book = (await (await request.get(`/api/v1/books/${id}`)).json()) as {
       readStatus: string

@@ -20,7 +20,7 @@ import type {
   ShelfPlace,
   ShelfPlan,
 } from '@/types'
-import { useConfirmAction } from '@/composables/useConfirmAction'
+import { confirm } from '@jwill89/shared-components-vue'
 import {
   areaOrderText,
   areaRulesText,
@@ -46,7 +46,6 @@ import ShelfFields from '@/components/ShelfFields.vue'
 import UnitChoice from '@/components/UnitChoice.vue'
 
 const paged = usePagedTable()
-const ask = useConfirmAction()
 const notice = useNotice()
 const stale = useStaleSave()
 const id = useId()
@@ -108,46 +107,46 @@ async function saveFill() {
   await load()
 }
 
-function useLayout() {
-  ask(
-    {
-      header: 'Put this layout to use?',
-      message: layout.value?.inUse
-        ? 'Every shelf takes its range from this suggestion instead, and new books go to the shelf they belong on. Books on the shelves now may need to move to match it.'
-        : 'Every shelf keeps the range this suggestion gives it, and new books go to the shelf they belong on, into the room left. Shelve the books this way first.',
-      accept: 'Put it to use',
-    },
-    async () => {
-      const { error } = await api.PUT('/layout/in-use')
-      if (error) {
-        notice.failed(error)
-        return
-      }
-      notice.done('Layout in use. New books will go to the shelf they belong on.')
-      suggesting.value = false
-      await load()
-    },
-  )
+async function useLayout() {
+  const sure = await confirm({
+    title: 'Put this layout to use?',
+    message: layout.value?.inUse
+      ? 'Every shelf takes its range from this suggestion instead, and new books go to the shelf they belong on. Books on the shelves now may need to move to match it.'
+      : 'Every shelf keeps the range this suggestion gives it, and new books go to the shelf they belong on, into the room left. Shelve the books this way first.',
+    confirmLabel: 'Put it to use',
+    cancelLabel: 'Keep it',
+  })
+  if (!sure) {
+    return
+  }
+  const { error } = await api.PUT('/layout/in-use')
+  if (error) {
+    notice.failed(error)
+    return
+  }
+  notice.done('Layout in use. New books will go to the shelf they belong on.')
+  suggesting.value = false
+  await load()
 }
 
-function stopLayout() {
-  ask(
-    {
-      header: 'Stop using the layout?',
-      message:
-        'The shelves no longer keep their ranges, and no book has a place on them until another suggestion is put to use.',
-      accept: 'Stop using it',
-      danger: true,
-    },
-    async () => {
-      const { error } = await api.DELETE('/layout/in-use')
-      if (error) {
-        notice.failed(error)
-        return
-      }
-      await load()
-    },
-  )
+async function stopLayout() {
+  const sure = await confirm({
+    title: 'Stop using the layout?',
+    message:
+      'The shelves no longer keep their ranges, and no book has a place on them until another suggestion is put to use.',
+    confirmLabel: 'Stop using it',
+    cancelLabel: 'Keep it',
+    danger: true,
+  })
+  if (!sure) {
+    return
+  }
+  const { error } = await api.DELETE('/layout/in-use')
+  if (error) {
+    notice.failed(error)
+    return
+  }
+  await load()
 }
 
 // A list of books from the layout, shown in a dialog: a shelf's, or those without a place.
@@ -206,23 +205,23 @@ async function moveArea(a: Area, by: -1 | 1) {
   }
   await load()
 }
-function removeArea(a: Area) {
-  ask(
-    {
-      header: `Remove ${a.name}?`,
-      message: `The area and its rules are removed; its shelves are left in no area. Its books go to the next area that takes them, or none.`,
-      accept: 'Remove the area',
-      danger: true,
-    },
-    async () => {
-      const { error } = await api.DELETE('/areas/{id}', { params: { path: { id: a.id } } })
-      if (error) {
-        notice.failed(error)
-        return
-      }
-      await load()
-    },
-  )
+async function removeArea(a: Area) {
+  const sure = await confirm({
+    title: `Remove ${a.name}?`,
+    message: `The area and its rules are removed; its shelves are left in no area. Its books go to the next area that takes them, or none.`,
+    confirmLabel: 'Remove the area',
+    cancelLabel: 'Keep it',
+    danger: true,
+  })
+  if (!sure) {
+    return
+  }
+  const { error } = await api.DELETE('/areas/{id}', { params: { path: { id: a.id } } })
+  if (error) {
+    notice.failed(error)
+    return
+  }
+  await load()
 }
 // An area's shelves, bookcase by bookcase: Living room, left, shelves 1 to 4; Hall, shelf 5.
 function areaShelves(a: Area): string {
@@ -354,24 +353,24 @@ async function saveCase() {
   await load()
 }
 
-function removeCase(b: Bookcase) {
+async function removeCase(b: Bookcase) {
   const n = b.shelves?.length ?? 0
-  ask(
-    {
-      header: `Remove ${b.name}?`,
-      message: `${b.name} and its ${n === 1 ? 'shelf' : `${n} shelves`} are removed, and leave their areas.`,
-      accept: 'Remove the bookcase',
-      danger: true,
-    },
-    async () => {
-      const { error } = await api.DELETE('/bookcases/{id}', { params: { path: { id: b.id } } })
-      if (error) {
-        notice.failed(error)
-        return
-      }
-      await load()
-    },
-  )
+  const sure = await confirm({
+    title: `Remove ${b.name}?`,
+    message: `${b.name} and its ${n === 1 ? 'shelf' : `${n} shelves`} are removed, and leave their areas.`,
+    confirmLabel: 'Remove the bookcase',
+    cancelLabel: 'Keep it',
+    danger: true,
+  })
+  if (!sure) {
+    return
+  }
+  const { error } = await api.DELETE('/bookcases/{id}', { params: { path: { id: b.id } } })
+  if (error) {
+    notice.failed(error)
+    return
+  }
+  await load()
 }
 
 // One dialog adds a shelf to a bookcase or changes one.
@@ -442,23 +441,23 @@ async function saveShelf() {
   await load()
 }
 
-function removeShelf(p: ShelfPlan) {
-  ask(
-    {
-      header: `Remove shelf ${p.position} of ${p.bookcase}?`,
-      message: 'The shelf is removed and the ones below it move up a number.',
-      accept: 'Remove the shelf',
-      danger: true,
-    },
-    async () => {
-      const { error } = await api.DELETE('/shelves/{id}', { params: { path: { id: p.id } } })
-      if (error) {
-        notice.failed(error)
-        return
-      }
-      await load()
-    },
-  )
+async function removeShelf(p: ShelfPlan) {
+  const sure = await confirm({
+    title: `Remove shelf ${p.position} of ${p.bookcase}?`,
+    message: 'The shelf is removed and the ones below it move up a number.',
+    confirmLabel: 'Remove the shelf',
+    cancelLabel: 'Keep it',
+    danger: true,
+  })
+  if (!sure) {
+    return
+  }
+  const { error } = await api.DELETE('/shelves/{id}', { params: { path: { id: p.id } } })
+  if (error) {
+    notice.failed(error)
+    return
+  }
+  await load()
 }
 
 // Where does this go: a copy chosen, or scanned by its label, and its place in the layout in use.

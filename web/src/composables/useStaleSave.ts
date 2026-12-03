@@ -1,4 +1,4 @@
-import { useConfirm } from 'primevue/useconfirm'
+import { ask } from '@jwill89/shared-components-vue'
 import { messageOf } from '@/app/problem'
 import type { ErrorModel } from '@/types'
 import { useNotice } from './useNotice'
@@ -32,12 +32,11 @@ export function isStale(error: unknown): boolean {
 /**
  * The one way a form answers a save refused because its record changed on another device or
  * page since the form loaded it: the server's words, and the owner's choice between loading
- * the latest into the form (what was typed is dropped) and saving the form over it. Closing
- * the question leaves the form as it is, unsaved. It answers whether the failure was that
- * refusal; any other is the caller's to tell.
+ * the latest into the form (what was typed is dropped) and saving the form over it. Cancel
+ * leaves the form as it is, unsaved. It answers whether the failure was that refusal; any
+ * other is the caller's to tell.
  */
 export function useStaleSave() {
-  const confirm = useConfirm()
   const notice = useNotice()
   return <R extends Stamped>(error: unknown, choices: StaleChoices<R>): boolean => {
     if (!isStale(error)) {
@@ -55,19 +54,26 @@ export function useStaleSave() {
       }
       return answer.data
     }
-    confirm.require({
-      header: 'Changed since you opened it',
+    void ask({
+      title: 'Changed since you opened it',
       message: messageOf(error),
-      rejectProps: { label: 'Load the latest', severity: 'secondary' },
-      acceptProps: { label: 'Save mine over it' },
-      // Loading the latest loses only what was typed here; saving over it loses the other change.
-      defaultFocus: 'reject',
-      reject: () => {
-        void latest().then((r) => r && choices.load(r))
-      },
-      accept: () => {
-        void latest().then((r) => r && choices.overwrite(r.updatedAt))
-      },
+      answers: [
+        { value: 'latest', label: 'Load the latest' },
+        { value: 'mine', label: 'Save mine over it', primary: true },
+      ],
+    }).then(async (answer) => {
+      if (answer === null) {
+        return
+      }
+      const r = await latest()
+      if (!r) {
+        return
+      }
+      if (answer === 'latest') {
+        choices.load(r)
+      } else {
+        choices.overwrite(r.updatedAt)
+      }
     })
     return true
   }

@@ -1,8 +1,6 @@
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import PrimeVue from 'primevue/config'
-import ConfirmationService from 'primevue/confirmationservice'
-import ToastService from 'primevue/toastservice'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { config as fontAwesome } from '@fortawesome/fontawesome-svg-core'
 import App from './App.vue'
@@ -34,8 +32,6 @@ createApp(App)
       },
     },
   })
-  .use(ToastService)
-  .use(ConfirmationService)
   .component('FontAwesomeIcon', FontAwesomeIcon)
   .mount('#app')
 

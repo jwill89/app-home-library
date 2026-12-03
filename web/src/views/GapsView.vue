@@ -7,7 +7,7 @@ import Select from 'primevue/select'
 import { faArrowsRotate } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api } from '@/api/client'
 import type { BookGaps, Suggestions } from '@/types'
-import { useConfirmAction } from '@/composables/useConfirmAction'
+import { confirm } from '@jwill89/shared-components-vue'
 import { useFeed } from '@/composables/useFeed'
 import { count, detailChoices, detailLabel } from '@/app/format'
 import { useNotice } from '@/composables/useNotice'
@@ -116,26 +116,24 @@ async function lookUpAll() {
 
 // The whole library, not only the books lacking what the list counts: a source may know more
 // of any book now, a place published or a subject, than it did when the book was added.
-const ask = useConfirmAction()
-function lookUpEvery() {
-  ask(
-    {
-      header: 'Look up every book again?',
-      message:
-        'Every book with an ISBN goes back into the background lookup, and each source is asked about it again. Blank details are filled at once. Wherever a source gives a detail otherwise, the change waits in Suggested changes for you to take or leave: nothing you typed or an import brought changes until you say. It takes a second or two a book, while you carry on; a book you add meanwhile is looked up first.',
-      accept: 'Look them all up',
-      reject: 'Not now',
-    },
-    async () => {
-      const { data, error } = await api.POST('/enrichment', { body: { all: true } })
-      if (error) {
-        notice.failed(error)
-        return
-      }
-      notice.done(
-        `${count(data.queued, 'book')} queued for the background lookup. What the sources give otherwise waits in Suggested changes.`,
-      )
-    },
+async function lookUpEvery() {
+  const sure = await confirm({
+    title: 'Look up every book again?',
+    message:
+      'Every book with an ISBN goes back into the background lookup, and each source is asked about it again. Blank details are filled at once. Wherever a source gives a detail otherwise, the change waits in Suggested changes for you to take or leave: nothing you typed or an import brought changes until you say. It takes a second or two a book, while you carry on; a book you add meanwhile is looked up first.',
+    confirmLabel: 'Look them all up',
+    cancelLabel: 'Not now',
+  })
+  if (!sure) {
+    return
+  }
+  const { data, error } = await api.POST('/enrichment', { body: { all: true } })
+  if (error) {
+    notice.failed(error)
+    return
+  }
+  notice.done(
+    `${count(data.queued, 'book')} queued for the background lookup. What the sources give otherwise waits in Suggested changes.`,
   )
 }
 </script>

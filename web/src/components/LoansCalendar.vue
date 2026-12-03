@@ -5,7 +5,7 @@ import { faCalendarPlus, faCopy } from '@awesome.me/kit-4f2bd9b614/icons/classic
 import { api } from '@/api/client'
 import type { CalendarLink } from '@/types'
 import { copyText } from '@/app/clipboard'
-import { useConfirmAction } from '@/composables/useConfirmAction'
+import { confirm } from '@jwill89/shared-components-vue'
 import { day } from '@/app/format'
 import { useNotice } from '@/composables/useNotice'
 import PagePanel from './PagePanel.vue'
@@ -14,7 +14,6 @@ import PagePanel from './PagePanel.vue'
 // a due date is an event that day, with a reminder that morning. The link is secret, shown
 // once, and can be replaced or turned off.
 const notice = useNotice()
-const ask = useConfirmAction()
 const link = ref<CalendarLink | null>(null)
 const made = ref('')
 
@@ -38,37 +37,39 @@ async function make() {
   await load()
 }
 
-function replace() {
-  ask(
-    {
-      header: 'Make a new calendar link?',
-      message:
-        'The link you have stops working, and a calendar subscribed to it gets no more due dates. Subscribe to the new one instead.',
-      accept: 'Make a new link',
-      danger: true,
-    },
-    make,
-  )
+async function replace() {
+  const sure = await confirm({
+    title: 'Make a new calendar link?',
+    message:
+      'The link you have stops working, and a calendar subscribed to it gets no more due dates. Subscribe to the new one instead.',
+    confirmLabel: 'Make a new link',
+    cancelLabel: 'Keep it',
+    danger: true,
+  })
+  if (!sure) {
+    return
+  }
+  await make()
 }
 
-function turnOff() {
-  ask(
-    {
-      header: 'Turn the calendar link off?',
-      message: 'A calendar subscribed to it gets no more due dates. You can make a new link later.',
-      accept: 'Turn it off',
-      danger: true,
-    },
-    async () => {
-      const { error } = await api.DELETE('/calendar-link')
-      if (error) {
-        notice.failed(error)
-        return
-      }
-      made.value = ''
-      await load()
-    },
-  )
+async function turnOff() {
+  const sure = await confirm({
+    title: 'Turn the calendar link off?',
+    message: 'A calendar subscribed to it gets no more due dates. You can make a new link later.',
+    confirmLabel: 'Turn it off',
+    cancelLabel: 'Keep it',
+    danger: true,
+  })
+  if (!sure) {
+    return
+  }
+  const { error } = await api.DELETE('/calendar-link')
+  if (error) {
+    notice.failed(error)
+    return
+  }
+  made.value = ''
+  await load()
 }
 
 async function copy() {

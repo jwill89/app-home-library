@@ -31,7 +31,7 @@ import type {
   Suggestions,
 } from '@/types'
 import { bookCite, bookTrail, emptyCopy } from '@/app/book'
-import { useConfirmAction } from '@/composables/useConfirmAction'
+import { confirm } from '@jwill89/shared-components-vue'
 import {
   acquiredLabel,
   calendarDate,
@@ -78,7 +78,6 @@ import SuggestedChanges from '@/components/SuggestedChanges.vue'
 
 const props = defineProps<{ id: number }>()
 const router = useRouter()
-const ask = useConfirmAction()
 const notice = useNotice()
 const stale = useStaleSave()
 const library = useLibrary()
@@ -231,23 +230,23 @@ async function useCandidate() {
   changed(data)
 }
 
-function removeCover() {
-  ask(
-    {
-      header: 'Remove the cover?',
-      message: 'The book keeps everything else.',
-      accept: 'Remove the cover',
-      danger: true,
-    },
-    async () => {
-      const { data, error } = await api.DELETE('/books/{id}/cover', path.value)
-      if (error) {
-        notice.failed(error)
-        return
-      }
-      changed(data)
-    },
-  )
+async function removeCover() {
+  const sure = await confirm({
+    title: 'Remove the cover?',
+    message: 'The book keeps everything else.',
+    confirmLabel: 'Remove the cover',
+    cancelLabel: 'Keep it',
+    danger: true,
+  })
+  if (!sure) {
+    return
+  }
+  const { data, error } = await api.DELETE('/books/{id}/cover', path.value)
+  if (error) {
+    notice.failed(error)
+    return
+  }
+  changed(data)
 }
 
 // Looking up again fills blanks at once; what the sources give otherwise waits for the owner.
@@ -270,24 +269,24 @@ async function lookUpAgain() {
   notice.done('Looked up again. Blanks are filled where a source knew more; nothing else to offer.')
 }
 
-function removeBook() {
-  ask(
-    {
-      header: 'Remove this book?',
-      message: 'The book, its copies, and its cover are deleted. This cannot be undone.',
-      accept: 'Remove the book',
-      danger: true,
-    },
-    async () => {
-      const { error } = await api.DELETE('/books/{id}', path.value)
-      if (error) {
-        notice.failed(error)
-        return
-      }
-      notice.done('Book removed')
-      await goBack(router, '/', `/books/${props.id}`)
-    },
-  )
+async function removeBook() {
+  const sure = await confirm({
+    title: 'Remove this book?',
+    message: 'The book, its copies, and its cover are deleted. This cannot be undone.',
+    confirmLabel: 'Remove the book',
+    cancelLabel: 'Keep it',
+    danger: true,
+  })
+  if (!sure) {
+    return
+  }
+  const { error } = await api.DELETE('/books/{id}', path.value)
+  if (error) {
+    notice.failed(error)
+    return
+  }
+  notice.done('Book removed')
+  await goBack(router, '/', `/books/${props.id}`)
 }
 
 // One dialog adds a copy or edits one.
@@ -333,23 +332,23 @@ async function saveCopy() {
   await load()
 }
 
-function removeCopy(c: Copy) {
-  ask(
-    {
-      header: `Remove copy ${c.barcode}?`,
-      message: 'The book stays in the library with its other copies.',
-      accept: 'Remove the copy',
-      danger: true,
-    },
-    async () => {
-      const { error } = await api.DELETE('/copies/{id}', { params: { path: { id: c.id } } })
-      if (error) {
-        notice.failed(error)
-        return
-      }
-      await load()
-    },
-  )
+async function removeCopy(c: Copy) {
+  const sure = await confirm({
+    title: `Remove copy ${c.barcode}?`,
+    message: 'The book stays in the library with its other copies.',
+    confirmLabel: 'Remove the copy',
+    cancelLabel: 'Keep it',
+    danger: true,
+  })
+  if (!sure) {
+    return
+  }
+  const { error } = await api.DELETE('/copies/{id}', { params: { path: { id: c.id } } })
+  if (error) {
+    notice.failed(error)
+    return
+  }
+  await load()
 }
 
 // One dialog lends a copy or changes the loan it is out on.
@@ -403,48 +402,48 @@ async function readAgain() {
   book.value = data
   notice.done('Begun again today')
 }
-function removeReading(r: Reading) {
-  ask(
-    {
-      header: 'Remove this earlier read?',
-      message: `The read ${r.finishedOn ? `finished ${calendarDate(r.finishedOn)}` : 'not finished'} leaves the book's history. The book stays.`,
-      accept: 'Remove the read',
-      danger: true,
-    },
-    async () => {
-      const { error } = await api.DELETE('/readings/{id}', { params: { path: { id: r.id } } })
-      if (error) {
-        notice.failed(error)
-        return
-      }
-      await load()
-    },
-  )
+async function removeReading(r: Reading) {
+  const sure = await confirm({
+    title: 'Remove this earlier read?',
+    message: `The read ${r.finishedOn ? `finished ${calendarDate(r.finishedOn)}` : 'not finished'} leaves the book's history. The book stays.`,
+    confirmLabel: 'Remove the read',
+    cancelLabel: 'Keep it',
+    danger: true,
+  })
+  if (!sure) {
+    return
+  }
+  const { error } = await api.DELETE('/readings/{id}', { params: { path: { id: r.id } } })
+  if (error) {
+    notice.failed(error)
+    return
+  }
+  await load()
 }
 
 const returned = useReturnLoan(load)
 
 const courseOpen = ref(false)
-function takeOff(u: CourseUse) {
+async function takeOff(u: CourseUse) {
   const name = courseName(u.course)
-  ask(
-    {
-      header: `Take this book off ${name}?`,
-      message: 'The course stays, with its other books, and so does this book.',
-      accept: 'Take it off',
-      danger: true,
-    },
-    async () => {
-      const { error } = await api.DELETE('/courses/{id}/copies/{copyId}', {
-        params: { path: { id: u.course.id, copyId: u.copyId } },
-      })
-      if (error) {
-        notice.failed(error)
-        return
-      }
-      await load()
-    },
-  )
+  const sure = await confirm({
+    title: `Take this book off ${name}?`,
+    message: 'The course stays, with its other books, and so does this book.',
+    confirmLabel: 'Take it off',
+    cancelLabel: 'Keep it',
+    danger: true,
+  })
+  if (!sure) {
+    return
+  }
+  const { error } = await api.DELETE('/courses/{id}/copies/{copyId}', {
+    params: { path: { id: u.course.id, copyId: u.copyId } },
+  })
+  if (error) {
+    notice.failed(error)
+    return
+  }
+  await load()
 }
 // Labels: what a copy has waiting, and putting both back in the queue for one worn or torn.
 async function reprint(c: Copy) {

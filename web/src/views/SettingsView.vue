@@ -14,7 +14,7 @@ import {
 } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api, apiURL } from '@/api/client'
 import type { LogLevel, Passkey, SetupCode } from '@/types'
-import { useConfirmAction } from '@/composables/useConfirmAction'
+import { confirm } from '@jwill89/shared-components-vue'
 import { day, logLevelLabel } from '@/app/format'
 import { librarySearch, librarySearchLink } from '@/app/libraryLink'
 import { logLevels, schemes } from '@/constants'
@@ -29,7 +29,6 @@ import ShareLinks from '@/components/ShareLinks.vue'
 
 const session = useSession()
 const router = useRouter()
-const ask = useConfirmAction()
 const notice = useNotice()
 const passkeys = ref<Passkey[]>([])
 const code = ref<SetupCode | null>(null)
@@ -88,23 +87,23 @@ async function makeCode() {
   code.value = data
 }
 
-function remove(p: Passkey) {
-  ask(
-    {
-      header: `Remove the passkey “${p.name}”?`,
-      message: `That device will no longer sign in on ${p.site}. It can be set up again with a code.`,
-      accept: 'Remove the passkey',
-      danger: true,
-    },
-    async () => {
-      const { error } = await api.DELETE('/passkeys/{id}', { params: { path: { id: p.id } } })
-      if (error) {
-        notice.failed(error)
-        return
-      }
-      await load()
-    },
-  )
+async function remove(p: Passkey) {
+  const sure = await confirm({
+    title: `Remove the passkey “${p.name}”?`,
+    message: `That device will no longer sign in on ${p.site}. It can be set up again with a code.`,
+    confirmLabel: 'Remove the passkey',
+    cancelLabel: 'Keep it',
+    danger: true,
+  })
+  if (!sure) {
+    return
+  }
+  const { error } = await api.DELETE('/passkeys/{id}', { params: { path: { id: p.id } } })
+  if (error) {
+    notice.failed(error)
+    return
+  }
+  await load()
 }
 
 async function signOut() {

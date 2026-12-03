@@ -9,7 +9,7 @@ import { faPlus, faTrash } from '@awesome.me/kit-4f2bd9b614/icons/classic/regula
 import { api } from '@/api/client'
 import type { BookRow } from '@/types'
 import { emptyCopy } from '@/app/book'
-import { useConfirmAction } from '@/composables/useConfirmAction'
+import { confirm } from '@jwill89/shared-components-vue'
 import { calendarDate, count } from '@/app/format'
 import { useLibrary } from '@/stores/library'
 import { useNotice } from '@/composables/useNotice'
@@ -39,34 +39,32 @@ const row = (data: unknown) => data as BookRow
 // Wanted books the house has in another edition (an import's hardcover of the owner's
 // paperback): each says so, and they come off the list together, after asking.
 const hadAlready = computed(() => wishlist.value.filter((r) => r.hadAs))
-const ask = useConfirmAction()
-function removeHad() {
+async function removeHad() {
   const had = hadAlready.value
   const n = had.length
-  ask(
-    {
-      header: `Remove the ${n === 1 ? 'book' : `${n} books`} you have?`,
-      message: `${n === 1 ? 'It is another edition' : 'Each is another edition'} of a book in your library. ${n === 1 ? 'It comes' : 'They come'} off the wishlist and ${n === 1 ? 'is' : 'are'} deleted; the books you have stay as they are.`,
-      accept: n === 1 ? 'Remove it' : `Remove ${n} books`,
-      reject: n === 1 ? 'Keep it' : 'Keep them',
-      danger: true,
-    },
-    async () => {
-      let removed = 0
-      for (const r of had) {
-        const { error } = await api.DELETE('/books/{id}', { params: { path: { id: r.id } } })
-        if (error) {
-          notice.failed(error)
-          break
-        }
-        removed++
-      }
-      if (removed) {
-        notice.done(`Removed ${count(removed, 'book')} you have`)
-      }
-      await library.load()
-    },
-  )
+  const sure = await confirm({
+    title: `Remove the ${n === 1 ? 'book' : `${n} books`} you have?`,
+    message: `${n === 1 ? 'It is another edition' : 'Each is another edition'} of a book in your library. ${n === 1 ? 'It comes' : 'They come'} off the wishlist and ${n === 1 ? 'is' : 'are'} deleted; the books you have stay as they are.`,
+    confirmLabel: n === 1 ? 'Remove it' : `Remove ${n} books`,
+    cancelLabel: n === 1 ? 'Keep it' : 'Keep them',
+    danger: true,
+  })
+  if (!sure) {
+    return
+  }
+  let removed = 0
+  for (const r of had) {
+    const { error } = await api.DELETE('/books/{id}', { params: { path: { id: r.id } } })
+    if (error) {
+      notice.failed(error)
+      break
+    }
+    removed++
+  }
+  if (removed) {
+    notice.done(`Removed ${count(removed, 'book')} you have`)
+  }
+  await library.load()
 }
 
 // Bought or given: the book gets its first copy, which takes it off the wishlist.

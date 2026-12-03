@@ -16,7 +16,7 @@ import {
 } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api, fileURL } from '@/api/client'
 import type { Document, DocumentFile, DocumentSuggestions } from '@/types'
-import { useConfirmAction } from '@/composables/useConfirmAction'
+import { confirm } from '@jwill89/shared-components-vue'
 import { addDocumentFile, documentCite, documentFileTypes } from '@/app/documents'
 import {
   calendarDate,
@@ -41,7 +41,6 @@ import SubjectList from '@/components/SubjectList.vue'
 
 const props = defineProps<{ id: number }>()
 const router = useRouter()
-const ask = useConfirmAction()
 const notice = useNotice()
 const uid = useId()
 // A visitor reads a paper their link shows and opens its files; the rest is the owner's.
@@ -155,46 +154,46 @@ async function chosen(e: Event) {
   }
 }
 
-function removeFile(f: DocumentFile) {
-  ask(
-    {
-      header: `Remove ${f.name}?`,
-      message: 'The file and the text read from it are deleted. The paper stays.',
-      accept: 'Remove the file',
-      danger: true,
-    },
-    async () => {
-      const { data, error } = await api.DELETE('/documents/{id}/files/{fileId}', {
-        params: { path: { id: props.id, fileId: f.id } },
-      })
-      if (error) {
-        notice.failed(error)
-        return
-      }
-      doc.value = data
-    },
-  )
+async function removeFile(f: DocumentFile) {
+  const sure = await confirm({
+    title: `Remove ${f.name}?`,
+    message: 'The file and the text read from it are deleted. The paper stays.',
+    confirmLabel: 'Remove the file',
+    cancelLabel: 'Keep it',
+    danger: true,
+  })
+  if (!sure) {
+    return
+  }
+  const { data, error } = await api.DELETE('/documents/{id}/files/{fileId}', {
+    params: { path: { id: props.id, fileId: f.id } },
+  })
+  if (error) {
+    notice.failed(error)
+    return
+  }
+  doc.value = data
 }
 
-function removeDocument() {
-  ask(
-    {
-      header: 'Remove this paper?',
-      message:
-        'The paper, its files, and the text read from them are deleted. This cannot be undone.',
-      accept: 'Remove the paper',
-      danger: true,
-    },
-    async () => {
-      const { error } = await api.DELETE('/documents/{id}', path.value)
-      if (error) {
-        notice.failed(error)
-        return
-      }
-      notice.done('Paper removed')
-      await goBack(router, '/papers', `/papers/${props.id}`)
-    },
-  )
+async function removeDocument() {
+  const sure = await confirm({
+    title: 'Remove this paper?',
+    message:
+      'The paper, its files, and the text read from them are deleted. This cannot be undone.',
+    confirmLabel: 'Remove the paper',
+    cancelLabel: 'Keep it',
+    danger: true,
+  })
+  if (!sure) {
+    return
+  }
+  const { error } = await api.DELETE('/documents/{id}', path.value)
+  if (error) {
+    notice.failed(error)
+    return
+  }
+  notice.done('Paper removed')
+  await goBack(router, '/papers', `/papers/${props.id}`)
 }
 
 // One dialog shows a file's text, and lets the owner type or correct it.

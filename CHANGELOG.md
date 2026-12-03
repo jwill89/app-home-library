@@ -7,6 +7,10 @@ What changes in Home Library, release by release. The format is [Keep a Changelo
 ### Changed
 
 - Adopted the shared American English standard: the app's text now reads centimeters, millimeters, and neighbors.
+- Messages now appear at the top, just below the bar: at the right on a wide screen, across the width of a phone. A scan's message shows in the same place, and only the latest one stays.
+- An information message, such as a scanned book already in the library, is drawn in blue.
+- A question before an action has a new look and opens with the focus on the button that leaves things as they are.
+- The "Changed since you opened it" question has a Cancel button that leaves the form as it is, unsaved.
 
 ### Fixed
 

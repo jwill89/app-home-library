@@ -7,7 +7,7 @@ import { faPlus } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api, isOffline } from '@/api/client'
 import type { CopyInput, Scan } from '@/types'
 import { emptyCopy } from '@/app/book'
-import { useConfirmAction } from '@/composables/useConfirmAction'
+import { confirm } from '@jwill89/shared-components-vue'
 import { scanNote, type ScanNote } from '@/app/barcodes'
 import { day, scanStatusLabel } from '@/app/format'
 import { useLibrary } from '@/stores/library'
@@ -25,7 +25,6 @@ import { isbn13 } from '@/app/isbn'
 
 const router = useRouter()
 const notice = useNotice()
-const ask = useConfirmAction()
 const library = useLibrary()
 const id = useId()
 
@@ -219,41 +218,43 @@ async function clearAll() {
   await load()
 }
 
-function clear() {
+async function clear() {
   const left = found.value.length
   if (!left) {
     return void clearAll()
   }
-  ask(
-    {
-      header: 'Clear the list?',
-      message: `${left === 1 ? 'One book found is' : `${left} books found are`} not added yet and will be let go. Books already added stay in the library.`,
-      accept: 'Clear the list',
-      danger: true,
-    },
-    clearAll,
-  )
+  const sure = await confirm({
+    title: 'Clear the list?',
+    message: `${left === 1 ? 'One book found is' : `${left} books found are`} not added yet and will be let go. Books already added stay in the library.`,
+    confirmLabel: 'Clear the list',
+    cancelLabel: 'Keep it',
+    danger: true,
+  })
+  if (!sure) {
+    return
+  }
+  await clearAll()
 }
 
-function undo(s: Scan) {
-  ask(
-    {
-      header: `Undo the scan of ${s.title || s.isbn13}?`,
-      message: 'The book this scan added is removed again, with its copy and cover.',
-      accept: 'Remove the book',
-      danger: true,
-    },
-    async () => {
-      const { error } = await api.DELETE('/scans/{id}', {
-        params: { path: { id: s.id }, query: { removeBook: true } },
-      })
-      if (error) {
-        notice.failed(error)
-        return
-      }
-      await load()
-    },
-  )
+async function undo(s: Scan) {
+  const sure = await confirm({
+    title: `Undo the scan of ${s.title || s.isbn13}?`,
+    message: 'The book this scan added is removed again, with its copy and cover.',
+    confirmLabel: 'Remove the book',
+    cancelLabel: 'Keep it',
+    danger: true,
+  })
+  if (!sure) {
+    return
+  }
+  const { error } = await api.DELETE('/scans/{id}', {
+    params: { path: { id: s.id }, query: { removeBook: true } },
+  })
+  if (error) {
+    notice.failed(error)
+    return
+  }
+  await load()
 }
 
 async function addCopy(s: Scan) {

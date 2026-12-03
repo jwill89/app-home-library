@@ -16,7 +16,7 @@ import {
 } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api } from '@/api/client'
 import type { BookRow, Course, DocumentRow, ShareLink, ShareScope } from '@/types'
-import { useConfirmAction } from '@/composables/useConfirmAction'
+import { confirm } from '@jwill89/shared-components-vue'
 import { addDays, count, courseLabel, day, endOf, lastDay, listed, today } from '@/app/format'
 import { categories } from '@/constants'
 import { useLibrary } from '@/stores/library'
@@ -28,7 +28,6 @@ import FormField from './FormField.vue'
 import PagePanel from './PagePanel.vue'
 import PaperPicker from './PaperPicker.vue'
 
-const ask = useConfirmAction()
 const notice = useNotice()
 const stale = useStaleSave()
 const library = useLibrary()
@@ -318,24 +317,24 @@ async function share() {
   }
 }
 
-function revoke(s: ShareLink) {
-  ask(
-    {
-      header: `Revoke the link for “${s.name}”?`,
-      message:
-        'It stops working at once, for everyone it was given to, and cannot be turned back on. Make a new one to share again.',
-      accept: 'Revoke the link',
-      danger: true,
-    },
-    async () => {
-      const { error } = await api.DELETE('/shares/{id}', { params: { path: { id: s.id } } })
-      if (error) {
-        notice.failed(error)
-        return
-      }
-      await load()
-    },
-  )
+async function revoke(s: ShareLink) {
+  const sure = await confirm({
+    title: `Revoke the link for “${s.name}”?`,
+    message:
+      'It stops working at once, for everyone it was given to, and cannot be turned back on. Make a new one to share again.',
+    confirmLabel: 'Revoke the link',
+    cancelLabel: 'Keep it',
+    danger: true,
+  })
+  if (!sure) {
+    return
+  }
+  const { error } = await api.DELETE('/shares/{id}', { params: { path: { id: s.id } } })
+  if (error) {
+    notice.failed(error)
+    return
+  }
+  await load()
 }
 
 const ended = (s: ShareLink) => s.expiresAt !== '' && new Date(s.expiresAt) <= new Date()

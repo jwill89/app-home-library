@@ -10,7 +10,7 @@ import Textarea from 'primevue/textarea'
 import { faBookArrowRight } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api } from '@/api/client'
 import type { Borrower, BorrowerInput, Loan } from '@/types'
-import { useConfirmAction } from '@/composables/useConfirmAction'
+import { confirm } from '@jwill89/shared-components-vue'
 import { useFeed } from '@/composables/useFeed'
 import { calendarDate } from '@/app/format'
 import { loanLine, overdueBy } from '@/app/loans'
@@ -27,7 +27,6 @@ import PagePanel from '@/components/PagePanel.vue'
 import LoansCalendar from '@/components/LoansCalendar.vue'
 
 const paged = usePagedTable()
-const ask = useConfirmAction()
 const notice = useNotice()
 const stale = useStaleSave()
 const id = useId()
@@ -109,23 +108,23 @@ async function saved() {
 
 const returned = useReturnLoan(load)
 
-function removeLoan(l: Loan) {
-  ask(
-    {
-      header: `Remove this loan from the history?`,
-      message: `The record of ${l.barcode} lent to ${l.borrower} on ${calendarDate(l.lentOn)} is deleted. The copy and the borrower stay.`,
-      accept: 'Remove the loan',
-      danger: true,
-    },
-    async () => {
-      const { error } = await api.DELETE('/loans/{id}', { params: { path: { id: l.id } } })
-      if (error) {
-        notice.failed(error)
-        return
-      }
-      await load()
-    },
-  )
+async function removeLoan(l: Loan) {
+  const sure = await confirm({
+    title: `Remove this loan from the history?`,
+    message: `The record of ${l.barcode} lent to ${l.borrower} on ${calendarDate(l.lentOn)} is deleted. The copy and the borrower stay.`,
+    confirmLabel: 'Remove the loan',
+    cancelLabel: 'Keep it',
+    danger: true,
+  })
+  if (!sure) {
+    return
+  }
+  const { error } = await api.DELETE('/loans/{id}', { params: { path: { id: l.id } } })
+  if (error) {
+    notice.failed(error)
+    return
+  }
+  await load()
 }
 
 const borrowerOpen = ref(false)
@@ -169,7 +168,7 @@ async function saveBorrower() {
   await load()
 }
 
-function removeBorrower(b: Borrower) {
+async function removeBorrower(b: Borrower) {
   if (b.out > 0) {
     notice.failed(
       new Error(
@@ -179,25 +178,25 @@ function removeBorrower(b: Borrower) {
     return
   }
   const past = b.loans === 1 ? 'their one past loan' : `their ${b.loans} past loans`
-  ask(
-    {
-      header: `Remove ${b.name}?`,
-      message: `${b.name} and ${past} are deleted from the history. Your copies stay.`,
-      accept: `Remove ${b.name}`,
-      danger: true,
-    },
-    async () => {
-      const { error } = await api.DELETE('/borrowers/{id}', { params: { path: { id: b.id } } })
-      if (error) {
-        notice.failed(error)
-        return
-      }
-      if (who.value === b.id) {
-        who.value = ALL
-      }
-      await load()
-    },
-  )
+  const sure = await confirm({
+    title: `Remove ${b.name}?`,
+    message: `${b.name} and ${past} are deleted from the history. Your copies stay.`,
+    confirmLabel: `Remove ${b.name}`,
+    cancelLabel: 'Keep it',
+    danger: true,
+  })
+  if (!sure) {
+    return
+  }
+  const { error } = await api.DELETE('/borrowers/{id}', { params: { path: { id: b.id } } })
+  if (error) {
+    notice.failed(error)
+    return
+  }
+  if (who.value === b.id) {
+    who.value = ALL
+  }
+  await load()
 }
 </script>
 

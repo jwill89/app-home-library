@@ -2,7 +2,7 @@
 
 Written 2026-12-01 against shared-components-vue v0.16.1, from Home Library's code. The kit's own plan, and the order every app moves in, is shared-components-vue's `PLAN.md`; this file covers only what is Home Library's.
 
-**Status:** next of the apps to move (decided 2026-12-02), under way: steps 1 to 5 are done. The American English change and the dependency updates, which touched the backend, were committed on 2026-12-02, so the move starts from a clean tree in a pass of its own (components.md).
+**Status:** next of the apps to move (decided 2026-12-02), under way: steps 1 to 5 are done, and step 6's first pass, toasts and questions. The American English change and the dependency updates, which touched the backend, were committed on 2026-12-02, so the move starts from a clean tree in a pass of its own (components.md).
 
 ## Why Home Library goes next
 
@@ -73,20 +73,22 @@ PrimeVue raises its overlays from z-index 1000 and its dialogs from 1100; the ki
 
 ## Toasts sit at the top
 
-Every toast sits at the top, as the kit has it (decided 2026-12-02): today Home Library's show at the bottom, above the tab bar, with a second group at the top for scanning.
+Every toast sits at the top, as the kit has it (decided 2026-12-02, done the same day): until then Home Library's showed at the bottom, centered above the tab bar, with a second group at the top, centered, for scanning.
 
 - `kit-theme.css` sets `--kit-toast-inset-top: var(--spacing-bar)`, the height of the sticky bar at the top, so a toast clears it.
-- The kit's stack is up to 26rem wide (`--kit-width-toast`): the whole width of a phone, and the right-hand end of a wider screen, where today's are centered.
-- The scanning group becomes the one stack's. `scanned()` keeps the id its last toast was given and dismisses it before it raises the next, so only the latest shows, as `removeGroup('scan')` does today.
-- `useNotice` passes each toast its length today (`duration`: 6, 3 or 2.5 seconds).
-- The rule in `tailwind.css` that lifts a bottom toast over the tab bar goes with PrimeVue's.
+- The kit's stack is up to 26rem wide (`--kit-width-toast`): the whole width of a phone, and the right-hand end of a wider screen, where PrimeVue's were centered.
+- The scanning group is the one stack's. `scanned()` keeps the id its last toast was given, for the whole app, and dismisses it before it raises the next, so only the latest shows, as `removeGroup('scan')` did.
+- `useNotice` passes each toast the length it had (`duration`: 6, 3 or 2.5 seconds).
+- The rule in `tailwind.css` that lifted a bottom toast over the tab bar went with PrimeVue's.
+- The owner saw them there and kept them (2026-12-02), knowing a toast covers the right-hand end of the page's header while it shows: a series' Mark read and Rename at 1280 px, the line under the title at 390 px.
+- Their icons are the kit's own shapes until the owner chooses between those and the app's Font Awesome icons (`faCircleCheck`, `faCircleInfo`, `faCircleXmark`) through KitToastHost's `icon` slot.
 
 ## Tests
 
 - **AAA axe first**: done, 2026-12-02. `a11y.e2e.ts` runs with `'wcag2aaa'`, as the Gallery's and TarotGen.io's do, in both color schemes and after the other specs have filled the library (it was first by name, so it met an empty one), so the move is measured against the standard's target.
 - **What it found**: no contrast finding in either scheme. Buttons whose name left out the words they show (WCAG 2.5.3, level A), fixed on the pages the run opens and, by reading every template, in the dialogs and pages it doesn't. Axe run by hand at 390 and 1280 px in both schemes, on the main pages, the book, series, paper and shelf-check pages, the edit pages and 21 buttons' dialogs, found two links in sentences with no underline, fixed with the three more the templates hold, and one finding that is the dialog's: PrimeVue leaves the page behind an open dialog in reach of axe, so a button there counts as covered. It goes with PrimeVue's Dialog. Not opened: a course's page (the test library has none), the setup page, and the dialogs a source's answer or a camera opens.
 - The end-to-end flows already reach the catalog, documents, shelves, stacks (with the 44 px check), the stale save, upkeep, sign-in and offline. Each screen is moved with its flow green before and after.
-- `useStaleSave.spec.ts` mocks `primevue/useconfirm` and `primevue/usetoast`; it mocks the kit's `ask()` in their place, which throws with no KitConfirmHost, and hears the toasts through `onToast()`, with `dismissAllToasts()` after each test, as MathBot's `setup.ts` does.
+- `useStaleSave.spec.ts` mocks the kit's `ask()`, which throws with no KitConfirmHost, and hears the toasts through `onToast()`, with `dismissAllToasts()` after each test, as MathBot's `setup.ts` does (done, 2026-12-02). The kit doesn't export its `toastManager`, so a spec takes a toast back that way rather than stubbing the manager. `useNotice.spec.ts` stands in for `useToast()`, to see the last scan's toast taken back before the next one shows.
 
 ## Steps
 
@@ -95,7 +97,11 @@ Every toast sits at the top, as the kit has it (decided 2026-12-02): today Home 
 3. The palette leaves the preset; `contrast.spec.ts` follows; warning and info get the values above: done, 2026-12-02. Every variable PrimeVue generates and every Tailwind color came out as before in both schemes.
 4. AAA in the end-to-end run, in both schemes on a filled library, and what it finds fixed: done, 2026-12-02.
 5. Install the kit from its release file, v0.17.0 or later; the `kit` layer in `tailwind.css`, `kit-theme.css` with its spec, the kit's `style.css`, `ConfigProvider` with the page's nonce (Reka's Select writes a `<style>` of its own), and the toast and confirm hosts: done, 2026-12-02, at v0.17.0, with no change on screen. No lightbox host: nothing in the app shows a picture large, so nothing calls `openLightbox()`.
-6. The shared pieces: buttons, fields, form fields, toasts, `confirm()` and `ask()`, dialogs, each with the selects and pickers in it (Stacking), the page header and panel, alerts and states.
+6. The shared pieces, in four passes, each a session of its own:
+   1. Toasts and questions: done, 2026-12-02. `useNotice` raises every toast through the kit's `useToast()`, every confirmation is the kit's `confirm()`, and the stale save's question is `ask()`, with Cancel beside its two answers. `useConfirmAction` is gone, each call now `confirm()` with the words it had ("Keep it" where it named no other). PrimeVue's two Toasts, its ConfirmDialog, ToastService, ConfirmationService, the preset's toast colors and the `.p-toast` rules in `tailwind.css` went with them.
+   2. Buttons: PrimeVue's Button onto KitButton and KitIconButton. The kit's focus ring is 3 px wide where Home Library's is 2 px (the preset's `focusRing`), so the two differ while both are on a page: which one stays is settled in this pass.
+   3. Fields and form fields, and each dialog together with the selects and pickers in it (Stacking).
+   4. The page header and panel, alerts, and the empty, failed and loading states.
 7. The lists, table by table onto KitDataTable, and LibraryTabs onto KitNavList.
 8. The rest: the selects and pickers outside a dialog, segments, switches, progress, tags, files, dates, badges, the skip link.
 9. PrimeVue and `@primeuix/themes` come out; ESLint refuses `primevue` (packages.md); AGENTS.md's "Every list of records is a PrimeVue DataTable" and its note on PrimeVue's icon style change with it; `--kit-layer-*` goes back to the kit's scale; the `.p-*` sizing and motion rules in `@layer components` are deleted.
@@ -106,7 +112,11 @@ None.
 
 ## Decisions for the owner
 
-None open. Decided 2026-12-02:
+One open, since 2026-12-02:
 
-- **Toasts sit at the top**, as the kit has them, rather than the kit gaining a bottom placement.
+- **The toasts' icons**: the kit's own shapes, as built, or the app's Font Awesome icons through KitToastHost's `icon` slot. The two look almost alike at a toast's size.
+
+Decided 2026-12-02:
+
+- **Toasts sit at the top**, as the kit has them, rather than the kit gaining a bottom placement; seen there after the first pass, they stay at the right below the bar, over the page header's right-hand end while one shows.
 - **Warning is ochre and info ink blue**, in the values above.

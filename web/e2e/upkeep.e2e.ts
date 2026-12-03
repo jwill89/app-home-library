@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { addBook } from './library'
+import { addBook, toasts } from './library'
 
 const goodreads = `Book Id,Title,Author,Author l-f,Additional Authors,ISBN,ISBN13,My Rating,Average Rating,Publisher,Binding,Number of Pages,Year Published,Original Publication Year,Date Read,Date Added,Bookshelves,Bookshelves with positions,Exclusive Shelf,My Review,Spoiler,Private Notes,Read Count,Owned Copies
 101,Imported and Owned,Some Author,"Author, Some",,"=""""","=""""",4,4,Press,Paperback,300,2020,2020,2024/01/02,2024/01/01,owned,owned (#1),read,,,,1,1
@@ -208,5 +208,5 @@ test('every book is looked up again, after asking first', async ({ page, request
   const dialog = page.getByRole('alertdialog').or(page.getByRole('dialog'))
   await expect(dialog).toContainText('the change waits in Suggested changes')
   await dialog.getByRole('button', { name: 'Look them all up' }).click()
-  await expect(page.getByText(/queued for the background lookup/)).toBeVisible()
+  await expect(toasts(page).getByText(/queued for the background lookup/)).toBeVisible()
 })

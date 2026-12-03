@@ -8,7 +8,7 @@ import ToggleSwitch from 'primevue/toggleswitch'
 import { faPen, faPlus, faTrash } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api } from '@/api/client'
 import type { CourseBook, CourseDetail, DocumentRow } from '@/types'
-import { useConfirmAction } from '@/composables/useConfirmAction'
+import { confirm } from '@jwill89/shared-components-vue'
 import { calendarDate, courseName, documentKindLabel, levelLabel, termLabel } from '@/app/format'
 import { goBack } from '@/app/navigation'
 import { useNotice } from '@/composables/useNotice'
@@ -20,7 +20,6 @@ import PagePanel from '@/components/PagePanel.vue'
 
 const props = defineProps<{ id: number }>()
 const router = useRouter()
-const ask = useConfirmAction()
 const notice = useNotice()
 const course = ref<CourseDetail | null>(null)
 const path = computed(() => ({ params: { path: { id: props.id } } }))
@@ -57,24 +56,24 @@ const details = computed(() => {
 const editing = ref(false)
 const adding = ref(false)
 
-function remove() {
-  ask(
-    {
-      header: `Remove ${name.value}?`,
-      message: 'The course and its list of books are deleted. The books stay in the library.',
-      accept: 'Remove the course',
-      danger: true,
-    },
-    async () => {
-      const { error } = await api.DELETE('/courses/{id}', path.value)
-      if (error) {
-        notice.failed(error)
-        return
-      }
-      notice.done('Course removed')
-      await goBack(router, '/courses', `/courses/${props.id}`)
-    },
-  )
+async function remove() {
+  const sure = await confirm({
+    title: `Remove ${name.value}?`,
+    message: 'The course and its list of books are deleted. The books stay in the library.',
+    confirmLabel: 'Remove the course',
+    cancelLabel: 'Keep it',
+    danger: true,
+  })
+  if (!sure) {
+    return
+  }
+  const { error } = await api.DELETE('/courses/{id}', path.value)
+  if (error) {
+    notice.failed(error)
+    return
+  }
+  notice.done('Course removed')
+  await goBack(router, '/courses', `/courses/${props.id}`)
 }
 
 async function setRequired(b: CourseBook, required: boolean) {
@@ -89,25 +88,25 @@ async function setRequired(b: CourseBook, required: boolean) {
   shown(data)
 }
 
-function takeOff(b: CourseBook) {
-  ask(
-    {
-      header: `Take ${b.title} off the course?`,
-      message: `${b.barcode} is no longer listed for ${name.value}. The book stays in the library.`,
-      accept: 'Take it off',
-      danger: true,
-    },
-    async () => {
-      const { error } = await api.DELETE('/courses/{id}/copies/{copyId}', {
-        params: { path: { id: props.id, copyId: b.copyId } },
-      })
-      if (error) {
-        notice.failed(error)
-        return
-      }
-      await load()
-    },
-  )
+async function takeOff(b: CourseBook) {
+  const sure = await confirm({
+    title: `Take ${b.title} off the course?`,
+    message: `${b.barcode} is no longer listed for ${name.value}. The book stays in the library.`,
+    confirmLabel: 'Take it off',
+    cancelLabel: 'Keep it',
+    danger: true,
+  })
+  if (!sure) {
+    return
+  }
+  const { error } = await api.DELETE('/courses/{id}/copies/{copyId}', {
+    params: { path: { id: props.id, copyId: b.copyId } },
+  })
+  if (error) {
+    notice.failed(error)
+    return
+  }
+  await load()
 }
 </script>
 

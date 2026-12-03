@@ -156,13 +156,6 @@
     white-space: nowrap;
   }
 
-  /* A toast along the bottom of a phone or a tablet sits above the tab bar, not on it. */
-  @media (width < 64rem) {
-    .p-toast-bottom-center {
-      bottom: calc(4.75rem + env(safe-area-inset-bottom));
-    }
-  }
-
   /* A record's facts, a label beside each value. */
   .detail-list {
     display: grid;
@@ -220,12 +213,12 @@
     min-width: 0;
   }
 
-  /* PrimeVue's motion where the device asks for less. A dialog, a list of choices and a toast
-     come and go through Vue's transitions, which wait for the animation to end, so each keeps
-     a fade in place of growing or sliding. Colors that change on hover, focus or choosing
-     fade as they do, moving nothing. */
+  /* PrimeVue's motion where the device asks for less. A dialog and a list of choices come and
+     go through Vue's transitions, which wait for the animation to end, so each keeps a fade in
+     place of growing or sliding. Colors that change on hover, focus or choosing fade as they
+     do, moving nothing. */
 
-  /* A dialog, a confirmation among them, fades in and out without growing. */
+  /* A dialog fades in and out without growing. */
   @media (prefers-reduced-motion: reduce) {
     .p-dialog-enter-active {
       animation-name: fade-in;
@@ -244,22 +237,6 @@
 
     .p-anchored-overlay-leave-active {
       animation-name: fade-out;
-    }
-  }
-
-  /* A toast fades in and out where it stands, without growing or rising, and its padding
-     changes at once. */
-  @media (prefers-reduced-motion: reduce) {
-    .p-toast-message-enter-active {
-      animation-name: fade-in;
-    }
-
-    .p-toast-message-leave-active {
-      animation-name: fade-out;
-    }
-
-    .p-toast-message-content {
-      transition: none;
     }
   }
 

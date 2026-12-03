@@ -191,21 +191,6 @@ const switches = {
   },
 }
 
-// A toast sits on the panel color with a colored edge, so its words keep the panel's contrast.
-const tone = (color: string) => ({
-  background: 'var(--panel)',
-  borderColor: color,
-  color,
-  detailColor: 'var(--ink)',
-  closeButton: { hoverBackground: 'var(--raised)', focusRing: { color, shadow: 'none' } },
-})
-const toasts = {
-  success: tone('var(--success)'),
-  error: tone('var(--danger)'),
-  info: tone('var(--ink)'),
-  warn: tone('var(--ink)'),
-}
-
 export const preset = definePreset(Aura, {
   semantic: {
     primary: cloth,
@@ -230,11 +215,6 @@ export const preset = definePreset(Aura, {
       root: { width: '4.5rem', height: '2.75rem', gap: '0.25rem' },
       handle: { size: '2.25rem' },
       colorScheme: both(switches),
-    },
-    // A toast's close button at the target size: the default is 28 pixels.
-    toast: {
-      closeButton: { width: '2.75rem', height: '2.75rem' },
-      colorScheme: both(toasts),
     },
   },
 })

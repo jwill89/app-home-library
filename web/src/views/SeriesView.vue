@@ -10,7 +10,7 @@ import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
 import { api } from '@/api/client'
 import type { Book, BookRow, Series, Suggestions } from '@/types'
-import { useConfirmAction } from '@/composables/useConfirmAction'
+import { confirm } from '@jwill89/shared-components-vue'
 import { byVolume, count, numberRanges } from '@/app/format'
 import { useLibrary } from '@/stores/library'
 import { goBack, type Crumb } from '@/app/navigation'
@@ -28,7 +28,6 @@ import SuggestedChanges from '@/components/SuggestedChanges.vue'
 const props = defineProps<{ id: number }>()
 const router = useRouter()
 const notice = useNotice()
-const ask = useConfirmAction()
 const owner = useSession().isOwner
 const library = useLibrary()
 const { rows, loaded } = storeToRefs(library)
@@ -147,94 +146,91 @@ async function lookUpAll() {
 }
 
 // It records the past, so no book is given a day.
-function markRead() {
+async function markRead() {
   const s = series.value
   if (!s) {
     return
   }
-  ask(
-    {
-      header: `Mark ${s.name} read?`,
-      message:
-        'Every book of the series in the library is marked read. Each keeps the days it has; none is given today’s.',
-      accept: 'Mark them read',
-      reject: 'Not now',
-    },
-    async () => {
-      const { data, error } = await api.PUT('/series/{id}/read-status', {
-        params: { path: { id: s.id } },
-        body: { readStatus: 'read' },
-      })
-      if (error) {
-        notice.failed(error)
-        return
-      }
-      notice.done(
-        data.changed === 0
-          ? `Every book of ${s.name} was read already`
-          : `Marked ${count(data.changed, 'book', 'books')} of ${s.name} read`,
-      )
-      await library.load()
-    },
+  const sure = await confirm({
+    title: `Mark ${s.name} read?`,
+    message:
+      'Every book of the series in the library is marked read. Each keeps the days it has; none is given today’s.',
+    confirmLabel: 'Mark them read',
+    cancelLabel: 'Not now',
+  })
+  if (!sure) {
+    return
+  }
+  const { data, error } = await api.PUT('/series/{id}/read-status', {
+    params: { path: { id: s.id } },
+    body: { readStatus: 'read' },
+  })
+  if (error) {
+    notice.failed(error)
+    return
+  }
+  notice.done(
+    data.changed === 0
+      ? `Every book of ${s.name} was read already`
+      : `Marked ${count(data.changed, 'book', 'books')} of ${s.name} read`,
   )
+  await library.load()
 }
 
-function leave(b: BookRow) {
+async function leave(b: BookRow) {
   const s = series.value
   if (!s) {
     return
   }
-  ask(
-    {
-      header: `Take ${b.title} out of ${s.name}?`,
-      message: `It leaves the series${b.seriesNumber ? ` and its number in it, ${b.seriesNumber}` : ''}, and keeps everything else. No lookup puts it in a series again; its Edit page can still give it one.`,
-      accept: 'Take it out',
-      reject: 'Leave it in',
-      danger: true,
-    },
-    async () => {
-      const { error } = await api.DELETE('/series/{id}/books/{bookId}', {
-        params: { path: { id: s.id, bookId: b.id } },
-      })
-      if (error) {
-        notice.failed(error)
-        return
-      }
-      notice.done(`${b.title} is out of ${s.name}`)
-      await library.load()
-      if (!books.value.length) {
-        return goBack(router, '/series', `/series/${s.id}`)
-      }
-      await load()
-    },
-  )
+  const sure = await confirm({
+    title: `Take ${b.title} out of ${s.name}?`,
+    message: `It leaves the series${b.seriesNumber ? ` and its number in it, ${b.seriesNumber}` : ''}, and keeps everything else. No lookup puts it in a series again; its Edit page can still give it one.`,
+    confirmLabel: 'Take it out',
+    cancelLabel: 'Leave it in',
+    danger: true,
+  })
+  if (!sure) {
+    return
+  }
+  const { error } = await api.DELETE('/series/{id}/books/{bookId}', {
+    params: { path: { id: s.id, bookId: b.id } },
+  })
+  if (error) {
+    notice.failed(error)
+    return
+  }
+  notice.done(`${b.title} is out of ${s.name}`)
+  await library.load()
+  if (!books.value.length) {
+    return goBack(router, '/series', `/series/${s.id}`)
+  }
+  await load()
 }
 
 // A publisher's line a source gave as a series (Penguin classics): its books leave it, and the
 // name is kept as no series, so no lookup or import makes it one again.
-function dismiss() {
+async function dismiss() {
   const s = series.value
   if (!s) {
     return
   }
-  ask(
-    {
-      header: `Is ${s.name} not a series?`,
-      message: `${books.value.length === 1 ? 'Its book leaves' : `Its ${books.value.length} books leave`} it and keep everything else. No lookup or import puts a book in it again; typing its name on a book makes it a series again.`,
-      accept: 'It is not a series',
-      reject: 'Keep the series',
-      danger: true,
-    },
-    async () => {
-      const { data, error } = await api.DELETE('/series/{id}', { params: { path: { id: s.id } } })
-      if (error) {
-        notice.failed(error)
-        return
-      }
-      notice.done(`${s.name} is no series now: ${count(data.changed, 'book', 'books')} left it`)
-      await goBack(router, '/series', `/series/${s.id}`)
-    },
-  )
+  const sure = await confirm({
+    title: `Is ${s.name} not a series?`,
+    message: `${books.value.length === 1 ? 'Its book leaves' : `Its ${books.value.length} books leave`} it and keep everything else. No lookup or import puts a book in it again; typing its name on a book makes it a series again.`,
+    confirmLabel: 'It is not a series',
+    cancelLabel: 'Keep the series',
+    danger: true,
+  })
+  if (!sure) {
+    return
+  }
+  const { data, error } = await api.DELETE('/series/{id}', { params: { path: { id: s.id } } })
+  if (error) {
+    notice.failed(error)
+    return
+  }
+  notice.done(`${s.name} is no series now: ${count(data.changed, 'book', 'books')} left it`)
+  await goBack(router, '/series', `/series/${s.id}`)
 }
 
 // Renamed, or given another series' name, merged into that one.
