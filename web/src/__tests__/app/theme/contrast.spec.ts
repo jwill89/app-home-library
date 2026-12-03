@@ -5,31 +5,20 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { contrast } from '@/app/theme/contrast'
+import { paletteColors } from './palette'
 
 const read = (name: string) =>
   readFileSync(
     fileURLToPath(new URL(`../../../app/theme/${name}`, import.meta.url)),
     'utf8',
   ).replaceAll('\r', '')
-const palette = read('palette.css')
 const preset = read('preset.ts')
 const tailwind = read('tailwind.css')
 
 // WCAG 2.2 AAA, computed from the palette. A pair the pages put together is listed here; a new
 // pair is added in the same change that uses it.
 
-/** The colors a rule of the palette sets, by name, each written #rrggbb. */
-function colors(selector: string): Map<string, string> {
-  const rule = palette.split(`\n${selector} {`)[1]?.split('\n}')[0] ?? ''
-  return new Map(
-    [...rule.matchAll(/--([a-z-]+): (#[0-9a-f]+);/g)].map(([, name = '', hex = '']) => [
-      name,
-      hex.length === 4 ? hex.replace(/[0-9a-f]/g, '$&$&') : hex,
-    ]),
-  )
-}
-
-const schemes = { light: colors(':root'), dark: colors('.scheme-dark') }
+const schemes = { light: paletteColors(':root'), dark: paletteColors('.scheme-dark') }
 
 const TEXT = 7 // 1.4.6, body text
 const EDGE = 3 // 1.4.11, control boundaries, focus rings, states, meaningful icons

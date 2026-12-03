@@ -21,6 +21,7 @@
     "@awesome.me/kit-4f2bd9b614": "^1.0.2",
     "@fortawesome/fontawesome-svg-core": "^7.3.1",
     "@fortawesome/vue-fontawesome": "^3.3.3",
+    "@jwill89/shared-components-vue": "https://github.com/jwill89/shared-components-vue/releases/download/v0.17.0/jwill89-shared-components-vue-0.17.0.tgz",
     "@primeuix/themes": "^1.2.5",
     "@simplewebauthn/browser": "^14.0.0",
     "@techstark/opencv-js": "^5.0.0-release.1",
@@ -28,6 +29,7 @@
     "openapi-fetch": "0.17.0",
     "pinia": "4.1.0",
     "primevue": "^4.5.5",
+    "reka-ui": "2.12.0",
     "vue": "3.5.46",
     "vue-router": "5.6.0",
     "zxing-wasm": "3.1.8"

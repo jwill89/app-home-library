@@ -13,6 +13,7 @@ import { darkClass, startScheme } from '@/app/scheme'
 import { preset } from './app/theme/preset'
 import '@fortawesome/fontawesome-svg-core/styles.css'
 import './app/theme/tailwind.css'
+import '@jwill89/shared-components-vue/style.css'
 
 // The icon CSS ships in the stylesheet above instead of being injected at runtime.
 fontAwesome.autoAddCss = false

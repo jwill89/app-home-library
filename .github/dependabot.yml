@@ -39,6 +39,9 @@ updates:
       # once it has.
       - dependency-name: vue-tsc
         versions: ['3.3.14']
+      # reka-ui moves with the component kit, which pins the version it is built on; another
+      # here would be a second copy, without the nonce App.vue gives the first.
+      - dependency-name: reka-ui
       # PrimeVue stays at 4 with its themes at 1, since PrimeVue 5 needs a license key.
       - dependency-name: primevue
         update-types: ['version-update:semver-major']

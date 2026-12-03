@@ -1,0 +1,33 @@
+/* The component kit's tokens, pointed at the app's own. The kit sets no color, so every color
+   token is set here, and one left out draws nothing; the rest it gives a value, which stands
+   where nothing is set here. Unlayered, so it beats the kit's own values (in `@layer kit`). */
+:root {
+  --kit-surface: var(--page);
+  --kit-surface-raised: var(--panel);
+  --kit-surface-sunken: var(--sunken);
+  --kit-text: var(--ink);
+  --kit-text-muted: var(--ink-muted);
+  --kit-accent: var(--accent);
+  --kit-on-accent: var(--accent-contrast);
+  --kit-focus-ring: var(--accent);
+  --kit-danger: var(--danger);
+  --kit-on-danger: var(--danger-contrast);
+  --kit-success: var(--success);
+  --kit-warning: var(--warning);
+  --kit-info: var(--info);
+  --kit-control-border: var(--outline);
+  --kit-hairline: var(--hairline);
+
+  --kit-font-body: var(--font-sans);
+  --kit-font-code: var(--font-mono);
+  --kit-radius-sm: var(--radius-cover);
+  --kit-radius-md: var(--radius-control);
+
+  /* A toast starts below the app's bar. */
+  --kit-toast-inset-top: var(--spacing-bar);
+
+  /* Over PrimeVue's dialogs, which start at 1100, until the last of them is the kit's. */
+  --kit-layer-dialog: 2050;
+  --kit-layer-toast: 2060;
+  --kit-layer-popup: 2070;
+}

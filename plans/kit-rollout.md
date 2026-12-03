@@ -2,7 +2,7 @@
 
 Written 2026-12-01 against shared-components-vue v0.16.1, from Home Library's code. The kit's own plan, and the order every app moves in, is shared-components-vue's `PLAN.md`; this file covers only what is Home Library's.
 
-**Status:** next of the apps to move (decided 2026-12-02), under way: steps 1 to 4 are done. The American English change and the dependency updates, which touched the backend, were committed on 2026-12-02, so the move starts from a clean tree in a pass of its own (components.md).
+**Status:** next of the apps to move (decided 2026-12-02), under way: steps 1 to 5 are done. The American English change and the dependency updates, which touched the backend, were committed on 2026-12-02, so the move starts from a clean tree in a pass of its own (components.md).
 
 ## Why Home Library goes next
 
@@ -67,7 +67,9 @@ Home Library's danger is already one color for words and fills, as the kit's is,
 
 ## Stacking
 
-PrimeVue raises its overlays from z-index 1000 and its dialogs from 1100; the kit's dialog is 50, its toasts 60 and its popups 70. While both are on the page, a kit toast or menu would show under a PrimeVue dialog. `kit-theme.css` sets `--kit-layer-*` above PrimeVue's until its last import goes, then back to the kit's scale.
+PrimeVue raises its overlays from z-index 1000 and its dialogs from 1100; the kit's dialog is 50, its toasts 60 and its popups 70. While both are on the page, a kit toast or menu would show under a PrimeVue dialog. `kit-theme.css` sets `--kit-layer-dialog`, `-toast` and `-popup` above PrimeVue's until its last import goes, then back to the kit's scale.
+
+**A dialog moves whole, with every list in it.** Tried in a browser on 2026-12-02, under the page's policy: a kit list, toast and question each work in or over a PrimeVue dialog, but Escape on a kit list there closes the dialog with it. A PrimeVue list in a kit dialog is worse: a modal of the kit's takes presses away from the rest of the page (`pointer-events: none` on the body), which a PrimeVue list is drawn on, so it shows and can't be pressed. No z-index changes either, so a dialog and the selects and pickers in it move in one change. Seven dialogs hold one: AreaDialog, CopyGoneDialog, CourseCopyDialog, CourseDialog, LoanDialog, the one in ShareLinks, and BookView's for a copy, through CopyFields. BookPicker, PaperPicker and CopyFields stand on pages too, and move for both at once.
 
 ## Toasts sit at the top
 
@@ -92,10 +94,10 @@ Every toast sits at the top, as the kit has it (decided 2026-12-02): today Home 
 2. Vue to 3.5.46 or later, the kit's peer: done, 3.5.46 on 2026-12-02.
 3. The palette leaves the preset; `contrast.spec.ts` follows; warning and info get the values above: done, 2026-12-02. Every variable PrimeVue generates and every Tailwind color came out as before in both schemes.
 4. AAA in the end-to-end run, in both schemes on a filled library, and what it finds fixed: done, 2026-12-02.
-5. Install the kit from its release file, v0.17.0 or later; the `kit` layer in `tailwind.css`, `kit-theme.css` with its spec, the kit's `style.css`, `ConfigProvider` with the page's nonce (Reka's Select writes a `<style>` of its own), and the toast, confirm and lightbox hosts. Nothing on screen changes yet.
-6. The shared pieces: buttons, fields, form fields, toasts, `confirm()` and `ask()`, dialogs, the page header and panel, alerts and states.
+5. Install the kit from its release file, v0.17.0 or later; the `kit` layer in `tailwind.css`, `kit-theme.css` with its spec, the kit's `style.css`, `ConfigProvider` with the page's nonce (Reka's Select writes a `<style>` of its own), and the toast and confirm hosts: done, 2026-12-02, at v0.17.0, with no change on screen. No lightbox host: nothing in the app shows a picture large, so nothing calls `openLightbox()`.
+6. The shared pieces: buttons, fields, form fields, toasts, `confirm()` and `ask()`, dialogs, each with the selects and pickers in it (Stacking), the page header and panel, alerts and states.
 7. The lists, table by table onto KitDataTable, and LibraryTabs onto KitNavList.
-8. The rest: selects and pickers, segments, switches, progress, tags, files, dates, badges, the skip link.
+8. The rest: the selects and pickers outside a dialog, segments, switches, progress, tags, files, dates, badges, the skip link.
 9. PrimeVue and `@primeuix/themes` come out; ESLint refuses `primevue` (packages.md); AGENTS.md's "Every list of records is a PrimeVue DataTable" and its note on PrimeVue's icon style change with it; `--kit-layer-*` goes back to the kit's scale; the `.p-*` sizing and motion rules in `@layer components` are deleted.
 
 ## Kit work this needs
