@@ -21,6 +21,8 @@ import {
   KitDialog,
   KitFormField,
   KitNumberField,
+  KitPageHeader,
+  KitPagePanel,
   KitTextField,
   confirm,
 } from '@jwill89/shared-components-vue'
@@ -44,8 +46,6 @@ import { useUnits } from '@/stores/units'
 import AreaDialog from '@/components/AreaDialog.vue'
 import BookPicker from '@/components/BookPicker.vue'
 import LengthField from '@/components/LengthField.vue'
-import PageHeader from '@/components/PageHeader.vue'
-import PagePanel from '@/components/PagePanel.vue'
 import ShelfFields from '@/components/ShelfFields.vue'
 import UnitChoice from '@/components/UnitChoice.vue'
 
@@ -514,14 +514,16 @@ const whereItGoes = computed(() => (place.value ? placeLine(place.value, true) :
 
 <template>
   <div class="mx-auto max-w-page">
-    <PageHeader title="Shelves" :subtitle="summary" :trail="[{ label: 'Library', to: '/' }]">
-      <KitButton variant="primary" @click="openNewCase"
-        ><template #icon><FontAwesomeIcon :icon="faPlus" /></template>Add a bookcase</KitButton
-      >
-      <KitButton @click="openArea(null)"
-        ><template #icon><FontAwesomeIcon :icon="faPlus" /></template>Add an area</KitButton
-      >
-    </PageHeader>
+    <KitPageHeader title="Shelves" :description="summary" :crumbs="[{ label: 'Library', to: '/' }]">
+      <template #actions>
+        <KitButton variant="primary" @click="openNewCase"
+          ><template #icon><FontAwesomeIcon :icon="faPlus" /></template>Add a bookcase</KitButton
+        >
+        <KitButton @click="openArea(null)"
+          ><template #icon><FontAwesomeIcon :icon="faPlus" /></template>Add an area</KitButton
+        >
+      </template>
+    </KitPageHeader>
 
     <p v-if="loaded && !bookcases.length" class="prose-text mb-6">
       Measure each bookcase's shelves (the width inside the sides, the clear height above the shelf,
@@ -529,7 +531,7 @@ const whereItGoes = computed(() => (place.value ? placeLine(place.value, true) :
       what order. The planner suggests a layout by them only when you ask.
     </p>
 
-    <PagePanel v-if="layout && bookcases.length" title="The layout">
+    <KitPagePanel v-if="layout && bookcases.length" title="The layout">
       <p class="prose-text mb-4">
         <template v-if="layout.suggested">
           A suggestion by your areas, each shelf filled to {{ layout.fillPercent }}%. Look it over;
@@ -634,9 +636,9 @@ const whereItGoes = computed(() => (place.value ? placeLine(place.value, true) :
           height and thickness on a book's Edit page make the plan truer.
         </li>
       </ul>
-    </PagePanel>
+    </KitPagePanel>
 
-    <PagePanel v-if="loaded" title="Areas" class="mt-6">
+    <KitPagePanel v-if="loaded" title="Areas" class="mt-6">
       <template #actions>
         <KitButton @click="openArea(null)"
           ><template #icon><FontAwesomeIcon :icon="faPlus" /></template>Add an area</KitButton
@@ -696,14 +698,14 @@ const whereItGoes = computed(() => (place.value ? placeLine(place.value, true) :
           </template>
         </Column>
       </DataTable>
-    </PagePanel>
+    </KitPagePanel>
 
-    <PagePanel v-if="layout?.inUse" title="Where does this go?" class="mt-6">
+    <KitPagePanel v-if="layout?.inUse" title="Where does this go?" class="mt-6">
       <BookPicker v-model="findCopy" />
       <p v-if="whereItGoes" class="mt-4 text-lg font-semibold" role="status">{{ whereItGoes }}</p>
-    </PagePanel>
+    </KitPagePanel>
 
-    <PagePanel v-for="b in bookcases" :key="b.id" :title="b.name" class="mt-6">
+    <KitPagePanel v-for="b in bookcases" :key="b.id" :title="b.name" class="mt-6">
       <template #actions>
         <KitButton @click="addShelf(b)"
           ><template #icon><FontAwesomeIcon :icon="faPlus" /></template>Add a shelf</KitButton
@@ -815,7 +817,7 @@ const whereItGoes = computed(() => (place.value ? placeLine(place.value, true) :
           </template>
         </Column>
       </DataTable>
-    </PagePanel>
+    </KitPagePanel>
 
     <KitDialog
       v-model:open="newCaseOpen"
@@ -861,8 +863,9 @@ const whereItGoes = computed(() => (place.value ? placeLine(place.value, true) :
       >
         <ToggleSwitch v-model="newCase.apart" :input-id="field.id" />
       </KitFormField>
-      <PagePanel
+      <KitPagePanel
         v-if="newCase.apart && newCase.shelves > 1"
+        :level="3"
         fieldset
         title="Heights, from the top shelf down"
       >
@@ -877,7 +880,7 @@ const whereItGoes = computed(() => (place.value ? placeLine(place.value, true) :
             @update:model-value="newCase.heights[n] = $event"
           />
         </div>
-      </PagePanel>
+      </KitPagePanel>
     </KitDialog>
 
     <KitDialog

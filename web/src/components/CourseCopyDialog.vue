@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue'
 import {
+  KitAlert,
   KitButton,
   KitCombobox,
   KitDialog,
+  KitEmptyState,
   KitFormField,
   KitSelect,
 } from '@jwill89/shared-components-vue'
@@ -119,10 +121,10 @@ async function save() {
           <KitCombobox v-model="course" v-bind="field" :options="courseOptions" />
         </KitFormField>
         <template v-else>
-          <p class="text-sm text-ink-muted">No courses yet. Make the first one.</p>
-          <p v-if="missing.errors.course" class="text-sm text-status-danger" role="alert">
+          <KitEmptyState title="No courses yet" message="Make the first one." />
+          <KitAlert v-if="missing.errors.course" tone="error" live>
             {{ missing.errors.course }}
-          </p>
+          </KitAlert>
         </template>
         <div>
           <KitButton @click="making = true"

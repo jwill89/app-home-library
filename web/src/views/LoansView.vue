@@ -10,6 +10,8 @@ import {
   KitButton,
   KitDialog,
   KitFormField,
+  KitPageHeader,
+  KitPagePanel,
   KitTextField,
   KitTextarea,
   confirm,
@@ -25,8 +27,6 @@ import { usePagedTable } from '@/composables/usePagedTable'
 import BookCover from '@/components/BookCover.vue'
 import LateNote from '@/components/LateNote.vue'
 import LoanDialog from '@/components/LoanDialog.vue'
-import PageHeader from '@/components/PageHeader.vue'
-import PagePanel from '@/components/PagePanel.vue'
 import LoansCalendar from '@/components/LoansCalendar.vue'
 
 const paged = usePagedTable()
@@ -212,14 +212,16 @@ async function removeBorrower(b: Borrower) {
 
 <template>
   <div class="mx-auto max-w-page">
-    <PageHeader title="Loans" :subtitle="summary">
-      <KitButton variant="primary" @click="lend"
-        ><template #icon><FontAwesomeIcon :icon="faBookArrowRight" /></template>Lend a
-        book</KitButton
-      >
-    </PageHeader>
+    <KitPageHeader title="Loans" :description="summary">
+      <template #actions>
+        <KitButton variant="primary" @click="lend"
+          ><template #icon><FontAwesomeIcon :icon="faBookArrowRight" /></template>Lend a
+          book</KitButton
+        >
+      </template>
+    </KitPageHeader>
 
-    <PagePanel title="Out now">
+    <KitPagePanel title="Out now">
       <DataTable :value="out" data-key="id" :loading="!loaded">
         <template #empty>
           <p class="text-ink-muted">Every copy is on the shelf.</p>
@@ -286,9 +288,9 @@ async function removeBorrower(b: Borrower) {
           </template>
         </Column>
       </DataTable>
-    </PagePanel>
+    </KitPagePanel>
 
-    <PagePanel title="Borrowers" class="mt-6">
+    <KitPagePanel title="Borrowers" class="mt-6">
       <DataTable :value="borrowers" data-key="id" :loading="!loaded">
         <template #empty>
           <p class="text-ink-muted">
@@ -329,9 +331,9 @@ async function removeBorrower(b: Borrower) {
           </template>
         </Column>
       </DataTable>
-    </PagePanel>
+    </KitPagePanel>
 
-    <PagePanel title="History" class="mt-6">
+    <KitPagePanel title="History" class="mt-6">
       <template v-if="borrowers.length" #actions>
         <Select
           v-model="who"
@@ -398,7 +400,7 @@ async function removeBorrower(b: Borrower) {
           </template>
         </Column>
       </DataTable>
-    </PagePanel>
+    </KitPagePanel>
 
     <LoanDialog v-model:visible="loanOpen" :loan="editing" @saved="saved" />
 

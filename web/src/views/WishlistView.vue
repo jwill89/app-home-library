@@ -8,14 +8,13 @@ import { faPlus, faTrash } from '@awesome.me/kit-4f2bd9b614/icons/classic/regula
 import { api } from '@/api/client'
 import type { BookRow } from '@/types'
 import { emptyCopy } from '@/app/book'
-import { confirm, KitButton } from '@jwill89/shared-components-vue'
+import { confirm, KitButton, KitPageHeader } from '@jwill89/shared-components-vue'
 import { calendarDate, count } from '@/app/format'
 import { useLibrary } from '@/stores/library'
 import { useNotice } from '@/composables/useNotice'
 import { useSession } from '@/stores/session'
 import BookCover from '@/components/BookCover.vue'
 import LibraryTabs from '@/components/LibraryTabs.vue'
-import PageHeader from '@/components/PageHeader.vue'
 
 // The books wanted and not yet had. A visitor sees the list too: it is what to give.
 const library = useLibrary()
@@ -84,8 +83,8 @@ async function gotIt(r: BookRow) {
 <template>
   <div class="mx-auto max-w-page">
     <LibraryTabs />
-    <PageHeader title="Wishlist" :subtitle="summary">
-      <template v-if="session.isOwner">
+    <KitPageHeader title="Wishlist" :description="summary">
+      <template v-if="session.isOwner" #actions>
         <RouterLink v-slot="{ navigate }" to="/add?wishlist=1" custom>
           <KitButton variant="primary" @click="navigate"
             ><template #icon><FontAwesomeIcon :icon="faPlus" /></template>Add a book you
@@ -101,7 +100,7 @@ async function gotIt(r: BookRow) {
           }}</KitButton
         >
       </template>
-    </PageHeader>
+    </KitPageHeader>
 
     <DataTable
       :value="wishlist"

@@ -1,7 +1,15 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, useId } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { KitButton, KitDialog, KitFormField, KitTextField } from '@jwill89/shared-components-vue'
+import {
+  KitAlert,
+  KitButton,
+  KitDialog,
+  KitFormField,
+  KitPageHeader,
+  KitPagePanel,
+  KitTextField,
+} from '@jwill89/shared-components-vue'
 import SelectButton from 'primevue/selectbutton'
 import {
   faBarcode,
@@ -24,8 +32,6 @@ import BookForm from '@/components/BookForm.vue'
 import CopyFields from '@/components/CopyFields.vue'
 import CoverChoices from '@/components/CoverChoices.vue'
 import CoverPhoto from '@/components/CoverPhoto.vue'
-import PageHeader from '@/components/PageHeader.vue'
-import PagePanel from '@/components/PagePanel.vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -240,28 +246,30 @@ function again() {
 
 <template>
   <div class="mx-auto max-w-record">
-    <PageHeader
+    <KitPageHeader
       title="Add a book"
-      :subtitle="reviewing ? 'Check what the sources found, then save.' : ''"
+      :description="reviewing ? 'Check what the sources found, then save.' : ''"
     >
-      <KitButton v-if="reviewing" @click="again">Start over</KitButton>
-      <!-- Importing is adding many at once, and a paper is the other thing a library holds,
-           so both start here rather than in the navigation. -->
-      <template v-else>
-        <RouterLink v-slot="{ navigate }" to="/papers/new" custom>
-          <KitButton @click="navigate"
-            ><template #icon><FontAwesomeIcon :icon="faFileLines" /></template>Add a
-            paper</KitButton
-          >
-        </RouterLink>
-        <RouterLink v-slot="{ navigate }" to="/import" custom>
-          <KitButton @click="navigate"
-            ><template #icon><FontAwesomeIcon :icon="faFileImport" /></template>Import from another
-            app</KitButton
-          >
-        </RouterLink>
+      <template #actions>
+        <KitButton v-if="reviewing" @click="again">Start over</KitButton>
+        <!-- Importing is adding many at once, and a paper is the other thing a library holds,
+             so both start here rather than in the navigation. -->
+        <template v-else>
+          <RouterLink v-slot="{ navigate }" to="/papers/new" custom>
+            <KitButton @click="navigate"
+              ><template #icon><FontAwesomeIcon :icon="faFileLines" /></template>Add a
+              paper</KitButton
+            >
+          </RouterLink>
+          <RouterLink v-slot="{ navigate }" to="/import" custom>
+            <KitButton @click="navigate"
+              ><template #icon><FontAwesomeIcon :icon="faFileImport" /></template>Import from
+              another app</KitButton
+            >
+          </RouterLink>
+        </template>
       </template>
-    </PageHeader>
+    </KitPageHeader>
 
     <template v-if="!reviewing">
       <SelectButton
@@ -362,14 +370,14 @@ function again() {
         <BarcodeScanner :note="scanResult" @code="scanned" />
         <p class="sr-only" role="alert">{{ scanResult?.text }}</p>
       </KitDialog>
-      <p v-if="problem" class="mt-4 text-status-danger" role="alert">{{ problem }}</p>
+      <KitAlert v-if="problem" tone="error" class="mt-4" live>{{ problem }}</KitAlert>
       <KitButton v-if="unknownISBN" class="mt-2" @click="manual">Add it by hand</KitButton>
-      <PagePanel v-if="existing" class="mt-4" title="Already in your library">
+      <KitPagePanel v-if="existing" class="mt-4" title="Already in your library">
         <p class="text-sm">Open the book to add another copy of it.</p>
         <RouterLink v-slot="{ navigate }" :to="`/books/${existing}`" custom>
           <KitButton variant="primary" class="mt-3" @click="navigate">Open the book</KitButton>
         </RouterLink>
-      </PagePanel>
+      </KitPagePanel>
     </template>
 
     <form v-else class="flex flex-col gap-6" @submit.prevent="save">
@@ -380,7 +388,7 @@ function again() {
         >
       </p>
 
-      <PagePanel title="Cover">
+      <KitPagePanel title="Cover">
         <CoverChoices
           v-model="coverChoice"
           :choices="covers"
@@ -392,7 +400,7 @@ function again() {
           No source has a cover for this book. Take a photo of it.
         </p>
         <CoverPhoto class="mt-3" @picked="photographed" />
-      </PagePanel>
+      </KitPagePanel>
 
       <BookForm v-model="book" :choices="choices" />
 
@@ -408,9 +416,9 @@ function again() {
         />
       </KitFormField>
 
-      <PagePanel v-if="!wanted" title="This copy">
+      <KitPagePanel v-if="!wanted" title="This copy">
         <CopyFields v-model="copy" :sections="choices?.sections" />
-      </PagePanel>
+      </KitPagePanel>
 
       <div class="flex flex-wrap gap-2">
         <KitButton variant="primary" type="submit" :loading="saving">{{

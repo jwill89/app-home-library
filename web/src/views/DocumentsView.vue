@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { KitButton, KitTextField } from '@jwill89/shared-components-vue'
+import { KitButton, KitPageHeader, KitTextField } from '@jwill89/shared-components-vue'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
 import {
@@ -17,7 +17,6 @@ import { useNotice } from '@/composables/useNotice'
 import { usePagedTable } from '@/composables/usePagedTable'
 import { useSession } from '@/stores/session'
 import LibraryTabs from '@/components/LibraryTabs.vue'
-import PageHeader from '@/components/PageHeader.vue'
 import SuggestedChanges from '@/components/SuggestedChanges.vue'
 
 const paged = usePagedTable()
@@ -154,8 +153,8 @@ function open(r: DocumentRow) {
 <template>
   <div class="mx-auto max-w-page">
     <LibraryTabs />
-    <PageHeader title="Papers" :subtitle="summary">
-      <template v-if="session.isOwner">
+    <KitPageHeader title="Papers" :description="summary">
+      <template v-if="session.isOwner" #actions>
         <RouterLink v-slot="{ navigate }" to="/papers/new" custom>
           <KitButton variant="primary" @click="navigate"
             ><template #icon><FontAwesomeIcon :icon="faPlus" /></template>Add a paper</KitButton
@@ -169,7 +168,7 @@ function open(r: DocumentRow) {
           >Stop looking up</KitButton
         >
       </template>
-    </PageHeader>
+    </KitPageHeader>
 
     <p v-if="progress" role="status" class="prose-text mb-4">{{ progress }}</p>
 

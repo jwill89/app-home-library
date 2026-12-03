@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { KitButton } from '@jwill89/shared-components-vue'
+import { KitAlert, KitButton, KitPagePanel } from '@jwill89/shared-components-vue'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
 import { faPrint } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
@@ -9,7 +9,6 @@ import type { LabelSheet, QueuedLabel } from '@/types'
 import { callNumberText, count, labelKindLabel } from '@/app/format'
 import { useNotice } from '@/composables/useNotice'
 import { usePagedTable } from '@/composables/usePagedTable'
-import PagePanel from './PagePanel.vue'
 
 // One kind of label sheet: what waits for it, printing it a sheet at a time, and taking what
 // printed well off the list. Labels wait for a full sheet, since a sheet half used should not
@@ -86,7 +85,7 @@ async function done() {
 </script>
 
 <template>
-  <PagePanel :title="title">
+  <KitPagePanel :title="title">
     <p class="prose-text mb-3 text-sm text-ink-muted">
       {{ sheet.name }}, {{ sheet.perSheet }} a sheet ({{ sheet.across }} across,
       {{ sheet.down }} down).
@@ -118,17 +117,14 @@ async function done() {
       should not go through the printer again.
     </p>
 
-    <div v-if="printed.length" class="printed mb-4" role="status">
-      <p class="prose-text text-sm">
-        The {{ printed.length }} labels opened in a new tab. Print them from there, then take them
-        off the list. If they came out wrong, keep them, adjust the alignment below, and print
-        again.
-      </p>
-      <div class="mt-3 flex flex-wrap gap-2">
+    <KitAlert v-if="printed.length" class="mb-4" live>
+      The {{ printed.length }} labels opened in a new tab. Print them from there, then take them off
+      the list. If they came out wrong, keep them, adjust the alignment below, and print again.
+      <template #actions>
         <KitButton variant="primary" @click="done">They printed well: take them off</KitButton>
         <KitButton @click="printed = []">Keep them</KitButton>
-      </div>
-    </div>
+      </template>
+    </KitAlert>
 
     <div v-if="isSpine && gaps" class="mb-4">
       <p class="prose-text text-sm">
@@ -197,14 +193,5 @@ async function done() {
         </template>
       </Column>
     </DataTable>
-  </PagePanel>
+  </KitPagePanel>
 </template>
-
-<style scoped>
-.printed {
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--color-hairline);
-  border-radius: var(--radius-control);
-  background: var(--color-surface-page);
-}
-</style>

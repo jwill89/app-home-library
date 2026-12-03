@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, useTemplateRef } from 'vue'
-import { KitButton } from '@jwill89/shared-components-vue'
+import { KitAlert, KitButton } from '@jwill89/shared-components-vue'
 import {
   faCamera,
   faCircleCheck,
@@ -161,7 +161,7 @@ defineExpose({ start, stop })
         >{{ torch ? 'Light off' : 'Light on' }}</KitButton
       >
     </div>
-    <p v-if="problem" class="text-status-danger" role="alert">{{ problem }}</p>
+    <KitAlert v-if="problem" tone="error" live>{{ problem }}</KitAlert>
     <p v-if="running" class="text-sm text-ink-muted">
       Hold the barcode inside the box, a hand's width from the camera.
     </p>

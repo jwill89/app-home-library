@@ -1,7 +1,13 @@
 <script setup lang="ts">
 import { onMounted, ref, useTemplateRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { KitButton } from '@jwill89/shared-components-vue'
+import {
+  KitButton,
+  KitErrorState,
+  KitLoadingState,
+  KitPageHeader,
+  KitPagePanel,
+} from '@jwill89/shared-components-vue'
 import { faFileArrowUp } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api } from '@/api/client'
 import type { Course, DocumentInput } from '@/types'
@@ -12,8 +18,6 @@ import { messageOf } from '@/app/problem'
 import { useNotice } from '@/composables/useNotice'
 import { useStaleSave } from '@/composables/useStaleSave'
 import DocumentForm from '@/components/DocumentForm.vue'
-import PageHeader from '@/components/PageHeader.vue'
-import PagePanel from '@/components/PagePanel.vue'
 
 // A new document, with the files the owner has to hand, or the details of one already made,
 // whose files are added on its own page.
@@ -26,6 +30,8 @@ const stale = useStaleSave()
 const doc = ref<DocumentInput>(emptyDocument(Number(route.query.course) || 0))
 const courses = ref<Course[]>([])
 const loaded = ref(!props.id)
+// Why the paper couldn't be loaded for editing.
+const failed = ref('')
 // The document's title as saved, for the trail back to it while the form changes it.
 const savedTitle = ref('')
 const busy = ref(false)
@@ -42,7 +48,10 @@ function leaveOut(f: File) {
   files.value = files.value.filter((x) => x !== f)
 }
 
-onMounted(async () => {
+onMounted(load)
+
+async function load() {
+  failed.value = ''
   const c = await api.GET('/courses')
   courses.value = c.data?.courses ?? []
   if (!props.id) {
@@ -50,13 +59,13 @@ onMounted(async () => {
   }
   const { data, error } = await api.GET('/documents/{id}', { params: { path: { id: props.id } } })
   if (error) {
-    notice.failed(error)
+    failed.value = messageOf(error)
     return
   }
   doc.value = documentToInput(data)
   savedTitle.value = data.title
   loaded.value = true
-})
+}
 
 async function save() {
   busy.value = true
@@ -121,16 +130,16 @@ function cancel() {
 
 <template>
   <div class="mx-auto max-w-record">
-    <PageHeader
+    <KitPageHeader
       :title="id ? 'Edit the paper' : 'Add a paper'"
-      :trail="[
+      :crumbs="[
         { label: 'Papers', to: '/papers' },
         ...(id ? [{ label: savedTitle, to: `/papers/${id}` }] : []),
       ]"
     />
     <form v-if="loaded" class="flex flex-col gap-6" @submit.prevent="save">
       <DocumentForm v-model="doc" :courses="courses" />
-      <PagePanel v-if="!id" title="Files">
+      <KitPagePanel v-if="!id" title="Files">
         <template #actions>
           <KitButton @click="picker?.click()"
             ><template #icon><FontAwesomeIcon :icon="faFileArrowUp" /></template>Choose a PDF or
@@ -163,7 +172,7 @@ function cancel() {
           The PDF, if you have it, or images a scanner made: they go in with the paper, and their
           words are read in the background. Photos of pages are taken on its own page.
         </p>
-      </PagePanel>
+      </KitPagePanel>
       <div class="flex flex-wrap gap-2">
         <KitButton variant="primary" type="submit" :loading="busy">{{
           id ? 'Save the paper' : 'Add the paper'
@@ -171,5 +180,12 @@ function cancel() {
         <KitButton @click="cancel">Cancel</KitButton>
       </div>
     </form>
+    <KitErrorState
+      v-else-if="failed"
+      title="Couldn't load the paper"
+      :message="failed"
+      @retry="load"
+    />
+    <KitLoadingState v-else label="Loading the paper…" />
   </div>
 </template>

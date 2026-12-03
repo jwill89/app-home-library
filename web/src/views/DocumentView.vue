@@ -12,11 +12,18 @@ import {
   faTrash,
 } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api, fileURL } from '@/api/client'
+import { messageOf } from '@/app/problem'
 import type { Document, DocumentFile, DocumentSuggestions } from '@/types'
 import {
+  KitAlert,
   KitButton,
   KitDialog,
+  KitEmptyState,
+  KitErrorState,
   KitFormField,
+  KitLoadingState,
+  KitPageHeader,
+  KitPagePanel,
   KitTextarea,
   confirm,
 } from '@jwill89/shared-components-vue'
@@ -36,9 +43,7 @@ import { useSession } from '@/stores/session'
 import CitationBox from '@/components/CitationBox.vue'
 import CoverPhoto from '@/components/CoverPhoto.vue'
 import FindCopyDialog from '@/components/FindCopyDialog.vue'
-import PagePanel from '@/components/PagePanel.vue'
 import SuggestedChanges from '@/components/SuggestedChanges.vue'
-import PageHeader from '@/components/PageHeader.vue'
 import SubjectList from '@/components/SubjectList.vue'
 
 const props = defineProps<{ id: number }>()
@@ -49,13 +54,21 @@ const uid = useId()
 const { isOwner: owner } = useSession()
 
 const doc = ref<Document | null>(null)
+// Why the paper couldn't be loaded, while none is shown. A load that fails with the paper on
+// the page, a change from the feed say, leaves it there and says so in a toast.
+const failed = ref('')
 const busy = ref(false)
 const path = computed(() => ({ params: { path: { id: props.id } } }))
 
 async function load() {
+  failed.value = ''
   const { data, error } = await api.GET('/documents/{id}', path.value)
   if (error) {
-    notice.failed(error)
+    if (doc.value) {
+      notice.failed(error)
+    } else {
+      failed.value = messageOf(error)
+    }
     return
   }
   doc.value = data
@@ -229,17 +242,17 @@ const isImage = (f: DocumentFile) => f.contentType.startsWith('image/')
 
 <template>
   <div v-if="doc" class="mx-auto max-w-record">
-    <PageHeader :title="doc.title" :trail="[{ label: 'Papers', to: '/papers' }]">
-      <template #details>
-        <p v-if="doc.authors?.length" class="mt-2">{{ doc.authors.join(', ') }}</p>
-        <p v-if="owner && doc.course" class="mt-1 text-ink-muted">
+    <KitPageHeader :title="doc.title" :crumbs="[{ label: 'Papers', to: '/papers' }]">
+      <template #description>
+        <p v-if="doc.authors?.length" class="mt-2 text-ink">{{ doc.authors.join(', ') }}</p>
+        <p v-if="owner && doc.course" class="mt-1">
           From
           <RouterLink :to="`/courses/${doc.courseId}`" class="text-accent underline">{{
             doc.course
           }}</RouterLink>
         </p>
       </template>
-      <template v-if="owner">
+      <template v-if="owner" #actions>
         <RouterLink v-slot="{ navigate }" :to="`/papers/${doc.id}/edit`" custom>
           <KitButton @click="navigate"
             ><template #icon><FontAwesomeIcon :icon="faPen" /></template>Edit</KitButton
@@ -257,7 +270,7 @@ const isImage = (f: DocumentFile) => f.contentType.startsWith('image/')
           ><template #icon><FontAwesomeIcon :icon="faTrash" /></template>Remove the paper</KitButton
         >
       </template>
-    </PageHeader>
+    </KitPageHeader>
 
     <dl v-if="details.length" class="detail-list">
       <template v-for="d in details" :key="d.label">
@@ -290,7 +303,7 @@ const isImage = (f: DocumentFile) => f.contentType.startsWith('image/')
     </section>
     <SubjectList :subjects="doc.subjects ?? []" class="mt-6" />
 
-    <PagePanel title="Files" class="mt-8">
+    <KitPagePanel title="Files" class="mt-8">
       <template v-if="owner" #actions>
         <CoverPhoto subject="page" :size="2400" @picked="photographed" />
         <KitButton :loading="busy" @click="uploads?.click()"
@@ -307,10 +320,11 @@ const isImage = (f: DocumentFile) => f.contentType.startsWith('image/')
           @change="chosen"
         />
       </template>
-      <p v-if="owner && !doc.files?.length" class="prose-text text-ink-muted">
-        No files yet. Photograph each page, or add the PDF. The words in them are read in the
-        background, so a search finds them.
-      </p>
+      <KitEmptyState
+        v-if="owner && !doc.files?.length"
+        title="No files yet"
+        message="Photograph each page, or add the PDF. The words in them are read in the background, so a search finds them."
+      />
       <DataTable v-if="doc.files?.length" :value="doc.files" data-key="id">
         <Column
           header="Preview"
@@ -374,11 +388,11 @@ const isImage = (f: DocumentFile) => f.contentType.startsWith('image/')
           </template>
         </Column>
       </DataTable>
-    </PagePanel>
+    </KitPagePanel>
 
-    <PagePanel title="Cite it" class="mt-6">
+    <KitPagePanel title="Cite it" class="mt-6">
       <CitationBox :work="documentCite(doc)" />
-    </PagePanel>
+    </KitPagePanel>
 
     <KitDialog
       v-if="owner"
@@ -390,17 +404,13 @@ const isImage = (f: DocumentFile) => f.contentType.startsWith('image/')
       @submit="saveText(texting?.text ?? '')"
     >
       <template v-if="texting">
-        <p v-if="texting.file.textStatus === 'failed'" class="prose-text text-sm" role="status">
+        <KitAlert v-if="texting.file.textStatus === 'failed'" tone="warning">
           The text service could not read this file ({{ texting.file.textError }}). Type its text
           here, or clear it to have the service try again.
-        </p>
-        <p
-          v-else-if="texting.file.textStatus === 'pending'"
-          class="prose-text text-sm"
-          role="status"
-        >
+        </KitAlert>
+        <KitAlert v-else-if="texting.file.textStatus === 'pending'">
           The text service has not read this file yet. You can type its text yourself.
-        </p>
+        </KitAlert>
         <KitFormField
           :id="`${uid}-text`"
           v-slot="field"
@@ -427,6 +437,10 @@ const isImage = (f: DocumentFile) => f.contentType.startsWith('image/')
       :papers="suggestions"
       @saved-papers="([d]) => d && (doc = d)"
     />
+  </div>
+  <div v-else class="mx-auto max-w-record">
+    <KitErrorState v-if="failed" title="Couldn't load the paper" :message="failed" @retry="load" />
+    <KitLoadingState v-else label="Loading the paper…" />
   </div>
 </template>
 

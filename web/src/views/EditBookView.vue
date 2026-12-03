@@ -1,8 +1,14 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { KitButton } from '@jwill89/shared-components-vue'
+import {
+  KitButton,
+  KitErrorState,
+  KitLoadingState,
+  KitPageHeader,
+} from '@jwill89/shared-components-vue'
 import { api } from '@/api/client'
+import { messageOf } from '@/app/problem'
 import type { Book, BookInput, Choices } from '@/types'
 import { bookToInput, bookTrail, prepare } from '@/app/book'
 import { useLibrary } from '@/stores/library'
@@ -10,7 +16,6 @@ import { returnTo, type Crumb } from '@/app/navigation'
 import { useNotice } from '@/composables/useNotice'
 import { useStaleSave } from '@/composables/useStaleSave'
 import BookForm from '@/components/BookForm.vue'
-import PageHeader from '@/components/PageHeader.vue'
 
 const props = defineProps<{ id: number }>()
 const router = useRouter()
@@ -24,20 +29,25 @@ const trail = ref<Crumb[]>()
 const book = ref<BookInput | null>(null)
 const choices = ref<Choices | null>(null)
 const saving = ref(false)
+// Why the book couldn't be loaded for editing.
+const failed = ref('')
 
-onMounted(async () => {
+onMounted(load)
+
+async function load() {
+  failed.value = ''
   const [b, c] = await Promise.all([
     api.GET('/books/{id}', { params: { path: { id: props.id } } }),
     api.GET('/choices'),
   ])
   if (b.error) {
-    notice.failed(b.error)
+    failed.value = messageOf(b.error)
     return
   }
   take(b.data)
   trail.value = [...bookTrail(b.data), { label: b.data.title, to: `/books/${props.id}` }]
   choices.value = c.data ?? null
-})
+}
 
 function take(b: Book) {
   start.value = bookToInput(b)
@@ -79,7 +89,7 @@ async function save() {
 
 <template>
   <div class="mx-auto max-w-record">
-    <PageHeader title="Edit book" :subtitle="start?.title" :trail="trail" />
+    <KitPageHeader title="Edit book" :description="start?.title" :crumbs="trail" />
     <form v-if="book" class="flex flex-col gap-6" @submit.prevent="save">
       <BookForm v-model="book" :choices="choices" />
       <div class="flex gap-2">
@@ -87,5 +97,12 @@ async function save() {
         <KitButton @click="returnTo(router, `/books/${id}`)">Cancel</KitButton>
       </div>
     </form>
+    <KitErrorState
+      v-else-if="failed"
+      title="Couldn't load the book"
+      :message="failed"
+      @retry="load"
+    />
+    <KitLoadingState v-else label="Loading the book…" />
   </div>
 </template>

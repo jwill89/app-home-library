@@ -13,10 +13,12 @@ import {
 import { api } from '@/api/client'
 import type { BookRow, Course, DocumentRow, ShareLink, ShareScope } from '@/types'
 import {
+  KitAlert,
   KitButton,
   KitCombobox,
   KitDialog,
   KitFormField,
+  KitPagePanel,
   KitTextField,
   confirm,
 } from '@jwill89/shared-components-vue'
@@ -28,7 +30,6 @@ import { useNotice } from '@/composables/useNotice'
 import { useStaleSave } from '@/composables/useStaleSave'
 import { copyText } from '@/app/clipboard'
 import BookPicker from './BookPicker.vue'
-import PagePanel from './PagePanel.vue'
 import PaperPicker from './PaperPicker.vue'
 
 const notice = useNotice()
@@ -368,7 +369,7 @@ const link = (d: unknown) => d as ShareLink
 </script>
 
 <template>
-  <PagePanel title="Share links">
+  <KitPagePanel title="Share links">
     <p class="prose-text mb-4 text-sm text-ink-muted">
       A share link lets someone browse the library without a passkey: every book or only some, the
       wishlist or not, and the papers you choose. They see the covers, each book's details, and what
@@ -447,7 +448,7 @@ const link = (d: unknown) => d as ShareLink
           <KitTextField v-model="until" v-bind="field" type="date" :min="tomorrow" />
         </KitFormField>
 
-        <PagePanel fieldset title="Books">
+        <KitPagePanel :level="3" fieldset title="Books">
           <div class="flex flex-col gap-4">
             <KitFormField :id="`${id}-books`" v-slot="field" label="Which books" group>
               <SelectButton
@@ -512,9 +513,9 @@ const link = (d: unknown) => d as ShareLink
               <ToggleSwitch v-model="scope.wishlist" :input-id="field.id" />
             </KitFormField>
           </div>
-        </PagePanel>
+        </KitPagePanel>
 
-        <PagePanel fieldset title="Papers">
+        <KitPagePanel :level="3" fieldset title="Papers">
           <div class="flex flex-col gap-4">
             <KitFormField
               :id="`${id}-papers`"
@@ -567,17 +568,17 @@ const link = (d: unknown) => d as ShareLink
               </DataTable>
             </template>
           </div>
-        </PagePanel>
-        <p v-if="missing.errors.scope" class="prose-text text-sm text-status-danger" role="alert">
+        </KitPagePanel>
+        <KitAlert v-if="missing.errors.scope" tone="error" live>
           {{ missing.errors.scope }}
-        </p>
-        <p v-else-if="lacks" class="prose-text text-sm" role="status">{{ lacks }}</p>
+        </KitAlert>
+        <KitAlert v-else-if="lacks" live>{{ lacks }}</KitAlert>
       </div>
-      <div v-else class="flex flex-col gap-3" role="status">
-        <p class="prose-text text-sm">
+      <div v-else class="flex flex-col gap-3">
+        <KitAlert tone="success" title="The link is made" live>
           This is the only time the link is shown. Send it now; if it is lost, revoke it and make
           another.
-        </p>
+        </KitAlert>
         <KitFormField :id="`${id}-url`" v-slot="field" label="Link">
           <KitTextField
             v-bind="field"
@@ -600,5 +601,5 @@ const link = (d: unknown) => d as ShareLink
         <KitButton variant="primary" @click="open = false">Done</KitButton>
       </template>
     </KitDialog>
-  </PagePanel>
+  </KitPagePanel>
 </template>

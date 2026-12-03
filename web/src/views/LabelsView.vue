@@ -5,6 +5,8 @@ import {
   KitDialog,
   KitFormField,
   KitNumberField,
+  KitPageHeader,
+  KitPagePanel,
   KitTextField,
 } from '@jwill89/shared-components-vue'
 import ToggleSwitch from 'primevue/toggleswitch'
@@ -19,8 +21,6 @@ import { shelvings } from '@/constants'
 import { useMissing } from '@/composables/useMissing'
 import { useNotice } from '@/composables/useNotice'
 import LabelSheetPanel from '@/components/LabelSheetPanel.vue'
-import PageHeader from '@/components/PageHeader.vue'
-import PagePanel from '@/components/PagePanel.vue'
 
 const notice = useNotice()
 const id = useId()
@@ -157,7 +157,11 @@ async function saveRule() {
 
 <template>
   <div class="mx-auto max-w-record">
-    <PageHeader title="Labels" :subtitle="summary" :trail="[{ label: 'Library', to: '/' }]" />
+    <KitPageHeader
+      title="Labels"
+      :description="summary"
+      :crumbs="[{ label: 'Library', to: '/' }]"
+    />
     <p class="prose-text mb-5">
       Every copy has a barcode label, for inside the front cover, and a spine label for when you
       shelve by call number. They wait here until a sheet is full, in shelf order. Print through the
@@ -167,7 +171,7 @@ async function saveRule() {
     </p>
 
     <div v-if="loaded" class="flex flex-col gap-6">
-      <PagePanel title="Labels to print">
+      <KitPagePanel title="Labels to print">
         <div class="flex flex-col gap-4">
           <KitFormField
             v-for="s in sheets"
@@ -188,7 +192,7 @@ async function saveRule() {
             />
           </KitFormField>
         </div>
-      </PagePanel>
+      </KitPagePanel>
 
       <LabelSheetPanel
         v-for="s in printed"
@@ -198,7 +202,7 @@ async function saveRule() {
         @changed="load"
       />
 
-      <PagePanel title="Alignment">
+      <KitPagePanel title="Alignment">
         <p class="prose-text mb-4 text-sm text-ink-muted">
           Print an alignment sheet on plain paper, lay it over a sheet of labels, and hold both up
           to a window. If the outlines sit to the left of the labels, move the printing right by
@@ -245,9 +249,9 @@ async function saveRule() {
             </div>
           </form>
         </div>
-      </PagePanel>
+      </KitPagePanel>
 
-      <PagePanel title="Call numbers">
+      <KitPagePanel title="Call numbers">
         <p class="prose-text mb-4 text-sm text-ink-muted">
           A spine label carries the copy's call number, made by its section's rule: the Dewey number
           or the section's prefix, then three letters of the author's surname (of the series, when
@@ -281,7 +285,7 @@ async function saveRule() {
             </template>
           </Column>
         </DataTable>
-      </PagePanel>
+      </KitPagePanel>
     </div>
 
     <KitDialog

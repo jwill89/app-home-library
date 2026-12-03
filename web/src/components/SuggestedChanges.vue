@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue'
 import { storeToRefs } from 'pinia'
-import { KitDialog, KitFormField } from '@jwill89/shared-components-vue'
+import { KitAlert, KitDialog, KitFormField } from '@jwill89/shared-components-vue'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
 import SelectButton from 'primevue/selectbutton'
@@ -356,9 +356,9 @@ async function save() {
         :aria-labelledby="field.labelledBy"
       />
     </KitFormField>
-    <p v-if="missing.errors.decided" class="text-sm text-status-danger" role="alert">
+    <KitAlert v-if="missing.errors.decided" tone="error" live>
       {{ missing.errors.decided }}
-    </p>
+    </KitAlert>
     <DataTable
       :value="rows"
       data-key="key"

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef, watch } from 'vue'
-import { KitButton, KitDialog } from '@jwill89/shared-components-vue'
+import { KitAlert, KitButton, KitDialog } from '@jwill89/shared-components-vue'
 import { faArrowsRotate, faRotateRight } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { detectCover } from '@/app/detect'
 import { outputSize, warp, type Point, type Quad } from '@/app/perspective'
@@ -267,8 +267,8 @@ async function finish() {
     width="wide"
     :busy="busy"
   >
-    <p v-if="failed" class="text-status-danger" role="alert">{{ failed }}</p>
-    <p class="text-sm" role="status">{{ note }}</p>
+    <KitAlert v-if="failed" tone="error" live>{{ failed }}</KitAlert>
+    <KitAlert v-if="note" live>{{ note }}</KitAlert>
     <div class="crop">
       <div ref="stage" class="crop__stage">
         <canvas ref="canvas" class="crop__photo" />

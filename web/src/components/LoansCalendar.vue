@@ -4,10 +4,9 @@ import { faCalendarPlus, faCopy } from '@awesome.me/kit-4f2bd9b614/icons/classic
 import { api } from '@/api/client'
 import type { CalendarLink } from '@/types'
 import { copyText } from '@/app/clipboard'
-import { confirm, KitButton } from '@jwill89/shared-components-vue'
+import { confirm, KitAlert, KitButton, KitPagePanel } from '@jwill89/shared-components-vue'
 import { day } from '@/app/format'
 import { useNotice } from '@/composables/useNotice'
-import PagePanel from './PagePanel.vue'
 
 // The loans' due dates as a calendar the owner's phone subscribes to: each copy still out with
 // a due date is an event that day, with a reminder that morning. The link is secret, shown
@@ -81,22 +80,27 @@ async function copy() {
 </script>
 
 <template>
-  <PagePanel title="Due dates in your calendar">
+  <KitPagePanel title="Due dates in your calendar">
     <p class="prose-text mb-4 text-sm text-ink-muted">
       A private link your phone's calendar can subscribe to. Each copy lent with a due date shows
       that day, with a reminder in the morning, and it goes when the copy comes back. In Google
       Calendar, add it under Other calendars, From URL; on an iPhone, in Settings, Calendar,
       Accounts, Add Subscribed Calendar.
     </p>
-    <div v-if="made" class="mb-4" role="status">
-      <p class="prose-text text-sm font-semibold">
-        Your calendar link, shown this once: copy it into your calendar now.
-      </p>
-      <p class="mt-2 font-mono text-sm break-all">{{ made }}</p>
-      <KitButton variant="primary" class="mt-2" @click="copy"
-        ><template #icon><FontAwesomeIcon :icon="faCopy" /></template>Copy the link</KitButton
-      >
-    </div>
+    <KitAlert
+      v-if="made"
+      tone="success"
+      title="Your calendar link, shown this once: copy it into your calendar now."
+      class="mb-4"
+      live
+    >
+      <p class="font-mono text-sm break-all">{{ made }}</p>
+      <template #actions>
+        <KitButton variant="primary" @click="copy"
+          ><template #icon><FontAwesomeIcon :icon="faCopy" /></template>Copy the link</KitButton
+        >
+      </template>
+    </KitAlert>
     <p v-else-if="link?.made" class="mb-4 text-sm">
       A calendar link is on, made {{ day(link.createdAt) }}; last fetched
       {{ day(link.lastUsedAt).toLowerCase() }}.
@@ -111,5 +115,5 @@ async function copy() {
         <KitButton variant="quiet" @click="turnOff">Turn it off</KitButton>
       </template>
     </div>
-  </PagePanel>
+  </KitPagePanel>
 </template>

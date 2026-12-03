@@ -16,6 +16,7 @@ import {
   faTrash,
 } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api, formData } from '@/api/client'
+import { messageOf } from '@/app/problem'
 import type {
   Book,
   Copy,
@@ -29,7 +30,16 @@ import type {
   Suggestions,
 } from '@/types'
 import { bookCite, bookTrail, emptyCopy } from '@/app/book'
-import { confirm, KitButton, KitDialog } from '@jwill89/shared-components-vue'
+import {
+  confirm,
+  KitAlert,
+  KitButton,
+  KitDialog,
+  KitErrorState,
+  KitLoadingState,
+  KitPageHeader,
+  KitPagePanel,
+} from '@jwill89/shared-components-vue'
 import {
   acquiredLabel,
   calendarDate,
@@ -69,8 +79,6 @@ import CoverChoices from '@/components/CoverChoices.vue'
 import CoverPhoto from '@/components/CoverPhoto.vue'
 import LateNote from '@/components/LateNote.vue'
 import LoanDialog from '@/components/LoanDialog.vue'
-import PagePanel from '@/components/PagePanel.vue'
-import PageHeader from '@/components/PageHeader.vue'
 import CopyGoneDialog from '@/components/CopyGoneDialog.vue'
 import SubjectList from '@/components/SubjectList.vue'
 import SuggestedChanges from '@/components/SuggestedChanges.vue'
@@ -85,13 +93,21 @@ const { isOwner: owner } = useSession()
 const { unit } = storeToRefs(useUnits())
 
 const book = ref<Book | null>(null)
+// Why the book couldn't be loaded, while none is shown. A load that fails with the book on
+// the page, a change from the feed say, leaves it there and says so in a toast.
+const failed = ref('')
 const sections = ref<string[]>([])
 const busy = ref('')
 
 async function load() {
+  failed.value = ''
   const { data, error } = await api.GET('/books/{id}', { params: { path: { id: props.id } } })
   if (error) {
-    notice.failed(error)
+    if (book.value) {
+      notice.failed(error)
+    } else {
+      failed.value = messageOf(error)
+    }
     return
   }
   book.value = data
@@ -564,17 +580,18 @@ function copyLine(c: Copy): string {
       </div>
 
       <div class="min-w-0 flex-1">
-        <PageHeader :title="book.title" :subtitle="book.subtitle" :trail="bookTrail(book)">
-          <template #details>
-            <p v-for="p in people" :key="p.role" class="mt-2">
+        <KitPageHeader :title="book.title" :crumbs="bookTrail(book)">
+          <template #description>
+            <p v-if="book.subtitle">{{ book.subtitle }}</p>
+            <p v-for="p in people" :key="p.role" class="mt-2 text-ink">
               <span v-if="p.role !== 'author'" class="text-ink-muted">{{ p.label }}: </span
               >{{ p.names }}
             </p>
-            <p v-if="book.series" class="mt-2 text-ink-muted">
+            <p v-if="book.series" class="mt-2">
               {{ seriesLine(book.series, book.seriesNumber) }}
             </p>
           </template>
-        </PageHeader>
+        </KitPageHeader>
 
         <div>
           <SelectButton
@@ -703,7 +720,7 @@ function copyLine(c: Copy): string {
       </div>
     </div>
 
-    <PagePanel title="Copies" class="mt-8">
+    <KitPagePanel title="Copies" class="mt-8">
       <template v-if="owner" #actions>
         <KitButton @click="editCopy()"
           ><template #icon><FontAwesomeIcon :icon="faPlus" /></template>Add a copy</KitButton
@@ -816,9 +833,9 @@ function copyLine(c: Copy): string {
           </template>
         </Column>
       </DataTable>
-    </PagePanel>
+    </KitPagePanel>
 
-    <PagePanel v-if="owner" title="Courses" class="mt-6">
+    <KitPagePanel v-if="owner" title="Courses" class="mt-6">
       <template #actions>
         <KitButton v-if="book.copies?.length" @click="courseOpen = true"
           ><template #icon><FontAwesomeIcon :icon="faGraduationCap" /></template>Add to a
@@ -876,11 +893,11 @@ function copyLine(c: Copy): string {
           </template>
         </Column>
       </DataTable>
-    </PagePanel>
+    </KitPagePanel>
 
-    <PagePanel title="Cite it" class="mt-6">
+    <KitPagePanel title="Cite it" class="mt-6">
       <CitationBox :work="bookCite(book)" />
-    </PagePanel>
+    </KitPagePanel>
 
     <LoanDialog
       v-if="owner"
@@ -912,9 +929,9 @@ function copyLine(c: Copy): string {
       @submit="useCandidate"
     >
       <CoverChoices v-model="candidate" :choices="candidates" :title="book.title" />
-      <p v-if="coverMissing.errors.cover" class="text-sm text-status-danger" role="alert">
+      <KitAlert v-if="coverMissing.errors.cover" tone="error" live>
         {{ coverMissing.errors.cover }}
-      </p>
+      </KitAlert>
     </KitDialog>
     <SuggestedChanges
       v-if="owner"
@@ -923,6 +940,10 @@ function copyLine(c: Copy): string {
       @saved="([b]) => b && changed(b)"
     />
     <CopyGoneDialog v-if="owner" v-model:visible="goneOpen" :copy="goneCopy" @saved="load()" />
+  </div>
+  <div v-else class="mx-auto max-w-record">
+    <KitErrorState v-if="failed" title="Couldn't load the book" :message="failed" @retry="load" />
+    <KitLoadingState v-else label="Loading the book…" />
   </div>
 </template>
 

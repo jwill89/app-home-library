@@ -6,11 +6,15 @@ import { faArrowsRotate, faCheck, faPen } from '@awesome.me/kit-4f2bd9b614/icons
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
 import { api } from '@/api/client'
+import { messageOf } from '@/app/problem'
 import type { Book, BookRow, Series, Suggestions } from '@/types'
 import {
   KitButton,
   KitDialog,
+  KitErrorState,
   KitFormField,
+  KitLoadingState,
+  KitPageHeader,
   KitTextField,
   confirm,
 } from '@jwill89/shared-components-vue'
@@ -21,7 +25,6 @@ import { useMissing } from '@/composables/useMissing'
 import { useNotice } from '@/composables/useNotice'
 import { useSession } from '@/stores/session'
 import BookCover from '@/components/BookCover.vue'
-import PageHeader from '@/components/PageHeader.vue'
 import ReadStatusChoice from '@/components/ReadStatusChoice.vue'
 import SuggestedChanges from '@/components/SuggestedChanges.vue'
 
@@ -37,10 +40,18 @@ const { rows, loaded } = storeToRefs(library)
 const formId = useId()
 
 const series = ref<Series | null>(null)
+// Why the series couldn't be loaded, while none is shown. A load that fails with the series on
+// the page, a change from the feed say, leaves it there and says so in a toast.
+const failed = ref('')
 async function load() {
+  failed.value = ''
   const { data, error } = await api.GET('/series/{id}', { params: { path: { id: props.id } } })
   if (error) {
-    notice.failed(error)
+    if (series.value) {
+      notice.failed(error)
+    } else {
+      failed.value = messageOf(error)
+    }
     return
   }
   series.value = data
@@ -276,8 +287,8 @@ async function saveName() {
 
 <template>
   <div v-if="series" class="mx-auto max-w-page">
-    <PageHeader :title="series.name" :subtitle="summary" :trail="trail">
-      <template v-if="owner">
+    <KitPageHeader :title="series.name" :description="summary" :crumbs="trail">
+      <template v-if="owner" #actions>
         <KitButton v-if="!looking && lookable.length" @click="lookUpAll"
           ><template #icon><FontAwesomeIcon :icon="faArrowsRotate" /></template>Look them up
           again</KitButton
@@ -293,7 +304,7 @@ async function saveName() {
         >
         <KitButton variant="quiet" :disabled="looking" @click="dismiss">Not a series</KitButton>
       </template>
-    </PageHeader>
+    </KitPageHeader>
 
     <p v-if="progress" role="status" class="prose-text mb-4">{{ progress }}</p>
 
@@ -369,6 +380,10 @@ async function saveName() {
         </datalist>
       </KitFormField>
     </KitDialog>
+  </div>
+  <div v-else class="mx-auto max-w-page">
+    <KitErrorState v-if="failed" title="Couldn't load the series" :message="failed" @retry="load" />
+    <KitLoadingState v-else label="Loading the series…" />
   </div>
 </template>
 

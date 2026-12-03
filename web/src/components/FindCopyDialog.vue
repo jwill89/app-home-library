@@ -4,7 +4,7 @@ import {
   faArrowUpRightFromSquare,
   faFileArrowDown,
 } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
-import { KitButton, KitDialog } from '@jwill89/shared-components-vue'
+import { KitButton, KitDialog, KitLoadingState } from '@jwill89/shared-components-vue'
 import { api } from '@/api/client'
 import type { Document, OpenCopy } from '@/types'
 import { librarySearch, librarySearchLink, workWords } from '@/app/libraryLink'
@@ -97,7 +97,7 @@ async function add() {
       <p v-if="!doc.doi" class="prose-text">
         Without a DOI, OpenAlex cannot be asked. The Edit page takes one.
       </p>
-      <p v-else-if="asking" class="prose-text" role="status">Asking OpenAlex…</p>
+      <KitLoadingState v-else-if="asking" label="Asking OpenAlex…" />
       <template v-else-if="copy">
         <p class="prose-text">{{ said }}</p>
         <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">

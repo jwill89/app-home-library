@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { KitPageHeader } from '@jwill89/shared-components-vue'
 import { computed, onMounted, ref } from 'vue'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
@@ -8,7 +9,6 @@ import { numberRanges } from '@/app/format'
 import { useNotice } from '@/composables/useNotice'
 import { usePagedTable } from '@/composables/usePagedTable'
 import LibraryTabs from '@/components/LibraryTabs.vue'
-import PageHeader from '@/components/PageHeader.vue'
 
 // Every series the library has a volume of: what is had, what is wanted, the numbers missing
 // between, and the next. Each opens its own page, where its books are looked after.
@@ -41,7 +41,7 @@ const row = (d: unknown) => d as Series
 <template>
   <div class="mx-auto max-w-page">
     <LibraryTabs />
-    <PageHeader title="Series" :subtitle="summary" />
+    <KitPageHeader title="Series" :description="summary" />
 
     <DataTable
       :ref="paged.table"

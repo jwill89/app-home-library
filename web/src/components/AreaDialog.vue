@@ -4,6 +4,7 @@ import {
   KitButton,
   KitDialog,
   KitFormField,
+  KitPagePanel,
   KitSelect,
   KitTextField,
 } from '@jwill89/shared-components-vue'
@@ -16,7 +17,6 @@ import { useMissing } from '@/composables/useMissing'
 import { useNotice } from '@/composables/useNotice'
 import { useStaleSave } from '@/composables/useStaleSave'
 import LengthField from './LengthField.vue'
-import PagePanel from './PagePanel.vue'
 import TagInput from './TagInput.vue'
 
 // The one dialog for an area: its name, the rules for which books it takes, the order they
@@ -184,7 +184,7 @@ async function save() {
         <KitTextField v-model="form.name" v-bind="field" maxlength="100" />
       </KitFormField>
 
-      <PagePanel fieldset title="Which books it takes">
+      <KitPagePanel :level="3" fieldset title="Which books it takes">
         <p class="prose-text mb-3 text-sm text-ink-muted">
           A book goes to the first area that takes it. Leave a rule empty to take every book; an
           area with no rules takes whatever no area before it does.
@@ -249,9 +249,9 @@ async function save() {
             <LengthField v-model="form.maxHeightMm" label="No taller than" />
           </div>
         </div>
-      </PagePanel>
+      </KitPagePanel>
 
-      <PagePanel fieldset title="Their order on the shelves">
+      <KitPagePanel :level="3" fieldset title="Their order on the shelves">
         <ol class="flex flex-col gap-3">
           <li v-for="(k, i) in order" :key="k" class="flex flex-wrap items-end gap-x-2">
             <KitFormField
@@ -293,9 +293,9 @@ async function save() {
         <KitButton class="mt-3" :disabled="order.length >= areaKeys.length" @click="addKey"
           >Then by another</KitButton
         >
-      </PagePanel>
+      </KitPagePanel>
 
-      <PagePanel fieldset title="Its shelves">
+      <KitPagePanel :level="3" fieldset title="Its shelves">
         <p v-if="!bookcases.length" class="prose-text text-sm text-ink-muted">
           Add a bookcase first; its shelves can then be given to the area.
         </p>
@@ -322,7 +322,7 @@ async function save() {
             />
           </KitFormField>
         </div>
-      </PagePanel>
+      </KitPagePanel>
     </div>
   </KitDialog>
 </template>

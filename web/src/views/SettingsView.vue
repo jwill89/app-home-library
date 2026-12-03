@@ -12,7 +12,15 @@ import {
 } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api, apiURL } from '@/api/client'
 import type { LogLevel, Passkey, SetupCode } from '@/types'
-import { KitButton, KitFormField, KitTextField, confirm } from '@jwill89/shared-components-vue'
+import {
+  KitAlert,
+  KitButton,
+  KitFormField,
+  KitPageHeader,
+  KitPagePanel,
+  KitTextField,
+  confirm,
+} from '@jwill89/shared-components-vue'
 import { day, logLevelLabel } from '@/app/format'
 import { librarySearch, librarySearchLink } from '@/app/libraryLink'
 import { logLevels, schemes } from '@/constants'
@@ -20,8 +28,6 @@ import { useLogLevel } from '@/composables/useLogLevel'
 import { useNotice } from '@/composables/useNotice'
 import { scheme } from '@/app/scheme'
 import { useSession } from '@/stores/session'
-import PageHeader from '@/components/PageHeader.vue'
-import PagePanel from '@/components/PagePanel.vue'
 import ShareLinks from '@/components/ShareLinks.vue'
 
 const session = useSession()
@@ -114,14 +120,16 @@ const until = (s: string) =>
 
 <template>
   <div class="mx-auto max-w-record">
-    <PageHeader title="Settings">
-      <KitButton @click="signOut"
-        ><template #icon><FontAwesomeIcon :icon="faRightFromBracket" /></template>Sign
-        out</KitButton
-      >
-    </PageHeader>
+    <KitPageHeader title="Settings">
+      <template #actions>
+        <KitButton @click="signOut"
+          ><template #icon><FontAwesomeIcon :icon="faRightFromBracket" /></template>Sign
+          out</KitButton
+        >
+      </template>
+    </KitPageHeader>
 
-    <PagePanel title="Appearance">
+    <KitPagePanel title="Appearance">
       <KitFormField
         :id="`${id}-scheme`"
         v-slot="field"
@@ -139,13 +147,14 @@ const until = (s: string) =>
           :aria-labelledby="field.labelledBy"
         />
       </KitFormField>
-    </PagePanel>
+    </KitPagePanel>
 
-    <PagePanel title="Your library" class="mt-6">
+    <KitPagePanel title="Your library" class="mt-6">
       <KitFormField
         :id="`${id}-library`"
         v-slot="field"
         label="Library search"
+        :error="libraryProblem"
         hint="Kept on this device. The page your library's databases open on, as EBSCO's does: research.ebsco.com/c/…/search. A paper's Find a copy searches it, and you sign in there with your card."
       >
         <KitTextField
@@ -154,21 +163,11 @@ const until = (s: string) =>
           type="url"
           inputmode="url"
           autocomplete="off"
-          :aria-invalid="!!libraryProblem"
-          :aria-describedby="libraryProblem ? `${id}-library-problem` : undefined"
         />
-        <p
-          v-if="libraryProblem"
-          :id="`${id}-library-problem`"
-          class="prose-text mt-1 text-sm text-status-danger"
-          role="alert"
-        >
-          {{ libraryProblem }}
-        </p>
       </KitFormField>
-    </PagePanel>
+    </KitPagePanel>
 
-    <PagePanel title="Passkeys" class="mt-6">
+    <KitPagePanel title="Passkeys" class="mt-6">
       <p class="prose-text mb-4 text-sm text-ink-muted">
         A passkey works on the address it was made on, and the library answers on two, so it takes
         one passkey for each. A password manager that syncs passkeys (1Password, Google Password
@@ -213,19 +212,19 @@ const until = (s: string) =>
         >
         <KitButton @click="makeCode">Set up another device or address</KitButton>
       </div>
-      <div v-if="code" class="mt-4" role="status">
-        <p class="prose-text text-sm">
+      <KitAlert v-if="code" title="A code to set up the other device" class="mt-4" live>
+        <p>
           On the other device, open the library's address and go to
           <span class="font-mono">/setup</span>. Type this code there before
           {{ until(code.expiresAt) }}:
         </p>
         <p class="mt-2 font-mono text-3xl tracking-widest">{{ code.code }}</p>
-      </div>
-    </PagePanel>
+      </KitAlert>
+    </KitPagePanel>
 
     <ShareLinks class="mt-6" />
 
-    <PagePanel title="Export" class="mt-6">
+    <KitPagePanel title="Export" class="mt-6">
       <p class="prose-text mb-4 text-sm text-ink-muted">
         Everything you have entered, to keep elsewhere or take to another app. The CSV has a row for
         each copy, for a spreadsheet. The JSON file holds the whole library: books, copies, loans,
@@ -242,9 +241,9 @@ const until = (s: string) =>
           JSON</KitButton
         >
       </div>
-    </PagePanel>
+    </KitPagePanel>
 
-    <PagePanel title="Server log detail" class="mt-6">
+    <KitPagePanel title="Server log detail" class="mt-6">
       <KitFormField
         :id="`${id}-log`"
         v-slot="field"
@@ -268,6 +267,6 @@ const until = (s: string) =>
         A restart goes back to {{ logLevelLabel(logLevel.started.value).toLowerCase() }}, the detail
         the server started with.
       </p>
-    </PagePanel>
+    </KitPagePanel>
   </div>
 </template>

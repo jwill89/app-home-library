@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { KitButton, KitDialog } from '@jwill89/shared-components-vue'
+import {
+  KitButton,
+  KitDialog,
+  KitErrorState,
+  KitLoadingState,
+} from '@jwill89/shared-components-vue'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
 import { api } from '@/api/client'
@@ -17,10 +22,13 @@ const open = defineModel<boolean>('visible', { required: true })
 const found = ref<DocProposal[]>([])
 const searching = ref(false)
 const problem = ref('')
-watch(open, async (now) => {
-  if (!now) {
-    return
+watch(open, (now) => {
+  if (now) {
+    void search()
   }
+})
+
+async function search() {
   found.value = []
   problem.value = ''
   searching.value = true
@@ -33,7 +41,7 @@ watch(open, async (now) => {
     return
   }
   found.value = data.candidates ?? []
-})
+}
 
 const paper = (d: unknown) => d as DocProposal
 // A long list of authors is cut short: the first three tell one paper from another.
@@ -55,10 +63,13 @@ function choose(p: DocProposal) {
         by {{ author }}</template
       >. Choose the one it is: its DOI fills in what the form still lacks.
     </p>
-    <p v-if="searching" class="prose-text" role="status">Asking Crossref…</p>
-    <p v-else-if="problem" class="prose-text font-semibold text-status-danger" role="alert">
-      {{ problem }}
-    </p>
+    <KitLoadingState v-if="searching" label="Asking Crossref…" />
+    <KitErrorState
+      v-else-if="problem"
+      title="Couldn't ask Crossref"
+      :message="problem"
+      @retry="search"
+    />
     <DataTable v-else :value="found" data-key="doi">
       <template #empty>
         <p class="prose-text text-ink-muted">

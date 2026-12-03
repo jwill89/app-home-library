@@ -2,7 +2,14 @@
 import { computed, onMounted, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useRouter } from 'vue-router'
-import { KitButton, KitTextField } from '@jwill89/shared-components-vue'
+import {
+  KitAlert,
+  KitButton,
+  KitErrorState,
+  KitPageHeader,
+  KitPagePanel,
+  KitTextField,
+} from '@jwill89/shared-components-vue'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
 import Select from 'primevue/select'
@@ -24,8 +31,6 @@ import { usePagedTable } from '@/composables/usePagedTable'
 import { useSession } from '@/stores/session'
 import BookCover from '@/components/BookCover.vue'
 import LibraryTabs from '@/components/LibraryTabs.vue'
-import PageHeader from '@/components/PageHeader.vue'
-import PagePanel from '@/components/PagePanel.vue'
 import QueueProgress from '@/components/QueueProgress.vue'
 import ReadStatusChoice from '@/components/ReadStatusChoice.vue'
 
@@ -112,48 +117,51 @@ function open(row: BookRow) {
 <template>
   <div class="mx-auto max-w-page">
     <LibraryTabs />
-    <PageHeader title="Library" :subtitle="loaded ? summary : ''">
-      <RouterLink v-if="session.isOwner" v-slot="{ navigate }" to="/shelves" custom>
-        <KitButton @click="navigate"
-          ><template #icon><FontAwesomeIcon :icon="faShelves" /></template>Shelves</KitButton
-        >
-      </RouterLink>
-      <RouterLink v-if="session.isOwner" v-slot="{ navigate }" to="/gaps" custom>
-        <KitButton @click="navigate"
-          ><template #icon><FontAwesomeIcon :icon="faListCheck" /></template>Missing
-          details</KitButton
-        >
-      </RouterLink>
-      <RouterLink v-if="session.isOwner" v-slot="{ navigate }" to="/labels" custom>
-        <KitButton @click="navigate"
-          ><template #icon><FontAwesomeIcon :icon="faTags" /></template>Labels<template
-            v-if="readySheets"
+    <KitPageHeader title="Library" :description="loaded ? summary : ''">
+      <template #actions>
+        <RouterLink v-if="session.isOwner" v-slot="{ navigate }" to="/shelves" custom>
+          <KitButton @click="navigate"
+            ><template #icon><FontAwesomeIcon :icon="faShelves" /></template>Shelves</KitButton
           >
-            ({{ count(readySheets, 'sheet') }} ready)</template
-          ></KitButton
-        >
-      </RouterLink>
-      <RouterLink v-if="session.isOwner" v-slot="{ navigate }" to="/add" custom>
-        <KitButton variant="primary" @click="navigate"
-          ><template #icon><FontAwesomeIcon :icon="faPlus" /></template>Add a book</KitButton
-        >
-      </RouterLink>
-    </PageHeader>
+        </RouterLink>
+        <RouterLink v-if="session.isOwner" v-slot="{ navigate }" to="/gaps" custom>
+          <KitButton @click="navigate"
+            ><template #icon><FontAwesomeIcon :icon="faListCheck" /></template>Missing
+            details</KitButton
+          >
+        </RouterLink>
+        <RouterLink v-if="session.isOwner" v-slot="{ navigate }" to="/labels" custom>
+          <KitButton @click="navigate"
+            ><template #icon><FontAwesomeIcon :icon="faTags" /></template>Labels<template
+              v-if="readySheets"
+            >
+              ({{ count(readySheets, 'sheet') }} ready)</template
+            ></KitButton
+          >
+        </RouterLink>
+        <RouterLink v-if="session.isOwner" v-slot="{ navigate }" to="/add" custom>
+          <KitButton variant="primary" @click="navigate"
+            ><template #icon><FontAwesomeIcon :icon="faPlus" /></template>Add a book</KitButton
+          >
+        </RouterLink>
+      </template>
+    </KitPageHeader>
 
-    <div v-if="failed" class="mb-4 flex flex-wrap items-center gap-3" role="alert">
-      <p class="prose-text font-semibold text-status-danger">
-        The library could not be read: {{ failed }}
-      </p>
-      <KitButton @click="library.load()">Try again</KitButton>
-    </div>
+    <KitErrorState
+      v-if="failed"
+      title="Couldn't load the library"
+      :message="failed"
+      class="mb-4"
+      @retry="library.load()"
+    />
 
-    <p v-if="offlineSince" class="prose-text mb-4 font-semibold" role="status">
-      No connection: this is the list as this device kept it {{ day(offlineSince) }}.
-    </p>
+    <KitAlert v-if="offlineSince" tone="warning" title="No connection" class="mb-4" live>
+      This is the list as this device kept it {{ day(offlineSince) }}.
+    </KitAlert>
 
-    <PagePanel v-if="queue.pending > 0" class="mb-4">
+    <KitPagePanel v-if="queue.pending > 0" class="mb-4">
       <QueueProgress v-bind="queue" :progress="progress" />
-    </PagePanel>
+    </KitPagePanel>
 
     <!-- One list of books, by kind: each category the library has, with how many. -->
     <div role="group" aria-label="Category" class="mb-4 flex flex-wrap gap-2">

@@ -1,11 +1,11 @@
 <script setup lang="ts">
+import { KitPagePanel } from '@jwill89/shared-components-vue'
 import { computed } from 'vue'
 import { storeToRefs } from 'pinia'
 import type { ShelfInput } from '@/types'
 import { shelfLacks } from '@/app/shelves'
 import { useUnits } from '@/stores/units'
 import LengthField from './LengthField.vue'
-import PagePanel from './PagePanel.vue'
 import UnitChoice from './UnitChoice.vue'
 
 // The one shelf form: its inside measurements and its corner braces, typed in inches or
@@ -44,7 +44,7 @@ const lacks = computed(() =>
         required
       />
     </div>
-    <PagePanel fieldset title="Corner braces">
+    <KitPagePanel :level="3" fieldset title="Corner braces">
       <p class="prose-text mb-3 text-sm text-ink-muted">
         Blocks under the shelf above, at both ends, that only shorter books fit beneath. Leave them
         empty for a shelf without.
@@ -61,6 +61,6 @@ const lacks = computed(() =>
           hint="How far in from the side"
         />
       </div>
-    </PagePanel>
+    </KitPagePanel>
   </div>
 </template>

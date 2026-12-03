@@ -17,9 +17,13 @@ What changes in Home Library, release by release. The format is [Keep a Changelo
 - Fields and dialogs have a new look: a field's label is in bold, and a dialog's help sits under its title. The lists of choices in a dialog, such as a copy's condition or a course's season, open in the same look, and a course to put a book on, or to add to a share link, is found by typing in its field, as a book or a paper is.
 - A form's save button can be pressed before the form is filled in, where it was grayed out: it then says what is missing beside each field, such as "Say who has it." on a loan, and goes to the first field that needs something.
 - A number field, such as a book's pages or a shelf's width, has − and + buttons on either side. On a phone, a book's height, width and thickness stand one above another, to leave each number room between them.
+- Page titles and boxes have a new look, with a larger title and heading and more room inside a box on a wide screen, and the trail of pages over a title is divided by "/". Each part of a form, such as a book's "This edition", has a heading, so a screen reader can move to it from its list of headings, and says the part's name as it goes into any field in it.
+- A message that stays on a page sits in a box tinted by its kind, with an icon: "No connection" over a list kept on the device, what an import brought in, a link or a code shown only once, the labels just sent to print, and a form's error that has no field of its own.
+- A list that holds nothing says so in a line of its own with what to do, such as the Stacks before the first book, or a paper with no files.
 
 ### Fixed
 
+- A book's, course's, paper's or series' page, a book's or paper's Edit page, and a shelf's check stayed blank when it couldn't be loaded, with a message that went in a few seconds. Each now says "Loading the book…" (or the course, and so on) while it loads, and "Couldn't load the book" with the server's reason and Try again when it fails. The Library, the Stacks, the bookcases on the Stacks and the search for a paper's DOI say "Couldn't load …" with Try again in the same way.
 - Voice control finds a button by the words on it, such as "Edit", "Skip" or "Got it", and a book's spine by the title, author and volume it shows.
 - A link inside a sentence is underlined everywhere, so it stands out by more than its color.
 

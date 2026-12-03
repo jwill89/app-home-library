@@ -49,9 +49,10 @@ test('the app opens without a connection once its worker is in', async ({ contex
   try {
     await page.reload()
     await expect(page.getByRole('heading', { level: 1, name: 'Library' })).toBeVisible()
-    await expect(
-      page.getByText('No connection: this is the list as this device kept it'),
-    ).toBeVisible()
+    // The notice says so where the list is, a status a screen reader reads as it appears.
+    await expect(page.getByRole('status').filter({ hasText: 'No connection' })).toContainText(
+      'This is the list as this device kept it',
+    )
     expect(await pageNonce(page)).toBe(precached)
   } finally {
     await context.setOffline(false)

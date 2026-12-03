@@ -5,7 +5,14 @@ import { faPlus } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api, isOffline } from '@/api/client'
 import type { CopyInput, Scan } from '@/types'
 import { emptyCopy } from '@/app/book'
-import { KitButton, KitFormField, KitTextField, confirm } from '@jwill89/shared-components-vue'
+import {
+  KitButton,
+  KitFormField,
+  KitPageHeader,
+  KitPagePanel,
+  KitTextField,
+  confirm,
+} from '@jwill89/shared-components-vue'
 import { scanNote, type ScanNote } from '@/app/barcodes'
 import { day, scanStatusLabel } from '@/app/format'
 import { useLibrary } from '@/stores/library'
@@ -16,8 +23,6 @@ import { useNotice } from '@/composables/useNotice'
 import { lastSectionKey, recall, remember } from '@/composables/useRemembered'
 import BarcodeScanner from '@/components/BarcodeScanner.vue'
 import CopyFields from '@/components/CopyFields.vue'
-import PageHeader from '@/components/PageHeader.vue'
-import PagePanel from '@/components/PagePanel.vue'
 import ScanList from '@/components/ScanList.vue'
 import { isbn13 } from '@/app/isbn'
 
@@ -286,12 +291,12 @@ onMounted(async () => {
 
 <template>
   <div class="mx-auto max-w-record">
-    <PageHeader
+    <KitPageHeader
       title="Scan"
-      subtitle="Scan one book after another. Each joins the list below and is looked up while you scan the next; then add the new ones together."
+      description="Scan one book after another. Each joins the list below and is looked up while you scan the next; then add the new ones together."
     />
 
-    <PagePanel title="Camera" class="mb-4">
+    <KitPagePanel title="Camera" class="mb-4">
       <BarcodeScanner :note="note" @code="heard" />
       <p v-if="counts" class="mt-3 text-sm font-semibold">{{ counts }}</p>
       <form class="mt-4 flex max-w-lg flex-col gap-2" @submit.prevent="submitTyped">
@@ -314,9 +319,9 @@ onMounted(async () => {
         </KitFormField>
       </form>
       <p class="sr-only" role="status" aria-live="polite">{{ note?.text }}</p>
-    </PagePanel>
+    </KitPagePanel>
 
-    <PagePanel v-if="scans.length" title="Scanned">
+    <KitPagePanel v-if="scans.length" title="Scanned">
       <template #actions>
         <KitButton :disabled="scans.length === pending" @click="clear">Clear the list</KitButton>
       </template>
@@ -343,6 +348,6 @@ onMounted(async () => {
         @copy="addCopy"
         @by-hand="byHand"
       />
-    </PagePanel>
+    </KitPagePanel>
   </div>
 </template>

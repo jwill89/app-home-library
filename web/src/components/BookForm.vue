@@ -5,6 +5,7 @@ import {
   KitFormField,
   KitIconButton,
   KitNumberField,
+  KitPagePanel,
   KitTextField,
   KitTextarea,
 } from '@jwill89/shared-components-vue'
@@ -15,7 +16,6 @@ import { faPlus, faXmark } from '@awesome.me/kit-4f2bd9b614/icons/classic/regula
 import type { BookInput, Choices } from '@/types'
 import { categories, formats, readStatuses, roles } from '@/constants'
 import { sourceLabel } from '@/app/format'
-import PagePanel from './PagePanel.vue'
 import TagInput from './TagInput.vue'
 import LengthField from './LengthField.vue'
 import UnitChoice from './UnitChoice.vue'
@@ -50,7 +50,7 @@ function removePerson(i: number) {
 
 <template>
   <div class="flex flex-col gap-6">
-    <PagePanel fieldset title="The book">
+    <KitPagePanel fieldset title="The book">
       <div class="grid gap-4 md:grid-cols-2">
         <KitFormField
           :id="f('title')"
@@ -128,9 +128,9 @@ function removePerson(i: number) {
           show-clear
         />
       </KitFormField>
-    </PagePanel>
+    </KitPagePanel>
 
-    <PagePanel fieldset title="This edition">
+    <KitPagePanel fieldset title="This edition">
       <div class="grid gap-4 md:grid-cols-3">
         <KitFormField :id="f('isbn')" v-slot="field" label="ISBN">
           <KitTextField v-model="book.isbn" v-bind="field" inputmode="numeric" class="font-mono" />
@@ -230,9 +230,9 @@ function removePerson(i: number) {
       >
         <KitTextarea v-model="book.description" v-bind="field" :rows="5" grow />
       </KitFormField>
-    </PagePanel>
+    </KitPagePanel>
 
-    <PagePanel fieldset title="Reading">
+    <KitPagePanel fieldset title="Reading">
       <div class="grid gap-4 md:grid-cols-2">
         <KitFormField :id="f('status')" v-slot="field" label="Status" group>
           <SelectButton
@@ -276,6 +276,6 @@ function removePerson(i: number) {
       <KitFormField :id="f('notes')" v-slot="field" label="Notes" class="mt-4">
         <KitTextarea v-model="book.notes" v-bind="field" :rows="3" grow />
       </KitFormField>
-    </PagePanel>
+    </KitPagePanel>
   </div>
 </template>

@@ -1,6 +1,15 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useId } from 'vue'
-import { KitButton, KitFormField, KitTextField } from '@jwill89/shared-components-vue'
+import {
+  KitAlert,
+  KitButton,
+  KitErrorState,
+  KitFormField,
+  KitLoadingState,
+  KitPageHeader,
+  KitPagePanel,
+  KitTextField,
+} from '@jwill89/shared-components-vue'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
 import { api } from '@/api/client'
@@ -12,8 +21,6 @@ import { useMissing } from '@/composables/useMissing'
 import { useNotice } from '@/composables/useNotice'
 import BarcodeScanner from '@/components/BarcodeScanner.vue'
 import CopyGoneDialog from '@/components/CopyGoneDialog.vue'
-import PageHeader from '@/components/PageHeader.vue'
-import PagePanel from '@/components/PagePanel.vue'
 
 // A shelf check: scan the books on one shelf, by their label or their ISBN, and see which the
 // layout puts there that were not found, and which were found there but belong elsewhere.
@@ -24,10 +31,13 @@ const fid = useId()
 
 const shelf = ref<ShelfPlan | null>(null)
 const loaded = ref(false)
+// Why the layout couldn't be loaded.
+const failed = ref('')
 async function load() {
+  failed.value = ''
   const { data, error } = await api.GET('/layout')
   if (error) {
-    notice.failed(error)
+    failed.value = messageOf(error)
     return
   }
   // A shelf is checked against the layout in use; with none, no book has a place to check.
@@ -137,22 +147,28 @@ const misplaced = (d: unknown) => d as Misplaced
 
 <template>
   <div class="mx-auto max-w-record">
-    <PageHeader
+    <KitPageHeader
       :title="title"
-      :subtitle="summary"
-      :trail="[
+      :description="summary"
+      :crumbs="[
         { label: 'Library', to: '/' },
         { label: 'Shelves', to: '/shelves' },
       ]"
     />
 
-    <p v-if="loaded && !shelf" class="prose-text">
-      This shelf has no place in a layout in use. On the Shelves page, suggest a layout and put it
-      to use, then choose a shelf to check there.
-    </p>
+    <KitErrorState
+      v-if="failed"
+      title="Couldn't load the shelves' layout"
+      :message="failed"
+      @retry="load"
+    />
+    <KitLoadingState v-else-if="!loaded" label="Loading the shelves' layout…" />
+    <KitAlert v-else-if="!shelf" tone="warning" title="This shelf has no place in a layout in use">
+      On the Shelves page, suggest a layout and put it to use, then choose a shelf to check there.
+    </KitAlert>
 
     <template v-if="shelf">
-      <PagePanel title="Scan" class="mb-4">
+      <KitPagePanel title="Scan" class="mb-4">
         <p class="prose-text mb-3 text-sm text-ink-muted">
           Scan each book's label inside the cover, or its ISBN. Every book found is marked seen
           today; one that belongs on another shelf says where.
@@ -177,9 +193,9 @@ const misplaced = (d: unknown) => d as Misplaced
           </KitFormField>
         </form>
         <p class="sr-only" role="status" aria-live="polite">{{ note?.text }}</p>
-      </PagePanel>
+      </KitPagePanel>
 
-      <PagePanel v-if="elsewhere.length" title="Found here, belongs elsewhere" class="mb-4">
+      <KitPagePanel v-if="elsewhere.length" title="Found here, belongs elsewhere" class="mb-4">
         <DataTable :value="elsewhere" data-key="barcode">
           <Column header="Book">
             <template #body="{ data }">
@@ -191,9 +207,9 @@ const misplaced = (d: unknown) => d as Misplaced
             <template #body="{ data }">{{ misplaced(data).where }}</template>
           </Column>
         </DataTable>
-      </PagePanel>
+      </KitPagePanel>
 
-      <PagePanel :title="`On this shelf: ${missing.length} not found yet`">
+      <KitPagePanel :title="`On this shelf: ${missing.length} not found yet`">
         <DataTable :value="expected" data-key="copyId">
           <template #empty>
             <p class="text-ink-muted">The layout puts no books on this shelf.</p>
@@ -229,7 +245,7 @@ const misplaced = (d: unknown) => d as Misplaced
             </template>
           </Column>
         </DataTable>
-      </PagePanel>
+      </KitPagePanel>
     </template>
 
     <CopyGoneDialog

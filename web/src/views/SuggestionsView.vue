@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useId, watch } from 'vue'
-import { KitButton, KitFormField } from '@jwill89/shared-components-vue'
+import {
+  KitButton,
+  KitFormField,
+  KitPageHeader,
+  KitPagePanel,
+} from '@jwill89/shared-components-vue'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
 import Select from 'primevue/select'
@@ -13,8 +18,6 @@ import { useQueue } from '@/composables/useQueue'
 import { usePagedTable } from '@/composables/usePagedTable'
 import { maxRefresh, refreshRows } from '@/app/rows'
 import BookCover from '@/components/BookCover.vue'
-import PageHeader from '@/components/PageHeader.vue'
-import PagePanel from '@/components/PagePanel.vue'
 import QueueProgress from '@/components/QueueProgress.vue'
 import SuggestedChanges from '@/components/SuggestedChanges.vue'
 
@@ -116,22 +119,24 @@ watch(suggesting, (open) => {
 
 <template>
   <div class="mx-auto max-w-page">
-    <PageHeader
+    <KitPageHeader
       title="Suggested changes"
-      :subtitle="summary"
-      :trail="[
+      :description="summary"
+      :crumbs="[
         { label: 'Library', to: '/' },
         { label: 'Missing details', to: '/gaps' },
       ]"
     >
-      <KitButton
-        v-if="shown.length"
-        variant="primary"
-        :loading="opening === -1"
-        @click="review(shown.slice(0, batch))"
-        >{{ reviewLabel }}</KitButton
-      >
-    </PageHeader>
+      <template #actions>
+        <KitButton
+          v-if="shown.length"
+          variant="primary"
+          :loading="opening === -1"
+          @click="review(shown.slice(0, batch))"
+          >{{ reviewLabel }}</KitButton
+        >
+      </template>
+    </KitPageHeader>
 
     <p class="prose-text mb-4">
       A lookup you ask for fills a book's blanks at once. Where the sources give a detail otherwise
@@ -139,9 +144,9 @@ watch(suggesting, (open) => {
       is not offered again unless a source gives something else.
     </p>
 
-    <PagePanel v-if="total > 0 && queue.pending > 0" title="Background lookup" class="mb-4">
+    <KitPagePanel v-if="total > 0 && queue.pending > 0" title="Background lookup" class="mb-4">
       <QueueProgress v-bind="queue" :progress="progress" />
-    </PagePanel>
+    </KitPagePanel>
 
     <KitFormField
       v-if="books.length"

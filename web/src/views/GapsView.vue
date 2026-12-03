@@ -6,7 +6,13 @@ import Select from 'primevue/select'
 import { faArrowsRotate } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api } from '@/api/client'
 import type { BookGaps, Suggestions } from '@/types'
-import { KitButton, KitFormField, confirm } from '@jwill89/shared-components-vue'
+import {
+  KitButton,
+  KitFormField,
+  KitPageHeader,
+  KitPagePanel,
+  confirm,
+} from '@jwill89/shared-components-vue'
 import { useFeed } from '@/composables/useFeed'
 import { count, detailChoices, detailLabel } from '@/app/format'
 import { useNotice } from '@/composables/useNotice'
@@ -14,8 +20,6 @@ import { useQueue } from '@/composables/useQueue'
 import { usePagedTable } from '@/composables/usePagedTable'
 import { maxRefresh, refreshRows } from '@/app/rows'
 import BookCover from '@/components/BookCover.vue'
-import PageHeader from '@/components/PageHeader.vue'
-import PagePanel from '@/components/PagePanel.vue'
 import QueueProgress from '@/components/QueueProgress.vue'
 import SuggestedChanges from '@/components/SuggestedChanges.vue'
 
@@ -138,24 +142,26 @@ async function lookUpEvery() {
 
 <template>
   <div class="mx-auto max-w-page">
-    <PageHeader
+    <KitPageHeader
       title="Missing details"
-      :subtitle="summary"
-      :trail="[{ label: 'Library', to: '/' }]"
+      :description="summary"
+      :crumbs="[{ label: 'Library', to: '/' }]"
     >
-      <KitButton :disabled="!shown.some((b) => b.isbn13)" @click="lookUpAll"
-        ><template #icon><FontAwesomeIcon :icon="faArrowsRotate" /></template>Look these up
-        again</KitButton
-      >
-      <KitButton @click="lookUpEvery">Look up every book</KitButton>
-      <RouterLink v-slot="{ navigate }" to="/suggestions" custom>
-        <KitButton @click="navigate">Suggested changes</KitButton>
-      </RouterLink>
-    </PageHeader>
+      <template #actions>
+        <KitButton :disabled="!shown.some((b) => b.isbn13)" @click="lookUpAll"
+          ><template #icon><FontAwesomeIcon :icon="faArrowsRotate" /></template>Look these up
+          again</KitButton
+        >
+        <KitButton @click="lookUpEvery">Look up every book</KitButton>
+        <RouterLink v-slot="{ navigate }" to="/suggestions" custom>
+          <KitButton @click="navigate">Suggested changes</KitButton>
+        </RouterLink>
+      </template>
+    </KitPageHeader>
 
-    <PagePanel v-if="total > 0 && queue.pending > 0" title="Background lookup" class="mb-4">
+    <KitPagePanel v-if="total > 0 && queue.pending > 0" title="Background lookup" class="mb-4">
       <QueueProgress v-bind="queue" :progress="progress" />
-    </PagePanel>
+    </KitPagePanel>
 
     <KitFormField
       :id="`${id}-field`"

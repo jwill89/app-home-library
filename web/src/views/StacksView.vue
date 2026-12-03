@@ -1,7 +1,16 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useId, watch } from 'vue'
 import { storeToRefs } from 'pinia'
-import { KitButton, KitFormField, KitTextField } from '@jwill89/shared-components-vue'
+import {
+  KitAlert,
+  KitButton,
+  KitEmptyState,
+  KitErrorState,
+  KitFormField,
+  KitLoadingState,
+  KitPageHeader,
+  KitTextField,
+} from '@jwill89/shared-components-vue'
 import Select from 'primevue/select'
 import { faMagnifyingGlassArrowRight } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api } from '@/api/client'
@@ -15,7 +24,6 @@ import { useRemembered } from '@/composables/useRemembered'
 import { matching, useLibrary } from '@/stores/library'
 import { useSession } from '@/stores/session'
 import LibraryTabs from '@/components/LibraryTabs.vue'
-import PageHeader from '@/components/PageHeader.vue'
 import PulledBook from '@/components/PulledBook.vue'
 import ShelfPreview from '@/components/ShelfPreview.vue'
 import StackCase from '@/components/StackCase.vue'
@@ -121,7 +129,7 @@ function next() {
 <template>
   <div class="mx-auto max-w-page">
     <LibraryTabs />
-    <PageHeader title="Stacks" :subtitle="loaded ? count(books.length, 'book') : ''" />
+    <KitPageHeader title="Stacks" :description="loaded ? count(books.length, 'book') : ''" />
 
     <div class="mb-4 grid gap-3 md:grid-cols-[minmax(0,16rem)_minmax(0,1fr)] md:items-end">
       <KitFormField :id="f('by')" v-slot="field" label="Arrange by" group>
@@ -160,24 +168,22 @@ function next() {
     </div>
     <p role="status" :class="{ 'mb-4': foundText }">{{ foundText }}</p>
 
-    <p v-if="offlineSince" class="prose-text mb-4 font-semibold" role="status">
-      No connection: these are the books as this device kept them {{ day(offlineSince) }}.
-    </p>
+    <KitAlert v-if="offlineSince" tone="warning" title="No connection" class="mb-4" live>
+      These are the books as this device kept them {{ day(offlineSince) }}.
+    </KitAlert>
 
-    <div v-if="failed || areasFailed" class="mb-4 flex flex-wrap items-center gap-3" role="alert">
-      <p class="prose-text font-semibold text-status-danger">
-        Couldn't load the {{ failed ? 'library' : 'areas' }}: {{ failed || areasFailed }}
-      </p>
-      <KitButton @click="failed ? library.load() : loadAreas()">Try again</KitButton>
-    </div>
-    <p v-else-if="waiting" class="text-ink-muted" role="status">
-      Standing the books on the shelves…
-    </p>
-    <p v-else-if="!books.length" class="prose-text">
-      {{
-        session.isOwner ? 'No books yet. Add one, or import from Bookshelf.' : 'No books here yet.'
-      }}
-    </p>
+    <KitErrorState
+      v-if="failed || areasFailed"
+      :title="`Couldn't load the ${failed ? 'library' : 'areas'}`"
+      :message="failed || areasFailed"
+      @retry="failed ? library.load() : loadAreas()"
+    />
+    <KitLoadingState v-else-if="waiting" label="Standing the books on the shelves…" />
+    <KitEmptyState
+      v-else-if="!books.length"
+      :title="session.isOwner ? 'No books yet' : 'No books here yet'"
+      :message="session.isOwner ? 'Add one, or import from Bookshelf.' : undefined"
+    />
     <ShelfPreview v-else-if="by === 'bookcases'" :books="byId" />
     <template v-else>
       <StackCase

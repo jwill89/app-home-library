@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useId } from 'vue'
-import { KitFormField } from '@jwill89/shared-components-vue'
+import { KitFormField, KitPageHeader, KitPagePanel } from '@jwill89/shared-components-vue'
 import { storeToRefs } from 'pinia'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
@@ -12,8 +12,6 @@ import { useLibrary } from '@/stores/library'
 import { useNotice } from '@/composables/useNotice'
 import BookCover from '@/components/BookCover.vue'
 import LibraryTabs from '@/components/LibraryTabs.vue'
-import PageHeader from '@/components/PageHeader.vue'
-import PagePanel from '@/components/PagePanel.vue'
 
 // What is being read, and what has been: the books and pages finished each year, a book read
 // twice counted twice.
@@ -55,10 +53,10 @@ const read = (d: unknown) => d as FinishedRead
 <template>
   <div class="mx-auto max-w-page">
     <LibraryTabs />
-    <PageHeader title="Reading" :subtitle="summary" />
+    <KitPageHeader title="Reading" :description="summary" />
 
     <div class="flex flex-col gap-6">
-      <PagePanel title="Reading now">
+      <KitPagePanel title="Reading now">
         <DataTable :value="now" data-key="id" :loading="!listLoaded">
           <template #empty><p class="text-ink-muted">Nothing is being read.</p></template>
           <Column header="Book">
@@ -75,9 +73,9 @@ const read = (d: unknown) => d as FinishedRead
             </template>
           </Column>
         </DataTable>
-      </PagePanel>
+      </KitPagePanel>
 
-      <PagePanel title="Each year">
+      <KitPagePanel title="Each year">
         <DataTable :value="stats?.years ?? []" data-key="year" :loading="!stats">
           <template #empty><p class="text-ink-muted">No book has been finished yet.</p></template>
           <Column field="year" header="Year" />
@@ -88,9 +86,9 @@ const read = (d: unknown) => d as FinishedRead
             }}</template>
           </Column>
         </DataTable>
-      </PagePanel>
+      </KitPagePanel>
 
-      <PagePanel v-if="years.length" title="Finished">
+      <KitPagePanel v-if="years.length" title="Finished">
         <KitFormField :id="`${id}-year`" v-slot="field" label="Year" class="mb-4 max-w-xs" group>
           <Select
             v-model="year"
@@ -116,7 +114,7 @@ const read = (d: unknown) => d as FinishedRead
             <template #body="{ data }">{{ read(data).pages || '' }}</template>
           </Column>
         </DataTable>
-      </PagePanel>
+      </KitPagePanel>
     </div>
   </div>
 </template>

@@ -2,7 +2,7 @@
 
 Written 2026-12-01 against shared-components-vue v0.16.1, from Home Library's code. The kit's own plan, and the order every app moves in, is shared-components-vue's `PLAN.md`; this file covers only what is Home Library's.
 
-**Status:** next of the apps to move (decided 2026-12-02), under way: steps 1 to 5 are done, and step 6's first three passes: toasts and questions, buttons, then fields and dialogs. The American English change and the dependency updates, which touched the backend, were committed on 2026-12-02, so the move starts from a clean tree in a pass of its own (components.md).
+**Status:** next of the apps to move (decided 2026-12-02), under way: steps 1 to 5 are done, and step 6's four passes: toasts and questions, buttons, fields and dialogs, then headers, panels, alerts and states. The American English change and the dependency updates, which touched the backend, were committed on 2026-12-02, so the move starts from a clean tree in a pass of its own (components.md).
 
 ## Why Home Library goes next
 
@@ -59,7 +59,7 @@ Home Library's danger is already one color for words and fills, as the kit's is,
 
 ## Shapes and type
 
-`--kit-radius-sm: var(--radius-cover)` (3 px) and `--kit-radius-md: var(--radius-control)` (6 px). The fonts are the same system stacks as the kit's, set from Home Library's own so they stay one.
+`--kit-radius-sm: var(--radius-cover)` (3 px) and `--kit-radius-md: var(--radius-control)` (6 px). The fonts are the same system stacks as the kit's, set from Home Library's own so they stay one. The text sizes are the kit's own, at the owner's word of 2026-12-03, so a page's title and a box's heading are larger than the app's were.
 
 ## The cascade
 
@@ -101,12 +101,17 @@ Every toast sits at the top, as the kit has it (decided 2026-12-02, done the sam
    1. Toasts and questions: done, 2026-12-02. `useNotice` raises every toast through the kit's `useToast()`, every confirmation is the kit's `confirm()`, and the stale save's question is `ask()`, with Cancel beside its two answers. `useConfirmAction` is gone, each call now `confirm()` with the words it had ("Keep it" where it named no other). PrimeVue's two Toasts, its ConfirmDialog, ToastService, ConfirmationService, the preset's toast colors and the `.p-toast` rules in `tailwind.css` went with them. KitToastHost draws the app's Font Awesome icons through its `icon` slot.
    2. Buttons: done, 2026-12-02. All 212 of PrimeVue's Buttons, in 44 files, are the kit's: 211 KitButtons and one KitIconButton (a contributor's Remove). PrimeVue's default became `variant="primary"`, its secondary the kit's default, a text button `quiet`, or `plain` where it was secondary, a link-like `as="a"` a KitButton with `href`, and `aria-pressed` the kit's `pressed`, so a toggle that is on fills with the accent. A destructive text button, red words before, is `quiet` in the accent, at the owner's choice: the question it asks first keeps the red. The focus ring is 3 px, the kit's, at the owner's choice: the app's `:focus-visible` rule and the preset's `focusRing` went from 2 px. The preset keeps only the colors of the secondary text button PrimeVue's Dialog still draws as its close button, and the target-size rule in `tailwind.css` keeps `.p-button` for it, until the dialogs move.
    3. Fields and form fields, and each dialog together with the selects and pickers in it (Stacking): done, 2026-12-02. FormField is gone: every labeled control is in the kit's KitFormField, its slot's `field` bound onto the control (`v-bind="field"`), or, for a PrimeVue control still on a page, its `id` and `labelledBy` with `group`. InputText, Textarea and InputNumber are KitTextField, KitTextarea and KitNumberField, the two searches' IconField a KitTextField with the icon in its `before` place, and TagInput and LengthField take the slot's `field` too; an emptied length or number is `undefined`, as KitNumberField gives it. All 22 dialogs are KitDialog: those that send a form take `submit-label`, which makes the body a `<form novalidate>`; their help is the `description` under the title, and the headings inside them are h3 under its h2. The selects in them are KitSelect, and the pickers KitCombobox with the app's own search: BookPicker, PaperPicker, and the course in CourseCopyDialog and ShareLinks, which were filtered Selects. Pulling a book on the Stacks focuses its spine before the dialog opens, so closing it gives the focus back there. No save button is grayed out for a form not filled in, which closes AGENTS.md's gap of 2026-12-02: `useMissing` says what each form lacks, beside its field or, where nothing has a field of its own (a share link's choices, a lookup's undecided changes, a cover not chosen), in an alert line, and focuses the first field in error. `app/shelves.ts` holds what a shelf needs measured, for the bookcase and shelf dialogs. The crop dialog's Use button shows as busy while the photo loads, which is waiting, not something missing. The selects on pages, outside any dialog (the book form's category, format and contributors' roles, the paper form's kind and course, the Stacks' arrangement, the Library's and the Loans' filters and the rest), stay PrimeVue's until step 8. The preset's button colors and the `.p-button`, `.p-autocomplete-option`, `.p-inputnumber-*` and `.p-dialog-*` rules in `tailwind.css` went with the last of their components. It takes the kit's v0.17.1 (Kit work this needs), which it found the need of.
-   4. The page header and panel, alerts, and the empty, failed and loading states.
+   4. The page header and panel, alerts, and the empty, failed and loading states: done, 2026-12-03. PageHeader and PagePanel are gone: every page's title and trail is KitPageHeader (its `details` slot the kit's `description` slot, its actions the `actions` slot), PublicPage's too, with the library's mark in its `icon` slot, and every box is KitPagePanel. The thirteen that group a form's fields take its `fieldset` form, named by the heading, an h3 in a dialog (Kit work this needs). The lines that said a condition in place are KitAlert, `live` where they appear while the page is open: an error with no field of its own, "No connection" over a kept list, an import's report, a calendar link, share link or setup code shown once, the labels sent to print, a book with no copy free to lend. A load in progress is KitLoadingState, a failed one KitErrorState with Try again, and a list that holds nothing outside a table KitEmptyState. The book, course, paper and series pages, the two Edit pages and the shelf check had no loading or failed state, showing nothing and a toast: each has both now, and a reload that fails with the record shown keeps it and says so in a toast. The search for a DOI tries again from its failed state. Settings' library search gives its error to its KitFormField. Left as they were: the live counts (a label sheet's, the Stacks' found), the answer to Where does this go?, a lookup's running progress, which is KitProgress's in step 8, and the scanners' hidden announcements, since the kit keeps `announce()` to itself. The tables' empty rows move with the tables in step 7. It takes the kit's v0.18.0 (Kit work this needs).
 7. The lists, table by table onto KitDataTable, and LibraryTabs onto KitNavList.
 8. The rest: the selects and pickers outside a dialog, segments, switches, progress, tags, files, dates, badges, the skip link.
 9. PrimeVue and `@primeuix/themes` come out; ESLint refuses `primevue` (packages.md); AGENTS.md's "Every list of records is a PrimeVue DataTable" and its note on PrimeVue's icon style change with it; `--kit-layer-*` goes back to the kit's scale; the `.p-*` sizing and motion rules in `@layer components` are deleted.
 
 ## Kit work this needs
+
+shared-components-vue v0.18.0, for the headers, panels, alerts and states pass (decided 2026-12-03):
+
+- KitPagePanel takes `fieldset`, for a group of a form's fields: a `<fieldset>` named by its heading and described by its line.
+- A crumb in KitPageHeader's trail is pressed over 44 px each way, where it was the height of its words.
 
 shared-components-vue v0.17.1, for the fields and dialogs pass (decided 2026-12-02):
 
@@ -115,7 +120,12 @@ shared-components-vue v0.17.1, for the fields and dialogs pass (decided 2026-12-
 
 ## Decisions for the owner
 
-None open. Decided 2026-12-02:
+None open. Decided 2026-12-03:
+
+- **A group of a form's fields stays a group** in the kit's panel, which gains a `fieldset` form (v0.18.0), rather than becoming a plain section; the headers, panels, alerts and states pass waits for that release before it is committed.
+- **Page titles and boxes keep the kit's sizes**, seen beside the app's own: a page title 2rem where it was 1.5rem, a box's heading 1.25rem where it was 1.125rem, and a box's padding 1.5rem on a wide screen where it was 1rem, rather than the app's set through the kit's text tokens or new header and panel tokens.
+
+Decided 2026-12-02:
 
 - **A question over a dialog, and the fields' 44 px, are fixed in the kit** (v0.17.1), and the fields and dialogs pass waits for that release before it is committed, rather than the app working round the kit or taking 42 px fields for now.
 

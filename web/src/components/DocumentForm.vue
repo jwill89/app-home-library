@@ -1,6 +1,13 @@
 <script setup lang="ts">
 import { computed, ref, useId, useTemplateRef } from 'vue'
-import { KitButton, KitFormField, KitTextField, KitTextarea } from '@jwill89/shared-components-vue'
+import {
+  KitAlert,
+  KitButton,
+  KitFormField,
+  KitPagePanel,
+  KitTextField,
+  KitTextarea,
+} from '@jwill89/shared-components-vue'
 import Select from 'primevue/select'
 import { faFileImport, faMagnifyingGlass } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api } from '@/api/client'
@@ -9,7 +16,6 @@ import { containerLabel, courseLabel, paperDetailLabel } from '@/app/format'
 import { documentKinds } from '@/constants'
 import { messageOf } from '@/app/problem'
 import { useMissing } from '@/composables/useMissing'
-import PagePanel from './PagePanel.vue'
 import DoiSearchDialog from './DoiSearchDialog.vue'
 import TagInput from './TagInput.vue'
 
@@ -112,7 +118,7 @@ function took(fill: DocumentFill, from: string) {
 
 <template>
   <div class="flex flex-col gap-6">
-    <PagePanel fieldset title="What it is">
+    <KitPagePanel fieldset title="What it is">
       <div class="grid gap-4 md:grid-cols-2">
         <KitFormField :id="f('kind')" v-slot="field" label="Kind" group>
           <Select
@@ -169,8 +175,8 @@ function took(fill: DocumentFill, from: string) {
           In your library's database, Export the record as RIS, then choose that file.
         </p>
       </div>
-      <p v-if="found" class="mt-3 text-sm" role="status">{{ found }}</p>
-      <p v-if="problem" class="mt-3 text-sm text-status-danger" role="alert">{{ problem }}</p>
+      <KitAlert v-if="found" tone="success" class="mt-3" live>{{ found }}</KitAlert>
+      <KitAlert v-if="problem" tone="error" class="mt-3" live>{{ problem }}</KitAlert>
       <div class="mt-4 grid gap-4">
         <KitFormField :id="f('title')" v-slot="field" label="Title" required>
           <KitTextField v-model="doc.title" v-bind="field" maxlength="500" required />
@@ -211,9 +217,9 @@ function took(fill: DocumentFill, from: string) {
           <KitTextarea v-model="doc.abstract" v-bind="field" :rows="4" maxlength="20000" grow />
         </KitFormField>
       </div>
-    </PagePanel>
+    </KitPagePanel>
 
-    <PagePanel fieldset title="Where it appeared">
+    <KitPagePanel fieldset title="Where it appeared">
       <div class="grid gap-4 md:grid-cols-2">
         <KitFormField
           :id="f('container')"
@@ -249,9 +255,9 @@ function took(fill: DocumentFill, from: string) {
           <KitTextField v-model="doc.url" v-bind="field" type="url" maxlength="2000" />
         </KitFormField>
       </div>
-    </PagePanel>
+    </KitPagePanel>
 
-    <PagePanel fieldset title="Yours">
+    <KitPagePanel fieldset title="Yours">
       <div class="grid gap-4 md:grid-cols-2">
         <KitFormField
           :id="f('course')"
@@ -274,7 +280,7 @@ function took(fill: DocumentFill, from: string) {
           <KitTextarea v-model="doc.notes" v-bind="field" :rows="3" maxlength="20000" grow />
         </KitFormField>
       </div>
-    </PagePanel>
+    </KitPagePanel>
     <DoiSearchDialog
       v-model:visible="searchingDOI"
       :title="doc.title"

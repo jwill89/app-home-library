@@ -1,6 +1,12 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, useId, watch } from 'vue'
-import { KitButton, KitCombobox, KitFormField, KitSelect } from '@jwill89/shared-components-vue'
+import {
+  KitAlert,
+  KitButton,
+  KitCombobox,
+  KitFormField,
+  KitSelect,
+} from '@jwill89/shared-components-vue'
 import { faBarcodeRead } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api } from '@/api/client'
 import type { Book, BookRow } from '@/types'
@@ -202,6 +208,6 @@ async function scanned(code: string) {
     >
       <KitSelect v-model="copyId" v-bind="field" :options="copies" placeholder="Choose a copy" />
     </KitFormField>
-    <p v-if="note" class="text-sm" role="status">{{ note }}</p>
+    <KitAlert v-if="note" tone="warning" live>{{ note }}</KitAlert>
   </div>
 </template>

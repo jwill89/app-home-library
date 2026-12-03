@@ -1,14 +1,18 @@
 <script setup lang="ts">
 import { ref, useId, useTemplateRef } from 'vue'
-import { KitButton, KitFormField } from '@jwill89/shared-components-vue'
+import {
+  KitAlert,
+  KitButton,
+  KitFormField,
+  KitPageHeader,
+  KitPagePanel,
+} from '@jwill89/shared-components-vue'
 import Select from 'primevue/select'
 import { faFileImport } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api, formData } from '@/api/client'
 import type { ImportReport, NotOwned } from '@/types'
 import { useNotice } from '@/composables/useNotice'
 import { useQueue } from '@/composables/useQueue'
-import PageHeader from '@/components/PageHeader.vue'
-import PagePanel from '@/components/PagePanel.vue'
 import QueueProgress from '@/components/QueueProgress.vue'
 import { count } from '@/app/format'
 
@@ -58,13 +62,13 @@ function added(r: ImportReport): string {
 
 <template>
   <div class="mx-auto max-w-record">
-    <PageHeader
+    <KitPageHeader
       title="Import"
-      subtitle="Bring in a list of books from another app."
-      :trail="[{ label: 'Add a book', to: '/add' }]"
+      description="Bring in a list of books from another app."
+      :crumbs="[{ label: 'Add a book', to: '/add' }]"
     />
 
-    <PagePanel title="From another app">
+    <KitPagePanel title="From another app">
       <p class="prose-text mb-3 text-sm">
         Choose the app's export file. The library tells which app made it, and importing the same
         file again adds only what is new.
@@ -127,9 +131,14 @@ function added(r: ImportReport): string {
         @change="chosen"
       />
 
-      <div v-if="report" class="mt-4" role="status">
-        <p class="font-semibold">From {{ report.source }}: {{ added(report) }}</p>
-        <ul class="prose-text text-sm">
+      <KitAlert
+        v-if="report"
+        :tone="report.problems?.length ? 'warning' : 'success'"
+        :title="`From ${report.source}: ${added(report)}`"
+        class="mt-4"
+        live
+      >
+        <ul class="text-sm">
           <li v-if="report.matched">
             {{ count(report.matched, 'book') }} already here, now linked, with their blanks filled
             in.
@@ -154,17 +163,17 @@ function added(r: ImportReport): string {
             {{ report.source }} had them.
           </li>
         </ul>
-        <ul v-if="report.problems?.length" class="mt-2 list-disc pl-5 text-sm text-status-danger">
+        <ul v-if="report.problems?.length" class="mt-2 list-disc pl-5 text-sm">
           <li v-for="p in report.problems" :key="p">{{ p }}</li>
         </ul>
-      </div>
-    </PagePanel>
+      </KitAlert>
+    </KitPagePanel>
 
-    <PagePanel v-if="total > 0" title="Background lookup" class="mt-6">
+    <KitPagePanel v-if="total > 0" title="Background lookup" class="mt-6">
       <QueueProgress v-bind="queue" :progress="progress" counts>
         Each imported book is looked up in the Library of Congress, Open Library, and Google Books
         for its Dewey number, size, format, and cover. Nothing you entered is overwritten.
       </QueueProgress>
-    </PagePanel>
+    </KitPagePanel>
   </div>
 </template>

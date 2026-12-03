@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useId, useTemplateRef, watch } from 'vue'
-import { KitButton } from '@jwill89/shared-components-vue'
+import {
+  KitButton,
+  KitEmptyState,
+  KitErrorState,
+  KitLoadingState,
+} from '@jwill89/shared-components-vue'
 import { api } from '@/api/client'
 import type { BookRow, Layout, ShelfBook, ShelfPlan } from '@/types'
 import { count, day } from '@/app/format'
@@ -126,17 +131,19 @@ const left = computed(() => {
         >{{ w.label }}</KitButton
       >
     </div>
-    <div v-if="failed" class="mb-4 flex flex-wrap items-center gap-3" role="alert">
-      <p class="prose-text font-semibold text-status-danger">
-        Couldn't load your bookcases: {{ failed }}
-      </p>
-      <KitButton @click="load()">Try again</KitButton>
-    </div>
-    <p v-else-if="!layout" class="text-ink-muted" role="status">Laying out your bookcases…</p>
-    <p v-else-if="!cases.length" class="prose-text">
-      No bookcases yet. Measure yours on
-      <RouterLink to="/shelves" class="underline">Shelves</RouterLink>, and they show here.
-    </p>
+    <KitErrorState
+      v-if="failed"
+      title="Couldn't load your bookcases"
+      :message="failed"
+      @retry="load()"
+    />
+    <KitLoadingState v-else-if="!layout" label="Laying out your bookcases…" />
+    <KitEmptyState v-else-if="!cases.length" title="No bookcases yet">
+      <template #message>
+        Measure yours on <RouterLink to="/shelves" class="underline">Shelves</RouterLink>, and they
+        show here.
+      </template>
+    </KitEmptyState>
     <template v-else>
       <p class="prose-text mb-4">
         <template v-if="layout.inUse">The layout put to use {{ day(layout.appliedAt) }}.</template>

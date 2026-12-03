@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, useId } from 'vue'
 import { useRouter } from 'vue-router'
-import { KitButton, KitFormField, KitTextField } from '@jwill89/shared-components-vue'
+import { KitAlert, KitButton, KitFormField, KitTextField } from '@jwill89/shared-components-vue'
 import { messageOf } from '@/app/problem'
 import { deviceName, useSession } from '@/stores/session'
 import PublicPage from '@/components/PublicPage.vue'
@@ -64,7 +64,7 @@ async function setUp() {
         >Make a passkey</KitButton
       >
     </form>
-    <p v-if="problem" class="text-status-danger" role="alert">{{ problem }}</p>
+    <KitAlert v-if="problem" tone="error" live>{{ problem }}</KitAlert>
     <RouterLink to="/sign-in" class="link-target self-start text-sm text-accent"
       >Back to sign in</RouterLink
     >

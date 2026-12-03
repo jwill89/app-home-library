@@ -6,27 +6,41 @@ import DataTable from 'primevue/datatable'
 import ToggleSwitch from 'primevue/toggleswitch'
 import { faPen, faPlus, faTrash } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api } from '@/api/client'
+import { messageOf } from '@/app/problem'
 import type { CourseBook, CourseDetail, DocumentRow } from '@/types'
-import { confirm, KitButton } from '@jwill89/shared-components-vue'
+import {
+  confirm,
+  KitButton,
+  KitErrorState,
+  KitLoadingState,
+  KitPageHeader,
+  KitPagePanel,
+} from '@jwill89/shared-components-vue'
 import { calendarDate, courseName, documentKindLabel, levelLabel, termLabel } from '@/app/format'
 import { goBack } from '@/app/navigation'
 import { useNotice } from '@/composables/useNotice'
 import BookCover from '@/components/BookCover.vue'
 import CourseCopyDialog from '@/components/CourseCopyDialog.vue'
 import CourseDialog from '@/components/CourseDialog.vue'
-import PageHeader from '@/components/PageHeader.vue'
-import PagePanel from '@/components/PagePanel.vue'
 
 const props = defineProps<{ id: number }>()
 const router = useRouter()
 const notice = useNotice()
 const course = ref<CourseDetail | null>(null)
+// Why the course couldn't be loaded, while none is shown. A load that fails with the course on
+// the page, a change from the feed say, leaves it there and says so in a toast.
+const failed = ref('')
 const path = computed(() => ({ params: { path: { id: props.id } } }))
 
 async function load() {
+  failed.value = ''
   const { data, error } = await api.GET('/courses/{id}', path.value)
   if (error) {
-    notice.failed(error)
+    if (course.value) {
+      notice.failed(error)
+    } else {
+      failed.value = messageOf(error)
+    }
     return
   }
   shown(data)
@@ -111,14 +125,17 @@ async function takeOff(b: CourseBook) {
 
 <template>
   <div v-if="course" class="mx-auto max-w-record">
-    <PageHeader :title="name" :trail="[{ label: 'Courses', to: '/courses' }]">
-      <KitButton @click="editing = true"
-        ><template #icon><FontAwesomeIcon :icon="faPen" /></template>Edit</KitButton
-      >
-      <KitButton variant="quiet" @click="remove"
-        ><template #icon><FontAwesomeIcon :icon="faTrash" /></template>Remove the course</KitButton
-      >
-    </PageHeader>
+    <KitPageHeader :title="name" :crumbs="[{ label: 'Courses', to: '/courses' }]">
+      <template #actions>
+        <KitButton @click="editing = true"
+          ><template #icon><FontAwesomeIcon :icon="faPen" /></template>Edit</KitButton
+        >
+        <KitButton variant="quiet" @click="remove"
+          ><template #icon><FontAwesomeIcon :icon="faTrash" /></template>Remove the
+          course</KitButton
+        >
+      </template>
+    </KitPageHeader>
 
     <dl v-if="details.length" class="detail-list">
       <template v-for="d in details" :key="d.label">
@@ -128,7 +145,7 @@ async function takeOff(b: CourseBook) {
     </dl>
     <p v-if="course.notes" class="prose-text mt-4">{{ course.notes }}</p>
 
-    <PagePanel title="Books" class="mt-6">
+    <KitPagePanel title="Books" class="mt-6">
       <template #actions>
         <KitButton @click="adding = true"
           ><template #icon><FontAwesomeIcon :icon="faPlus" /></template>Add a book</KitButton
@@ -181,9 +198,9 @@ async function takeOff(b: CourseBook) {
           </template>
         </Column>
       </DataTable>
-    </PagePanel>
+    </KitPagePanel>
 
-    <PagePanel title="Papers" class="mt-6">
+    <KitPagePanel title="Papers" class="mt-6">
       <template #actions>
         <RouterLink v-slot="{ navigate }" :to="`/papers/new?course=${course.id}`" custom>
           <KitButton @click="navigate"
@@ -214,9 +231,13 @@ async function takeOff(b: CourseBook) {
           <template #body="{ data }">{{ calendarDate((data as DocumentRow).published) }}</template>
         </Column>
       </DataTable>
-    </PagePanel>
+    </KitPagePanel>
 
     <CourseDialog v-model:visible="editing" :course="course" @saved="shown" />
     <CourseCopyDialog v-model:visible="adding" :course-id="course.id" @saved="shown" />
+  </div>
+  <div v-else class="mx-auto max-w-record">
+    <KitErrorState v-if="failed" title="Couldn't load the course" :message="failed" @retry="load" />
+    <KitLoadingState v-else label="Loading the course…" />
   </div>
 </template>
