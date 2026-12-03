@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, useId } from 'vue'
-import { KitButton, KitFormField } from '@jwill89/shared-components-vue'
-import SelectButton from 'primevue/selectbutton'
+import { KitButton, KitFormField, KitSegmentedControl } from '@jwill89/shared-components-vue'
 import { faCopy } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { cite, html, plainText, type CiteStyle, type CiteWork } from '@/app/cite'
 import { citeStyles } from '@/constants'
@@ -32,15 +31,7 @@ async function copy() {
 <template>
   <div class="flex flex-col gap-3">
     <KitFormField :id="`${id}-style`" v-slot="field" label="Style" group>
-      <SelectButton
-        :id="field.id"
-        v-model="style"
-        :aria-labelledby="field.labelledBy"
-        :options="citeStyles"
-        option-label="label"
-        option-value="value"
-        :allow-empty="false"
-      />
+      <KitSegmentedControl v-model="style" v-bind="field" :options="citeStyles" />
     </KitFormField>
     <p class="prose-text citation">
       <template v-for="(p, i) in pieces" :key="i"

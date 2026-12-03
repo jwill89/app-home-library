@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref, useId } from 'vue'
+import { computed, onMounted, onUnmounted, ref, useId } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   KitAlert,
@@ -8,9 +8,9 @@ import {
   KitFormField,
   KitPageHeader,
   KitPagePanel,
+  KitSegmentedControl,
   KitTextField,
 } from '@jwill89/shared-components-vue'
-import SelectButton from 'primevue/selectbutton'
 import {
   faBarcode,
   faFileImport,
@@ -102,9 +102,13 @@ const saving = ref(false)
 // A book can go on the wishlist instead of the shelves: then it has no copy yet.
 const wanted = ref(route.query.wishlist === '1')
 const destinations = [
-  { value: false, label: 'My library' },
-  { value: true, label: 'My wishlist' },
+  { value: 'library', label: 'My library' },
+  { value: 'wishlist', label: 'My wishlist' },
 ]
+const destination = computed({
+  get: () => (wanted.value ? 'wishlist' : 'library'),
+  set: (v: string) => (wanted.value = v === 'wishlist'),
+})
 
 function setPhoto(blob: Blob | null) {
   if (photoURL.value) {
@@ -272,12 +276,9 @@ function again() {
     </KitPageHeader>
 
     <template v-if="!reviewing">
-      <SelectButton
+      <KitSegmentedControl
         v-model="mode"
         :options="modes"
-        option-label="label"
-        option-value="value"
-        :allow-empty="false"
         class="mb-4"
         aria-label="How to find the book"
       />
@@ -405,15 +406,7 @@ function again() {
       <BookForm v-model="book" :choices="choices" />
 
       <KitFormField :id="`${id}-to`" v-slot="field" label="Add it to" group>
-        <SelectButton
-          :id="`${id}-to`"
-          v-model="wanted"
-          :aria-labelledby="field.labelledBy"
-          :options="destinations"
-          option-label="label"
-          option-value="value"
-          :allow-empty="false"
-        />
+        <KitSegmentedControl v-model="destination" v-bind="field" :options="destinations" />
       </KitFormField>
 
       <KitPagePanel v-if="!wanted" title="This copy">

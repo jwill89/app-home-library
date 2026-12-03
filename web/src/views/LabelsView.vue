@@ -8,11 +8,11 @@ import {
   KitNumberField,
   KitPageHeader,
   KitPagePanel,
+  KitSegmentedControl,
+  KitSwitch,
   KitTextField,
 } from '@jwill89/shared-components-vue'
 import type { KitColumn } from '@jwill89/shared-components-vue'
-import ToggleSwitch from 'primevue/toggleswitch'
-import SelectButton from 'primevue/selectbutton'
 import { faRuler } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api, apiURL } from '@/api/client'
 import type { LabelSheet, QueuedLabel, ShelvingRule } from '@/types'
@@ -192,9 +192,9 @@ async function saveRule() {
                 : `Off. Each copy's label still waits here (${waiting(s.kind).length} now), ready when you turn them on.`
             "
           >
-            <ToggleSwitch
+            <KitSwitch
               :model-value="s.enabled"
-              :input-id="field.id"
+              v-bind="field"
               @update:model-value="(v: boolean) => turn(s, v)"
             />
           </KitFormField>
@@ -294,15 +294,7 @@ async function saveRule() {
     >
       <template v-if="editing">
         <KitFormField :id="`${id}-shelving`" v-slot="field" label="Shelved" group>
-          <SelectButton
-            :id="field.id"
-            v-model="editing.shelving"
-            :options="shelvings"
-            option-label="label"
-            option-value="value"
-            :allow-empty="false"
-            :aria-labelledby="field.labelledBy"
-          />
+          <KitSegmentedControl v-model="editing.shelving" v-bind="field" :options="shelvings" />
         </KitFormField>
         <KitFormField
           :id="`${id}-prefix`"

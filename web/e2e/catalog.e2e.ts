@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test'
+import type { Book, Suggestions } from '../src/types'
+import { bookToInput } from '../src/app/book'
 import { addBook, toasts } from './library'
 
 test('a book added by hand is in the library, on its own page', async ({ page }) => {
@@ -273,6 +275,17 @@ test('the library by category: worked out, chosen, and filtered', async ({ page,
   const facts = page.locator('.detail-list')
   await expect(facts.getByText('Light novel')).toBeVisible()
   await expect(facts.getByText('from you')).toBeVisible()
+
+  // Left to the details again, the first choice in the list, it is worked out from them anew.
+  await page.goto(`/books/${manga}/edit`)
+  await page.getByLabel('Category').click()
+  await expect(page.getByRole('option').first()).toHaveText('Worked out from the details')
+  await page.getByRole('option', { name: 'Worked out from the details' }).click()
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page).toHaveURL(new RegExp(`/books/${manga}$`))
+  await page.goto(`/books/${manga}/edit`)
+  await expect(page.getByLabel('Category')).toHaveText('Manga')
+  await expect(page.getByText('From its class number, subjects, and publisher')).toBeVisible()
 })
 
 test('a link to the documents of before goes to the papers', async ({ page }) => {
@@ -332,4 +345,53 @@ test('a photo of a cover: its edges are found and the corners put on them', asyn
   await expect(page.getByText('The corners are on the cover that was found.')).toBeVisible({
     timeout: 30_000,
   })
+})
+
+test('a lookup’s changes each start on Later, and only those taken or kept are saved', async ({
+  page,
+  request,
+}) => {
+  const id = await addBook(request, {
+    title: 'Changes Offered',
+    isbn: '9781234567897',
+    publisher: 'Own Press',
+    pages: 100,
+  })
+  const book = async () => (await (await request.get(`/api/v1/books/${id}`)).json()) as Book
+  // The background lookup is let finish first, so nothing else changes the book meanwhile.
+  await expect.poll(async () => (await book()).enrichment, { timeout: 30_000 }).not.toBe('pending')
+  // What the sources give now is the test's own, so the same two details differ every run.
+  await page.route(`**/api/v1/books/${id}/refresh`, async (route) => {
+    const now = await book()
+    const suggested = { ...bookToInput(now), publisher: 'Their Press', pages: 120 }
+    suggested.sources = { ...suggested.sources, publisher: 'openlibrary', pages: 'openlibrary' }
+    const answer: Suggestions = { book: now, fields: ['publisher', 'pages'], suggested }
+    await route.fulfill({ json: answer })
+  })
+  await page.goto(`/books/${id}`)
+  await page.getByRole('button', { name: 'Look up again' }).click()
+  const dialog = page.getByRole('dialog', { name: 'What the sources say now' })
+  const publisher = dialog.getByRole('group', { name: 'Publisher' })
+  const pages = dialog.getByRole('group', { name: 'Pages' })
+  for (const detail of [publisher, pages]) {
+    await expect(detail.getByRole('button', { name: 'Later' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+  }
+
+  // Nothing decided is nothing to save.
+  await dialog.getByRole('button', { name: 'Save the decisions' }).click()
+  await expect(dialog.getByText('Take or keep at least one of them first.')).toBeVisible()
+
+  await dialog.getByRole('button', { name: 'Take every one' }).click()
+  await expect(pages.getByRole('button', { name: 'Take it' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await pages.getByRole('button', { name: 'Keep' }).click()
+  await dialog.getByRole('button', { name: 'Save 2 decisions' }).click()
+  await expect(toasts(page).getByText('Made 1 change. Kept 1 detail as it was.')).toBeVisible()
+  const saved = await book()
+  expect([saved.publisher, saved.pages]).toEqual(['Their Press', 100])
 })

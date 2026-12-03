@@ -6,12 +6,12 @@ import {
   KitIconButton,
   KitNumberField,
   KitPagePanel,
+  KitSegmentedControl,
+  KitSelect,
   KitTextField,
   KitTextarea,
 } from '@jwill89/shared-components-vue'
 import Rating from 'primevue/rating'
-import Select from 'primevue/select'
-import SelectButton from 'primevue/selectbutton'
 import { faPlus, faXmark } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import type { BookInput, Choices } from '@/types'
 import { categories, formats, readStatuses, roles } from '@/constants'
@@ -28,10 +28,21 @@ const book = defineModel<BookInput>({ required: true })
 const id = useId()
 const f = (name: string) => `${id}-${name}`
 
-// Cleared, a category is worked out again from the details: the server keeps it empty.
+// A select takes no blank value, so a blank one is `none` in its list: a category left to be
+// worked out again from the details, which the server keeps empty, and a format not known.
+const NONE = 'none'
+const categoryOptions = [
+  { value: NONE, label: 'Worked out from the details' },
+  ...categories.map(({ value, label }) => ({ value, label })),
+]
 const category = computed({
-  get: () => book.value.category,
-  set: (v: BookInput['category'] | null) => (book.value.category = v ?? ''),
+  get: () => book.value.category || NONE,
+  set: (v: BookInput['category'] | typeof NONE) => (book.value.category = v === NONE ? '' : v),
+})
+const formatOptions = formats.map(({ value, label }) => ({ value: value || NONE, label }))
+const format = computed({
+  get: () => book.value.format || NONE,
+  set: (v: BookInput['format'] | typeof NONE) => (book.value.format = v === NONE ? '' : v),
 })
 
 function from(field: string): string {
@@ -75,11 +86,9 @@ function removePerson(i: number) {
             :aria-label="`Person ${i + 1}`"
             placeholder="Name"
           />
-          <Select
+          <KitSelect
             v-model="person.role"
             :options="roles"
-            option-label="label"
-            option-value="value"
             class="w-36"
             :aria-label="`Role of person ${i + 1}`"
           />
@@ -112,21 +121,11 @@ function removePerson(i: number) {
         label="Category"
         :hint="
           from('category') ||
-          'Left blank, it is worked out: a textbook while a copy is on a course, else from the details.'
+          'Worked out from the details, it is a textbook while a copy is on a course, else as the rest of the details say.'
         "
         class="mt-4"
-        group
       >
-        <Select
-          v-model="category"
-          :input-id="field.id"
-          :aria-labelledby="field.labelledBy"
-          :options="[...categories]"
-          option-label="label"
-          option-value="value"
-          placeholder="Worked out from the details"
-          show-clear
-        />
+        <KitSelect v-model="category" v-bind="field" :options="categoryOptions" />
       </KitFormField>
     </KitPagePanel>
 
@@ -135,15 +134,8 @@ function removePerson(i: number) {
         <KitFormField :id="f('isbn')" v-slot="field" label="ISBN">
           <KitTextField v-model="book.isbn" v-bind="field" inputmode="numeric" class="font-mono" />
         </KitFormField>
-        <KitFormField :id="f('format')" v-slot="field" label="Format" :hint="from('format')" group>
-          <Select
-            v-model="book.format"
-            :input-id="field.id"
-            :aria-labelledby="field.labelledBy"
-            :options="formats"
-            option-label="label"
-            option-value="value"
-          />
+        <KitFormField :id="f('format')" v-slot="field" label="Format" :hint="from('format')">
+          <KitSelect v-model="format" v-bind="field" :options="formatOptions" />
         </KitFormField>
         <KitFormField :id="f('pages')" v-slot="field" label="Pages" :hint="from('pages')">
           <KitNumberField
@@ -235,15 +227,7 @@ function removePerson(i: number) {
     <KitPagePanel fieldset title="Reading">
       <div class="grid gap-4 md:grid-cols-2">
         <KitFormField :id="f('status')" v-slot="field" label="Status" group>
-          <SelectButton
-            :id="field.id"
-            v-model="book.readStatus"
-            :aria-labelledby="field.labelledBy"
-            :options="readStatuses"
-            option-label="label"
-            option-value="value"
-            :allow-empty="false"
-          />
+          <KitSegmentedControl v-model="book.readStatus" v-bind="field" :options="readStatuses" />
         </KitFormField>
         <KitFormField
           v-if="book.readStatus === 'reading'"

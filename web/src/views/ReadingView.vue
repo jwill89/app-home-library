@@ -5,10 +5,10 @@ import {
   KitFormField,
   KitPageHeader,
   KitPagePanel,
+  KitSelect,
 } from '@jwill89/shared-components-vue'
 import type { KitColumn } from '@jwill89/shared-components-vue'
 import { storeToRefs } from 'pinia'
-import Select from 'primevue/select'
 import { api } from '@/api/client'
 import type { BookRow, FinishedRead, ReadingStats, ReadingYear } from '@/types'
 import { calendarDate, count } from '@/app/format'
@@ -109,15 +109,8 @@ const readColumns: KitColumn<FinishedRead>[] = [
       </KitPagePanel>
 
       <KitPagePanel v-if="years.length" title="Finished">
-        <KitFormField :id="`${id}-year`" v-slot="field" label="Year" class="mb-4 max-w-xs" group>
-          <Select
-            v-model="year"
-            :input-id="field.id"
-            :aria-labelledby="field.labelledBy"
-            :options="years"
-            option-label="label"
-            option-value="value"
-          />
+        <KitFormField :id="`${id}-year`" v-slot="field" label="Year" class="mb-4 max-w-xs">
+          <KitSelect v-model="year" v-bind="field" :options="years" />
         </KitFormField>
         <KitDataTable
           :rows="inYear"

@@ -1,19 +1,19 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, useId, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import ToggleSwitch from 'primevue/toggleswitch'
 import { faPen, faPlus, faTrash } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api } from '@/api/client'
 import { messageOf } from '@/app/problem'
 import type { CourseBook, CourseDetail, DocumentRow } from '@/types'
 import {
-  confirm,
   KitButton,
   KitDataTable,
   KitErrorState,
   KitLoadingState,
   KitPageHeader,
   KitPagePanel,
+  KitSwitch,
+  confirm,
 } from '@jwill89/shared-components-vue'
 import type { KitColumn } from '@jwill89/shared-components-vue'
 import { below } from '@/app/columns'
@@ -43,6 +43,7 @@ const paperColumns: KitColumn<DocumentRow>[] = [
 ]
 const router = useRouter()
 const notice = useNotice()
+const uid = useId()
 const course = ref<CourseDetail | null>(null)
 // Why the course couldn't be loaded, while none is shown. A load that fails with the course on
 // the page, a change from the feed say, leaves it there and says so in a toast.
@@ -184,9 +185,13 @@ async function takeOff(b: CourseBook) {
           <div class="font-mono text-sm font-normal tabular">{{ b.barcode }}</div>
         </template>
         <template #cell-required="{ row: b }">
-          <ToggleSwitch
+          <!-- The switch is named by a label of its own, which only a screen reader hears. -->
+          <label :for="`${uid}-required-${b.bookId}`" class="sr-only"
+            >{{ b.title }} was required for the course</label
+          >
+          <KitSwitch
+            :id="`${uid}-required-${b.bookId}`"
             :model-value="b.required"
-            :aria-label="`${b.title} was required for the course`"
             @update:model-value="setRequired(b, $event)"
           />
         </template>

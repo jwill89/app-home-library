@@ -3,12 +3,13 @@ import { computed, ref, useId, useTemplateRef } from 'vue'
 import {
   KitAlert,
   KitButton,
+  KitCombobox,
   KitFormField,
   KitPagePanel,
+  KitSelect,
   KitTextField,
   KitTextarea,
 } from '@jwill89/shared-components-vue'
-import Select from 'primevue/select'
 import { faFileImport, faMagnifyingGlass } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api } from '@/api/client'
 import type { Course, DocumentFill, DocumentInput } from '@/types'
@@ -37,13 +38,17 @@ const container = computed(() => ({
   label: containerLabel(doc.value.kind),
   hint: hints[doc.value.kind] ?? 'A journal, a book, or a site, if it has one',
 }))
-const courseOptions = computed(() => [
-  { value: 0, label: 'No course' },
-  ...(props.courses ?? []).map((c) => ({
+const courseOptions = computed(() =>
+  (props.courses ?? []).map((c) => ({
     value: c.id,
     label: courseLabel(c),
   })),
-])
+)
+// A paper from no course has the course 0, which the box shows as nothing chosen.
+const course = computed({
+  get: () => doc.value.courseId || null,
+  set: (v: number | null) => (doc.value.courseId = v ?? 0),
+})
 
 const looking = ref(false)
 const found = ref('')
@@ -120,15 +125,8 @@ function took(fill: DocumentFill, from: string) {
   <div class="flex flex-col gap-6">
     <KitPagePanel fieldset title="What it is">
       <div class="grid gap-4 md:grid-cols-2">
-        <KitFormField :id="f('kind')" v-slot="field" label="Kind" group>
-          <Select
-            v-model="doc.kind"
-            :input-id="field.id"
-            :aria-labelledby="field.labelledBy"
-            :options="documentKinds"
-            option-label="label"
-            option-value="value"
-          />
+        <KitFormField :id="f('kind')" v-slot="field" label="Kind">
+          <KitSelect v-model="doc.kind" v-bind="field" :options="documentKinds" />
         </KitFormField>
         <div class="flex min-w-0 flex-col items-start gap-1">
           <KitFormField
@@ -264,16 +262,13 @@ function took(fill: DocumentFill, from: string) {
           v-slot="field"
           label="Course"
           hint="The course it came from, if any"
-          group
         >
-          <Select
-            v-model="doc.courseId"
-            :input-id="field.id"
-            :aria-labelledby="field.labelledBy"
+          <KitCombobox
+            v-model="course"
+            v-bind="field"
             :options="courseOptions"
-            option-label="label"
-            option-value="value"
-            filter
+            clearable
+            placeholder="No course"
           />
         </KitFormField>
         <KitFormField :id="f('notes')" v-slot="field" label="Notes" class="md:col-span-2">

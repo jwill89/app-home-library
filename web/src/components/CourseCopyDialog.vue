@@ -8,8 +8,8 @@ import {
   KitEmptyState,
   KitFormField,
   KitSelect,
+  KitSwitch,
 } from '@jwill89/shared-components-vue'
-import ToggleSwitch from 'primevue/toggleswitch'
 import { faPlus } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api } from '@/api/client'
 import type { Book, Course, CourseDetail } from '@/types'
@@ -148,7 +148,7 @@ async function save() {
         label="Required for the course"
         hint="Off for a book that was recommended or optional."
       >
-        <ToggleSwitch v-model="required" :input-id="field.id" />
+        <KitSwitch v-model="required" v-bind="field" />
       </KitFormField>
     </div>
   </KitDialog>

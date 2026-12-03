@@ -2,7 +2,6 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
-import SelectButton from 'primevue/selectbutton'
 import {
   faArrowsRotate,
   faArrowUpRightFromSquare,
@@ -29,7 +28,6 @@ import type {
 } from '@/types'
 import { bookCite, bookTrail, emptyCopy } from '@/app/book'
 import {
-  confirm,
   KitAlert,
   KitButton,
   KitDataTable,
@@ -38,6 +36,8 @@ import {
   KitLoadingState,
   KitPageHeader,
   KitPagePanel,
+  KitSegmentedControl,
+  confirm,
 } from '@jwill89/shared-components-vue'
 import type { KitColumn } from '@jwill89/shared-components-vue'
 import { below } from '@/app/columns'
@@ -631,13 +631,10 @@ function copyLine(c: Copy): string {
         </KitPageHeader>
 
         <div>
-          <SelectButton
+          <KitSegmentedControl
             v-if="owner"
             v-model="status"
             :options="readStatuses"
-            option-label="label"
-            option-value="value"
-            :allow-empty="false"
             aria-label="Reading status"
           />
           <p v-else>

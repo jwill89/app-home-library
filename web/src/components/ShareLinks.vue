@@ -1,7 +1,5 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, useId, watch } from 'vue'
-import SelectButton from 'primevue/selectbutton'
-import ToggleSwitch from 'primevue/toggleswitch'
 import {
   faCopy,
   faLink,
@@ -18,6 +16,8 @@ import {
   KitDialog,
   KitFormField,
   KitPagePanel,
+  KitSegmentedControl,
+  KitSwitch,
   KitTextField,
   confirm,
 } from '@jwill89/shared-components-vue'
@@ -164,6 +164,10 @@ const paperModes = [
   { value: 'none', label: 'None' },
 ]
 const categoryOptions = categories.map((c) => ({ value: c.value, label: c.plural }))
+const chosenCategories = computed({
+  get: () => scope.value.categories ?? [],
+  set: (v) => (scope.value.categories = v),
+})
 
 const chosenBooks = computed(() =>
   (scope.value.bookIds ?? []).map(
@@ -460,16 +464,7 @@ const columns: KitColumn<ShareLink>[] = [
         <KitPagePanel :level="3" fieldset title="Books">
           <div class="flex flex-col gap-4">
             <KitFormField :id="`${id}-books`" v-slot="field" label="Which books" group>
-              <SelectButton
-                :id="field.id"
-                v-model="scope.books"
-                :options="bookModes"
-                option-label="label"
-                option-value="value"
-                :allow-empty="false"
-                :aria-labelledby="field.labelledBy"
-                class="flex-wrap"
-              />
+              <KitSegmentedControl v-model="scope.books" v-bind="field" :options="bookModes" />
             </KitFormField>
             <template v-if="scope.books === 'some'">
               <KitFormField
@@ -479,15 +474,11 @@ const columns: KitColumn<ShareLink>[] = [
                 hint="As the library list names each book's kind."
                 group
               >
-                <SelectButton
-                  :id="field.id"
-                  v-model="scope.categories"
+                <KitSegmentedControl
+                  v-model="chosenCategories"
+                  v-bind="field"
                   :options="categoryOptions"
-                  option-label="label"
-                  option-value="value"
                   multiple
-                  :aria-labelledby="field.labelledBy"
-                  class="flex-wrap"
                 />
               </KitFormField>
               <BookPicker
@@ -520,7 +511,7 @@ const columns: KitColumn<ShareLink>[] = [
               label="The wishlist"
               hint="The books you want, among those shared: what to give you."
             >
-              <ToggleSwitch v-model="scope.wishlist" :input-id="field.id" />
+              <KitSwitch v-model="scope.wishlist" v-bind="field" />
             </KitFormField>
           </div>
         </KitPagePanel>
@@ -534,16 +525,7 @@ const columns: KitColumn<ShareLink>[] = [
               hint="A visitor never sees a paper's course, or your notes."
               group
             >
-              <SelectButton
-                :id="field.id"
-                v-model="scope.papers"
-                :options="paperModes"
-                option-label="label"
-                option-value="value"
-                :allow-empty="false"
-                :aria-labelledby="field.labelledBy"
-                class="flex-wrap"
-              />
+              <KitSegmentedControl v-model="scope.papers" v-bind="field" :options="paperModes" />
             </KitFormField>
             <template v-if="scope.papers === 'some'">
               <KitFormField

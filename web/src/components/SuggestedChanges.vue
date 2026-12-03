@@ -1,9 +1,15 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue'
 import { storeToRefs } from 'pinia'
-import { KitAlert, KitDataTable, KitDialog, KitFormField } from '@jwill89/shared-components-vue'
+import {
+  KitAlert,
+  KitButton,
+  KitDataTable,
+  KitDialog,
+  KitFormField,
+  KitSegmentedControl,
+} from '@jwill89/shared-components-vue'
 import type { KitColumn } from '@jwill89/shared-components-vue'
-import SelectButton from 'primevue/selectbutton'
 import { api } from '@/api/client'
 import type {
   Book,
@@ -109,14 +115,15 @@ const rows = computed<Row[]>(() => [
 // name where there are several, in the order they were offered.
 const columns: KitColumn<Row>[] = [{ key: 'label', label: 'Detail' }]
 
-// Every detail is the owner's to decide: taken, kept, or left for later. Nothing is chosen for
-// them, and only what they chose is saved.
-type Choice = 'take' | 'keep'
+// Every detail is the owner's to decide: taken, kept, or left for later, where each starts.
+// Nothing else is chosen for them, and only what they took or kept is saved.
+type Choice = 'take' | 'keep' | 'later'
 const choices: { label: string; value: Choice }[] = [
   { label: 'Take it', value: 'take' },
   { label: 'Keep', value: 'keep' },
+  { label: 'Later', value: 'later' },
 ]
-const decided = ref(new Map<string, Choice>())
+const decided = ref(new Map<string, Exclude<Choice, 'later'>>())
 const busy = ref(false)
 const missing = useMissing(() => ({
   decided: decided.value.size ? '' : 'Take or keep at least one of them first.',
@@ -131,9 +138,9 @@ watch(open, (v) => {
   }
 })
 
-function decide(key: string, choice: Choice | null) {
+function decide(key: string, choice: Choice | Choice[]) {
   const next = new Map(decided.value)
-  if (choice) {
+  if (choice === 'take' || choice === 'keep') {
     next.set(key, choice)
   } else {
     next.delete(key)
@@ -142,14 +149,9 @@ function decide(key: string, choice: Choice | null) {
 }
 
 // Many to go through, the owner may decide every one alike, then change those they would not.
-const everyOne = computed<Choice | null>({
-  get: () => {
-    const all = new Set(rows.value.map((r) => decided.value.get(r.key)))
-    const [only] = [...all]
-    return all.size === 1 && only ? only : null
-  },
-  set: (choice) => (decided.value = new Map(choice ? rows.value.map((r) => [r.key, choice]) : [])),
-})
+function decideAll(choice: Choice) {
+  decided.value = new Map(choice === 'later' ? [] : rows.value.map((r) => [r.key, choice] as const))
+}
 
 function copyField<T>(to: T, from: T, k: keyof T) {
   to[k] = from[k]
@@ -341,8 +343,8 @@ async function save() {
       {{ many ? `the ${noun}s have` : `the ${noun} has` }}. For each one, take what the sources
       give, or keep the {{ noun }}'s own<template v-if="remembers"
         >: a detail you keep is not offered again unless a source gives something else. What you
-        leave undecided waits in Suggested changes.</template
-      ><template v-else>. What you leave stays as it is.</template>
+        leave for later waits in Suggested changes.</template
+      ><template v-else>. What you leave for later stays as it is.</template>
     </p>
     <KitFormField
       v-if="rows.length > 1"
@@ -352,14 +354,17 @@ async function save() {
       hint="Then change the ones you decide otherwise."
       group
     >
-      <SelectButton
+      <div
         :id="field.id"
-        v-model="everyOne"
-        :options="choices"
-        option-label="label"
-        option-value="value"
+        role="group"
         :aria-labelledby="field.labelledBy"
-      />
+        :aria-describedby="field.describedBy"
+        class="flex flex-wrap gap-2"
+      >
+        <KitButton @click="decideAll('take')">Take every one</KitButton>
+        <KitButton @click="decideAll('keep')">Keep every one</KitButton>
+        <KitButton @click="decideAll('later')">Later for all</KitButton>
+      </div>
     </KitFormField>
     <KitAlert v-if="missing.errors.decided" tone="error" live>
       {{ missing.errors.decided }}
@@ -388,12 +393,10 @@ async function save() {
             <span v-if="row.thenFrom" class="text-sm text-ink-muted"> from {{ row.thenFrom }}</span>
           </dd>
         </dl>
-        <SelectButton
-          :model-value="decided.get(row.key) ?? null"
+        <KitSegmentedControl
+          :model-value="decided.get(row.key) ?? 'later'"
           :options="choices"
-          option-label="label"
-          option-value="value"
-          :aria-labelledby="`${id}-${row.key}`"
+          :labelled-by="`${id}-${row.key}`"
           class="mt-2"
           @update:model-value="decide(row.key, $event)"
         />

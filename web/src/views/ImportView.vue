@@ -6,8 +6,8 @@ import {
   KitFormField,
   KitPageHeader,
   KitPagePanel,
+  KitSelect,
 } from '@jwill89/shared-components-vue'
-import Select from 'primevue/select'
 import { faFileImport } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api, formData } from '@/api/client'
 import type { ImportReport, NotOwned } from '@/types'
@@ -107,16 +107,8 @@ function added(r: ImportReport): string {
         label="Books not marked as owned"
         hint="The wishlist takes only a book with an ISBN, which a later import can match."
         class="mb-4 max-w-sm"
-        group
       >
-        <Select
-          v-model="notOwned"
-          :input-id="field.id"
-          :aria-labelledby="field.labelledBy"
-          :options="notOwnedChoices"
-          option-label="label"
-          option-value="value"
-        />
+        <KitSelect v-model="notOwned" v-bind="field" :options="notOwnedChoices" />
       </KitFormField>
       <KitButton variant="primary" :loading="busy" @click="input?.click()"
         ><template #icon><FontAwesomeIcon :icon="faFileImport" /></template>Choose the export

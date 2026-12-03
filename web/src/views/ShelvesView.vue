@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useId, watch } from 'vue'
 import { storeToRefs } from 'pinia'
-import ToggleSwitch from 'primevue/toggleswitch'
 import { faPlus, faTags } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api, apiURL } from '@/api/client'
 import type {
@@ -22,6 +21,7 @@ import {
   KitNumberField,
   KitPageHeader,
   KitPagePanel,
+  KitSwitch,
   KitTextField,
   confirm,
 } from '@jwill89/shared-components-vue'
@@ -857,7 +857,7 @@ const whereItGoes = computed(() => (place.value ? placeLine(place.value, true) :
         label="Some shelves are another height"
         hint="A taller shelf at the bottom, say. The rest of each shelf is as measured above."
       >
-        <ToggleSwitch v-model="newCase.apart" :input-id="field.id" />
+        <KitSwitch v-model="newCase.apart" v-bind="field" />
       </KitFormField>
       <KitPagePanel
         v-if="newCase.apart && newCase.shelves > 1"

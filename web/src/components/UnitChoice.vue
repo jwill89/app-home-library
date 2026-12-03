@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { useId } from 'vue'
-import { KitFormField } from '@jwill89/shared-components-vue'
+import { KitFormField, KitSegmentedControl } from '@jwill89/shared-components-vue'
 import { storeToRefs } from 'pinia'
-import SelectButton from 'primevue/selectbutton'
 import { unitOptions } from '@/constants'
 import { useUnits } from '@/stores/units'
 
@@ -13,14 +12,6 @@ const id = useId()
 
 <template>
   <KitFormField :id="`${id}-unit`" v-slot="field" label="Measure in" group>
-    <SelectButton
-      :id="field.id"
-      v-model="unit"
-      :aria-labelledby="field.labelledBy"
-      :options="unitOptions"
-      option-label="label"
-      option-value="value"
-      :allow-empty="false"
-    />
+    <KitSegmentedControl v-model="unit" v-bind="field" :options="unitOptions" />
   </KitFormField>
 </template>

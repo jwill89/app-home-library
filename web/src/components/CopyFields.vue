@@ -3,12 +3,12 @@ import { computed, useId } from 'vue'
 import {
   KitFormField,
   KitNumberField,
+  KitSegmentedControl,
   KitSelect,
+  KitSwitch,
   KitTextField,
   KitTextarea,
 } from '@jwill89/shared-components-vue'
-import SelectButton from 'primevue/selectbutton'
-import ToggleSwitch from 'primevue/toggleswitch'
 import type { CopyInput } from '@/types'
 import { acquiredAs, conditions, dustJackets } from '@/constants'
 
@@ -47,15 +47,7 @@ const dollars = computed<number | undefined>({
       </datalist>
     </KitFormField>
     <KitFormField :id="f('as')" v-slot="field" label="Bought" group>
-      <SelectButton
-        :id="field.id"
-        v-model="copy.acquiredAs"
-        :aria-labelledby="field.labelledBy"
-        :options="acquiredAs"
-        option-label="label"
-        option-value="value"
-        :allow-empty="false"
-      />
+      <KitSegmentedControl v-model="copy.acquiredAs" v-bind="field" :options="acquiredAs" />
     </KitFormField>
     <template v-if="!brief">
       <KitFormField :id="f('on')" v-slot="field" label="Acquired on">
@@ -85,7 +77,7 @@ const dollars = computed<number | undefined>({
         <KitSelect v-model="copy.dustJacket" v-bind="field" :options="dustJackets" />
       </KitFormField>
       <KitFormField :id="f('signed')" v-slot="field" label="Signed">
-        <ToggleSwitch v-model="copy.signed" :input-id="field.id" />
+        <KitSwitch v-model="copy.signed" v-bind="field" />
       </KitFormField>
       <KitFormField
         :id="f('location')"

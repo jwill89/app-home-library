@@ -5,10 +5,10 @@ import {
   KitDialog,
   KitFormField,
   KitPagePanel,
+  KitSegmentedControl,
   KitSelect,
   KitTextField,
 } from '@jwill89/shared-components-vue'
-import SelectButton from 'primevue/selectbutton'
 import { api } from '@/api/client'
 import type { Area, AreaInput, Bookcase } from '@/types'
 import { areaKeyText, shelfNumbers } from '@/app/format'
@@ -74,6 +74,10 @@ watch(open, async (now) => {
 })
 
 const categoryOptions = categories.map((c) => ({ value: c.value, label: c.plural }))
+const chosenCategories = computed({
+  get: () => form.value.categories ?? [],
+  set: (v) => (form.value.categories = v),
+})
 
 // The order: a key a row, each used once.
 const order = computed(() => form.value.order ?? [])
@@ -108,9 +112,12 @@ const shelvesIn = (b: Bookcase) =>
   (b.shelves ?? []).map((s) => ({ value: s.id, label: String(s.position) }))
 const chosenIn = (b: Bookcase) =>
   (b.shelves ?? []).filter((s) => chosen.value.has(s.id)).map((s) => s.id)
-function choose(b: Bookcase, ids: number[] | null) {
+function choose(b: Bookcase, ids: number | number[]) {
   const here = new Set((b.shelves ?? []).map((s) => s.id))
-  form.value.shelfIds = [...(form.value.shelfIds ?? []).filter((s) => !here.has(s)), ...(ids ?? [])]
+  form.value.shelfIds = [
+    ...(form.value.shelfIds ?? []).filter((s) => !here.has(s)),
+    ...[ids].flat(),
+  ]
 }
 // The shelves of a bookcase in other areas, area by area: shelves 1 to 4 in Fiction.
 function elsewhere(b: Bookcase): string {
@@ -191,15 +198,11 @@ async function save() {
         </p>
         <div class="flex flex-col gap-4">
           <KitFormField :id="`${id}-categories`" v-slot="field" label="Categories" group>
-            <SelectButton
-              :id="field.id"
-              v-model="form.categories"
+            <KitSegmentedControl
+              v-model="chosenCategories"
+              v-bind="field"
               :options="categoryOptions"
-              option-label="label"
-              option-value="value"
               multiple
-              :aria-labelledby="field.labelledBy"
-              class="flex-wrap"
             />
           </KitFormField>
           <div class="grid gap-4 sm:grid-cols-2">
@@ -309,15 +312,11 @@ async function save() {
             :hint="elsewhere(b) || 'Shelves numbered from the top.'"
             group
           >
-            <SelectButton
-              :id="field.id"
+            <KitSegmentedControl
               :model-value="chosenIn(b)"
+              v-bind="field"
               :options="shelvesIn(b)"
-              option-label="label"
-              option-value="value"
               multiple
-              :aria-labelledby="field.labelledBy"
-              class="flex-wrap"
               @update:model-value="choose(b, $event)"
             />
           </KitFormField>

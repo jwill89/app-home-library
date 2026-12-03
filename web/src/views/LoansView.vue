@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useId, watch } from 'vue'
-import Select from 'primevue/select'
 import { faBookArrowRight } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api } from '@/api/client'
 import type { Borrower, BorrowerInput, Loan } from '@/types'
@@ -11,6 +10,7 @@ import {
   KitFormField,
   KitPageHeader,
   KitPagePanel,
+  KitSelect,
   KitTextField,
   KitTextarea,
   confirm,
@@ -338,13 +338,7 @@ async function removeBorrower(b: Borrower) {
 
     <KitPagePanel title="History" class="mt-6">
       <template v-if="borrowers.length" #actions>
-        <Select
-          v-model="who"
-          :options="whoOptions"
-          option-label="label"
-          option-value="value"
-          aria-label="Whose loans"
-        />
+        <KitSelect v-model="who" :options="whoOptions" aria-label="Whose loans" />
       </template>
       <KitDataTable
         v-model:page="historyPage"

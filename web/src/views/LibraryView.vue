@@ -8,10 +8,10 @@ import {
   KitErrorState,
   KitPageHeader,
   KitPagePanel,
+  KitSelect,
   KitTextField,
 } from '@jwill89/shared-components-vue'
 import type { KitColumn } from '@jwill89/shared-components-vue'
-import Select from 'primevue/select'
 import {
   faListCheck,
   faShelves,
@@ -217,28 +217,14 @@ const empty = computed(() =>
         ><template #before><FontAwesomeIcon :icon="faMagnifyingGlass" /></template
       ></KitTextField>
       <!-- Sections are the owner's to make; with none, there is nothing to filter by. -->
-      <Select
+      <KitSelect
         v-if="sections.length"
         v-model="section"
         :options="sectionOptions"
-        option-label="label"
-        option-value="value"
         aria-label="Section"
       />
-      <Select
-        v-model="status"
-        :options="statusOptions"
-        option-label="label"
-        option-value="value"
-        aria-label="Reading status"
-      />
-      <Select
-        v-model="format"
-        :options="formatOptions"
-        option-label="label"
-        option-value="value"
-        aria-label="Format"
-      />
+      <KitSelect v-model="status" :options="statusOptions" aria-label="Reading status" />
+      <KitSelect v-model="format" :options="formatOptions" aria-label="Format" />
     </div>
 
     <KitDataTable

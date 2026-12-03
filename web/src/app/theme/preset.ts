@@ -52,9 +52,6 @@ const slate = {
   950: '#111419',
 }
 
-/** A component's tokens in both schemes: the colors they name follow the scheme. */
-const both = <T>(tokens: T) => ({ light: tokens, dark: tokens })
-
 function semantic(surface: Record<number, string>) {
   return {
     surface,
@@ -63,12 +60,6 @@ function semantic(surface: Record<number, string>) {
       contrastColor: 'var(--accent-contrast)',
       hoverColor: 'var(--accent-hover)',
       activeColor: 'var(--accent-hover)',
-    },
-    highlight: {
-      background: 'var(--highlight)',
-      focusBackground: 'var(--highlight)',
-      color: 'var(--highlight-ink)',
-      focusColor: 'var(--highlight-ink)',
     },
     text: {
       color: 'var(--ink)',
@@ -83,67 +74,7 @@ function semantic(surface: Record<number, string>) {
       color: 'var(--ink)',
       hoverColor: 'var(--ink)',
     },
-    formField: {
-      background: 'var(--sunken)',
-      disabledBackground: 'var(--raised)',
-      filledBackground: 'var(--raised)',
-      filledHoverBackground: 'var(--raised)',
-      filledFocusBackground: 'var(--sunken)',
-      borderColor: 'var(--outline)',
-      hoverBorderColor: 'var(--ink-muted)',
-      focusBorderColor: 'var(--accent)',
-      invalidBorderColor: 'var(--danger)',
-      color: 'var(--ink)',
-      disabledColor: 'var(--ink-muted)',
-      placeholderColor: 'var(--ink-muted)',
-      invalidPlaceholderColor: 'var(--danger)',
-      floatLabelColor: 'var(--ink-muted)',
-      floatLabelFocusColor: 'var(--accent)',
-      floatLabelActiveColor: 'var(--ink-muted)',
-      floatLabelInvalidColor: 'var(--danger)',
-      iconColor: 'var(--ink-muted)',
-    },
   }
-}
-
-// PrimeVue's components draw some of their own colors from mid-gray steps of the surface,
-// which fall short of AAA on these surfaces; each is pointed at a scheme color instead.
-//
-// A choice in a set of buttons: the chosen one is filled with the accent, so the state is
-// told by more than a shade of gray.
-const toggleButtons = {
-  root: {
-    background: 'var(--raised)',
-    checkedBackground: 'var(--raised)',
-    hoverBackground: 'var(--raised)',
-    borderColor: 'var(--outline)',
-    checkedBorderColor: 'var(--outline)',
-    color: 'var(--ink-muted)',
-    hoverColor: 'var(--ink)',
-    checkedColor: 'var(--accent-contrast)',
-  },
-  content: { checkedBackground: 'var(--accent)' },
-  icon: {
-    color: 'var(--ink-muted)',
-    hoverColor: 'var(--ink)',
-    checkedColor: 'var(--accent-contrast)',
-  },
-}
-
-// A switch is drawn at the target size: the default is a third of it.
-const switches = {
-  root: {
-    background: 'var(--outline)',
-    hoverBackground: 'var(--ink-muted)',
-    checkedBackground: 'var(--accent)',
-    checkedHoverBackground: 'var(--accent-hover)',
-  },
-  handle: {
-    background: 'var(--panel)',
-    hoverBackground: 'var(--panel)',
-    checkedBackground: 'var(--panel)',
-    checkedHoverBackground: 'var(--panel)',
-  },
 }
 
 export const preset = definePreset(Aura, {
@@ -159,16 +90,6 @@ export const preset = definePreset(Aura, {
     colorScheme: {
       light: semantic(paper),
       dark: semantic(slate),
-    },
-  },
-  components: {
-    togglebutton: {
-      colorScheme: both(toggleButtons),
-    },
-    toggleswitch: {
-      root: { width: '4.5rem', height: '2.75rem', gap: '0.25rem' },
-      handle: { size: '2.25rem' },
-      colorScheme: both(switches),
     },
   },
 })

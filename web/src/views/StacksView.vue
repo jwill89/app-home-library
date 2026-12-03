@@ -9,9 +9,9 @@ import {
   KitFormField,
   KitLoadingState,
   KitPageHeader,
+  KitSelect,
   KitTextField,
 } from '@jwill89/shared-components-vue'
-import Select from 'primevue/select'
 import { faMagnifyingGlassArrowRight } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api } from '@/api/client'
 import type { Area } from '@/types'
@@ -132,15 +132,8 @@ function next() {
     <KitPageHeader title="Stacks" :description="loaded ? count(books.length, 'book') : ''" />
 
     <div class="mb-4 grid gap-3 md:grid-cols-[minmax(0,16rem)_minmax(0,1fr)] md:items-end">
-      <KitFormField :id="f('by')" v-slot="field" label="Arrange by" group>
-        <Select
-          v-model="by"
-          :input-id="field.id"
-          :aria-labelledby="field.labelledBy"
-          :options="choices"
-          option-label="label"
-          option-value="value"
-        />
+      <KitFormField :id="f('by')" v-slot="field" label="Arrange by">
+        <KitSelect v-model="by" v-bind="field" :options="choices" />
       </KitFormField>
       <form
         v-if="by !== 'bookcases'"

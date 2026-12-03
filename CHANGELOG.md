@@ -25,6 +25,10 @@ What changes in Home Library, release by release. The format is [Keep a Changelo
 - On a phone, a list leaves out the columns it has no room for, as before, and a list inside a box does so a little sooner.
 - The search for a paper's DOI lists what Crossref found, each with its "This one" button, rather than in a table.
 - The Books, Wishlist, Series, Reading, Papers and Stacks tabs have a new look: the current one is on a tinted background as well as in bold over its accent bar.
+- The lists of choices on a page, such as the Library's filters, a book's category and format, and the Stacks' "Arrange by", open in the same look as those in a dialog. A book's category starts on "Worked out from the details", the first choice in its list, which does what the × beside it did.
+- A paper's course is found by typing in its field, as when putting a book on a course; its × leaves the paper on no course.
+- The buttons that choose one of a few, such as a book's reading status and the Settings' colors, and the switches, such as a copy's Signed, have a new look. A switch says "On" or "Off" beside it.
+- Each change a lookup suggests is "Take it", "Keep" or "Later", starting on Later, and "Take every one", "Keep every one" and "Later for all" set every one at once. What is left on Later waits in Suggested changes, as before.
 
 ### Fixed
 

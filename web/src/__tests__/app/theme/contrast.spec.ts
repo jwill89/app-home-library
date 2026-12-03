@@ -41,10 +41,7 @@ const text: [string, string[]][] = [
 // Edges and states and what they sit against.
 const edges: [string, string[]][] = [
   ['outline', ['page', 'panel', 'sunken']],
-  ['accent', ['page', 'panel', 'raised', 'shelf-back']], // the focus ring; a chosen segment beside the others
-  // A switch says on or off by where its handle sits, so the handle is what must stand out
-  // from the track, off and on; the two track colors need not differ from each other by 3:1.
-  ['panel', ['outline', 'accent']],
+  ['accent', ['page', 'panel', 'raised', 'shelf-back']], // the focus ring
 ]
 
 describe('the palette', () => {

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useId, watch } from 'vue'
-import Select from 'primevue/select'
 import { faArrowsRotate } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api } from '@/api/client'
 import type { BookGaps, Suggestions } from '@/types'
@@ -10,6 +9,7 @@ import {
   KitFormField,
   KitPageHeader,
   KitPagePanel,
+  KitSelect,
   confirm,
 } from '@jwill89/shared-components-vue'
 import type { KitColumn } from '@jwill89/shared-components-vue'
@@ -54,7 +54,8 @@ async function refresh(refs: ReadonlySet<number>, all: boolean) {
 useFeed(['book'], refresh)
 const { queue, total, progress } = useQueue()
 
-const field = ref('any')
+type Field = NonNullable<BookGaps['missing']>[number]
+const field = ref<Field | 'any'>('any')
 const fields = computed(() => detailChoices(books.value.map((b) => b.missing)))
 // A detail no book lacks any longer shows every book again.
 watch(fields, (now) => {
@@ -171,16 +172,8 @@ async function lookUpEvery() {
       v-slot="slot"
       label="Show the books lacking"
       class="mb-4 max-w-sm"
-      group
     >
-      <Select
-        v-model="field"
-        :input-id="slot.id"
-        :aria-labelledby="slot.labelledBy"
-        :options="fields"
-        option-label="label"
-        option-value="value"
-      />
+      <KitSelect v-model="field" v-bind="slot" :options="fields" />
     </KitFormField>
 
     <KitDataTable

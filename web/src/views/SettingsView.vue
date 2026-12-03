@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useId } from 'vue'
 import { useRouter } from 'vue-router'
-import SelectButton from 'primevue/selectbutton'
 import {
   faFileCode,
   faFileCsv,
@@ -17,6 +16,7 @@ import {
   KitFormField,
   KitPageHeader,
   KitPagePanel,
+  KitSegmentedControl,
   KitTextField,
   confirm,
 } from '@jwill89/shared-components-vue'
@@ -69,6 +69,15 @@ onMounted(() =>
   }),
 )
 
+// The server's level, shown once it has loaded, and changed at once when another is chosen.
+const level = computed({
+  get: () => logLevel.level.value,
+  set: (next) => {
+    if (next) {
+      void chooseLogLevel(next)
+    }
+  },
+})
 async function chooseLogLevel(next: LogLevel) {
   try {
     await logLevel.choose(next)
@@ -144,15 +153,7 @@ const until = (s: string) =>
         hint="Kept on this device. Matching it follows its light or dark setting as that changes."
         group
       >
-        <SelectButton
-          :id="`${id}-scheme`"
-          v-model="scheme"
-          :options="[...schemes]"
-          option-label="label"
-          option-value="value"
-          :allow-empty="false"
-          :aria-labelledby="field.labelledBy"
-        />
+        <KitSegmentedControl v-model="scheme" v-bind="field" :options="[...schemes]" />
       </KitFormField>
     </KitPagePanel>
 
@@ -254,17 +255,7 @@ const until = (s: string) =>
         hint="More detail helps find out what went wrong; it changes at once, for every device."
         group
       >
-        <SelectButton
-          :id="`${id}-log`"
-          :model-value="logLevel.level.value"
-          :options="logLevels"
-          option-label="label"
-          option-value="value"
-          :allow-empty="false"
-          :aria-labelledby="field.labelledBy"
-          class="flex-wrap"
-          @update:model-value="chooseLogLevel"
-        />
+        <KitSegmentedControl v-if="level" v-model="level" v-bind="field" :options="logLevels" />
       </KitFormField>
       <p v-if="logLevel.started.value" class="prose-text mt-2 text-sm text-ink-muted">
         A restart goes back to {{ logLevelLabel(logLevel.started.value).toLowerCase() }}, the detail

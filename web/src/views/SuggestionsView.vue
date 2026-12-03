@@ -7,9 +7,9 @@ import {
   KitFormField,
   KitPageHeader,
   KitPagePanel,
+  KitSelect,
 } from '@jwill89/shared-components-vue'
 import type { KitColumn } from '@jwill89/shared-components-vue'
-import Select from 'primevue/select'
 import { api } from '@/api/client'
 import type { SuggestedBook, Suggestions } from '@/types'
 import { useFeed } from '@/composables/useFeed'
@@ -158,16 +158,8 @@ watch(suggesting, (open) => {
       v-slot="slot"
       label="Show the books that differ in"
       class="mb-4 max-w-sm"
-      group
     >
-      <Select
-        v-model="field"
-        :input-id="slot.id"
-        :aria-labelledby="slot.labelledBy"
-        :options="fields"
-        option-label="label"
-        option-value="value"
-      />
+      <KitSelect v-model="field" v-bind="slot" :options="fields" />
     </KitFormField>
 
     <KitDataTable
