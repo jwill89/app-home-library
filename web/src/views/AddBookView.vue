@@ -1,9 +1,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, useId } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { KitButton } from '@jwill89/shared-components-vue'
-import Dialog from 'primevue/dialog'
-import InputText from 'primevue/inputtext'
+import { KitButton, KitDialog, KitFormField, KitTextField } from '@jwill89/shared-components-vue'
 import SelectButton from 'primevue/selectbutton'
 import {
   faBarcode,
@@ -17,6 +15,7 @@ import { scanNote, type ScanNote } from '@/app/barcodes'
 import { bookFromProposal, emptyBook, emptyCopy, prepare } from '@/app/book'
 import { sourceLabel } from '@/app/format'
 import { messageOf } from '@/app/problem'
+import { useMissing } from '@/composables/useMissing'
 import { useNotice } from '@/composables/useNotice'
 import { lastSectionKey, recall, remember } from '@/composables/useRemembered'
 import BarcodeScanner from '@/components/BarcodeScanner.vue'
@@ -25,7 +24,6 @@ import BookForm from '@/components/BookForm.vue'
 import CopyFields from '@/components/CopyFields.vue'
 import CoverChoices from '@/components/CoverChoices.vue'
 import CoverPhoto from '@/components/CoverPhoto.vue'
-import FormField from '@/components/FormField.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import PagePanel from '@/components/PagePanel.vue'
 
@@ -120,6 +118,10 @@ function review(input: BookInput, candidates: CoverChoice[]) {
   setPhoto(null)
   reviewing.value = true
 }
+
+const isbnMissing = useMissing(() => ({
+  isbn: isbn.value.trim() ? '' : 'Type the ISBN, or scan its barcode.',
+}))
 
 async function lookUp(code = isbn.value) {
   problem.value = ''
@@ -228,6 +230,7 @@ async function save() {
 function again() {
   reviewing.value = false
   isbn.value = ''
+  isbnMissing.clear()
   results.value = []
   existing.value = 0
   unknownISBN.value = ''
@@ -271,27 +274,33 @@ function again() {
         aria-label="How to find the book"
       />
 
-      <form v-if="mode === 'isbn'" class="flex max-w-lg flex-col gap-2" @submit.prevent="lookUp()">
-        <FormField
+      <form
+        v-if="mode === 'isbn'"
+        class="flex max-w-lg flex-col gap-2"
+        @submit.prevent="isbnMissing.check() && lookUp()"
+      >
+        <KitFormField
+          :id="`${id}-isbn`"
+          v-slot="field"
           label="ISBN"
-          :for="`${id}-isbn`"
           hint="The 10 or 13 digits under the barcode on the back, or on the copyright page."
+          :error="isbnMissing.errors.isbn"
         >
           <div class="flex gap-2">
-            <InputText
-              :id="`${id}-isbn`"
+            <KitTextField
               v-model="isbn"
+              v-bind="field"
               inputmode="numeric"
               autocomplete="off"
               placeholder="978…"
               class="min-w-0 flex-1 font-mono"
             />
-            <KitButton variant="primary" type="submit" :loading="finding" :disabled="!isbn.trim()"
+            <KitButton variant="primary" type="submit" :loading="finding"
               ><template #icon><FontAwesomeIcon :icon="faMagnifyingGlass" /></template>Look
               up</KitButton
             >
           </div>
-        </FormField>
+        </KitFormField>
         <div>
           <KitButton @click="scanning = true"
             ><template #icon><FontAwesomeIcon :icon="faBarcode" /></template>Scan the
@@ -301,11 +310,11 @@ function again() {
       </form>
 
       <form v-else-if="mode === 'search'" class="flex flex-col gap-3" @submit.prevent="find">
-        <FormField label="Title or author" :for="`${id}-q`" class="max-w-lg">
+        <KitFormField :id="`${id}-q`" v-slot="field" label="Title or author" class="max-w-lg">
           <div class="flex gap-2">
-            <InputText
-              :id="`${id}-q`"
+            <KitTextField
               v-model="query"
+              v-bind="field"
               class="min-w-0 flex-1"
               placeholder="blood song ryan"
             />
@@ -318,7 +327,7 @@ function again() {
               >Search</KitButton
             >
           </div>
-        </FormField>
+        </KitFormField>
         <ul v-if="results.length" class="flex flex-col gap-2" aria-label="Search results">
           <li v-for="c in results" :key="c.isbn13 || c.title + c.publisher">
             <button type="button" class="result" @click="pick(c)">
@@ -344,17 +353,15 @@ function again() {
         <KitButton variant="primary" @click="manual">Start the form</KitButton>
       </div>
 
-      <Dialog
-        v-model:visible="scanning"
-        modal
-        header="Scan the barcode"
-        class="w-full max-w-xl"
-        :draggable="false"
-        @hide="scanResult = null"
+      <KitDialog
+        v-model:open="scanning"
+        title="Scan the barcode"
+        width="wide"
+        @update:open="(now) => now || (scanResult = null)"
       >
         <BarcodeScanner :note="scanResult" @code="scanned" />
         <p class="sr-only" role="alert">{{ scanResult?.text }}</p>
-      </Dialog>
+      </KitDialog>
       <p v-if="problem" class="mt-4 text-status-danger" role="alert">{{ problem }}</p>
       <KitButton v-if="unknownISBN" class="mt-2" @click="manual">Add it by hand</KitButton>
       <PagePanel v-if="existing" class="mt-4" title="Already in your library">
@@ -389,17 +396,17 @@ function again() {
 
       <BookForm v-model="book" :choices="choices" />
 
-      <FormField label="Add it to" :for="`${id}-to`">
+      <KitFormField :id="`${id}-to`" v-slot="field" label="Add it to" group>
         <SelectButton
           :id="`${id}-to`"
           v-model="wanted"
-          :aria-labelledby="`${id}-to-label`"
+          :aria-labelledby="field.labelledBy"
           :options="destinations"
           option-label="label"
           option-value="value"
           :allow-empty="false"
         />
-      </FormField>
+      </KitFormField>
 
       <PagePanel v-if="!wanted" title="This copy">
         <CopyFields v-model="copy" :sections="choices?.sections" />

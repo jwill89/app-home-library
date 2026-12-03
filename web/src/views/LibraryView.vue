@@ -2,12 +2,9 @@
 import { computed, onMounted, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useRouter } from 'vue-router'
-import { KitButton } from '@jwill89/shared-components-vue'
+import { KitButton, KitTextField } from '@jwill89/shared-components-vue'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
-import IconField from 'primevue/iconfield'
-import InputIcon from 'primevue/inputicon'
-import InputText from 'primevue/inputtext'
 import Select from 'primevue/select'
 import {
   faListCheck,
@@ -171,16 +168,13 @@ function open(row: BookRow) {
     </div>
 
     <div class="mb-4 grid gap-2 md:grid-cols-[1fr_auto_auto_auto]">
-      <IconField>
-        <InputIcon><FontAwesomeIcon :icon="faMagnifyingGlass" /></InputIcon>
-        <InputText
-          v-model="search"
-          type="search"
-          placeholder="Title, author, subject, series, ISBN, Dewey, barcode"
-          class="w-full"
-          aria-label="Search the library"
-        />
-      </IconField>
+      <KitTextField
+        v-model="search"
+        type="search"
+        placeholder="Title, author, subject, series, ISBN, Dewey, barcode"
+        aria-label="Search the library"
+        ><template #before><FontAwesomeIcon :icon="faMagnifyingGlass" /></template
+      ></KitTextField>
       <!-- Sections are the owner's to make; with none, there is nothing to filter by. -->
       <Select
         v-if="sections.length"

@@ -5,18 +5,22 @@ import { useRouter } from 'vue-router'
 import { faArrowsRotate, faCheck, faPen } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
-import Dialog from 'primevue/dialog'
-import InputText from 'primevue/inputtext'
 import { api } from '@/api/client'
 import type { Book, BookRow, Series, Suggestions } from '@/types'
-import { confirm, KitButton } from '@jwill89/shared-components-vue'
+import {
+  KitButton,
+  KitDialog,
+  KitFormField,
+  KitTextField,
+  confirm,
+} from '@jwill89/shared-components-vue'
 import { byVolume, count, numberRanges } from '@/app/format'
 import { useLibrary } from '@/stores/library'
 import { goBack, type Crumb } from '@/app/navigation'
+import { useMissing } from '@/composables/useMissing'
 import { useNotice } from '@/composables/useNotice'
 import { useSession } from '@/stores/session'
 import BookCover from '@/components/BookCover.vue'
-import FormField from '@/components/FormField.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import ReadStatusChoice from '@/components/ReadStatusChoice.vue'
 import SuggestedChanges from '@/components/SuggestedChanges.vue'
@@ -236,21 +240,26 @@ async function dismiss() {
 const renaming = ref(false)
 const name = ref('')
 const names = ref<string[]>([])
+const savingName = ref(false)
+const nameMissing = useMissing(() => ({ name: name.value.trim() ? '' : 'Give the series a name.' }))
 async function rename() {
   name.value = series.value?.name ?? ''
+  nameMissing.clear()
   renaming.value = true
   const { data } = await api.GET('/series')
   names.value = (data?.series ?? []).filter((s) => s.id !== props.id).map((s) => s.name)
 }
 async function saveName() {
   const s = series.value
-  if (!s) {
+  if (!s || !nameMissing.check()) {
     return
   }
+  savingName.value = true
   const { data, error } = await api.PUT('/series/{id}', {
     params: { path: { id: s.id } },
     body: { name: name.value },
   })
+  savingName.value = false
   if (error) {
     notice.failed(error)
     return
@@ -338,33 +347,28 @@ async function saveName() {
       @saved="saved"
     />
 
-    <Dialog
+    <KitDialog
       v-if="owner"
-      v-model:visible="renaming"
-      modal
-      :header="`Rename ${series.name}`"
-      class="w-full max-w-md"
+      v-model:open="renaming"
+      :title="`Rename ${series.name}`"
+      submit-label="Save"
+      :busy="savingName"
+      @submit="saveName"
     >
-      <form :id="`${formId}-form`" @submit.prevent="saveName">
-        <FormField
-          label="Name"
-          :for="`${formId}-name`"
-          hint="Give it another series' name to make the two one."
-          required
-        >
-          <InputText :id="`${formId}-name`" v-model="name" :list="`${formId}-names`" required />
-          <datalist :id="`${formId}-names`">
-            <option v-for="n in names" :key="n" :value="n" />
-          </datalist>
-        </FormField>
-      </form>
-      <template #footer>
-        <KitButton @click="renaming = false">Cancel</KitButton>
-        <KitButton variant="primary" type="submit" :form="`${formId}-form`" :disabled="!name.trim()"
-          >Save</KitButton
-        >
-      </template>
-    </Dialog>
+      <KitFormField
+        :id="`${formId}-name`"
+        v-slot="field"
+        label="Name"
+        hint="Give it another series' name to make the two one."
+        :error="nameMissing.errors.name"
+        required
+      >
+        <KitTextField v-model="name" v-bind="field" :list="`${formId}-names`" />
+        <datalist :id="`${formId}-names`">
+          <option v-for="n in names" :key="n" :value="n" />
+        </datalist>
+      </KitFormField>
+    </KitDialog>
   </div>
 </template>
 

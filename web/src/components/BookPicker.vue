@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, useId, watch } from 'vue'
-import AutoComplete from 'primevue/autocomplete'
-import { KitButton } from '@jwill89/shared-components-vue'
-import Select from 'primevue/select'
+import { KitButton, KitCombobox, KitFormField, KitSelect } from '@jwill89/shared-components-vue'
 import { faBarcodeRead } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api } from '@/api/client'
 import type { Book, BookRow } from '@/types'
@@ -13,7 +11,6 @@ import { useNotice } from '@/composables/useNotice'
 import { copyLabel } from '@/app/format'
 import BarcodeScanner from './BarcodeScanner.vue'
 import BookCover from './BookCover.vue'
-import FormField from './FormField.vue'
 
 // The one way to choose a book from the library, and then which of its copies: the search
 // is the library list's own, and a scan of a copy's label or the book's ISBN chooses too.
@@ -26,6 +23,8 @@ const props = defineProps<{
   whole?: boolean
   label?: string
   hint?: string
+  /** Whether the form was sent without a copy chosen, which the picker says where it lacks. */
+  missing?: boolean
 }>()
 const emit = defineEmits<{ chosen: [book: BookRow] }>()
 const copyId = defineModel<number>({ default: 0 })
@@ -39,10 +38,15 @@ onMounted(() => {
   }
 })
 
-// The search box holds the words while they are typed, and the book once one is chosen.
-const picked = ref<BookRow | string | null>(null)
+// The book chosen, by its id, from the books that match what is typed.
+const picked = ref<number | null>(null)
 const matches = ref<BookRow[]>([])
+const typed = ref('')
+const options = computed(() =>
+  matches.value.map((r) => ({ value: r.id, label: r.title, cover: r.cover, authors: r.authors })),
+)
 function search(query: string) {
+  typed.value = query
   // Books in the house: a wanted one has no copy to lend or put on a course. A whole book may
   // be wanted too, but not one whose copies have all gone.
   const among = props.whole ? library.rows.filter((r) => r.copies > 0 || r.wantedOn) : library.books
@@ -64,10 +68,11 @@ const copies = computed(() =>
 // The copy a scanned label named, chosen once its book has loaded.
 const wanted = ref(0)
 
-watch(picked, async (v) => {
+watch(picked, async (bookId) => {
   copyId.value = 0
   book.value = null
-  if (!v || typeof v === 'string') {
+  const v = library.rows.find((r) => r.id === bookId)
+  if (!v) {
     return
   }
   if (props.whole) {
@@ -108,6 +113,21 @@ const note = computed(() => {
   return ''
 })
 
+const bookError = computed(() => {
+  if (!props.missing || copyId.value) {
+    return ''
+  }
+  if (!book.value) {
+    return 'Choose a book.'
+  }
+  return copies.value.some((c) => !c.disabled) ? '' : 'Choose a book with a copy to hand.'
+})
+const copyError = computed(() =>
+  props.missing && !copyId.value && copies.value.some((c) => !c.disabled)
+    ? 'Choose which copy.'
+    : '',
+)
+
 const scanning = ref(false)
 const said = ref<ScanNote | null>(null)
 async function scanned(code: string) {
@@ -127,7 +147,9 @@ async function scanned(code: string) {
     return (said.value = scanNote('That book is not in your library.', 'bad'))
   }
   wanted.value = data.kind === 'copy' ? data.copyId : 0
-  picked.value = row
+  // Among the matches, so the box can name it.
+  matches.value = [row]
+  picked.value = row.id
   scanning.value = false
   said.value = null
 }
@@ -135,37 +157,34 @@ async function scanned(code: string) {
 
 <template>
   <div class="flex flex-col gap-4">
-    <FormField
+    <KitFormField
+      :id="`${id}-book`"
+      v-slot="field"
       :label="label ?? 'Book'"
-      :for="`${id}-book`"
       :hint="hint ?? 'Type a title, an author, a series, an ISBN, or a barcode.'"
+      :error="bookError"
       :required="!whole"
     >
-      <AutoComplete
+      <KitCombobox
         v-model="picked"
-        :input-id="`${id}-book`"
-        :suggestions="matches"
-        option-label="title"
-        force-selection
-        fluid
-        @complete="search($event.query)"
+        v-bind="field"
+        :options="options"
+        search
+        :empty-text="typed.trim() ? 'No book in your library matches.' : 'Type to find a book.'"
+        @search="search"
         @update:model-value="wanted = 0"
       >
         <template #option="{ option }">
-          <div class="flex items-center gap-3">
-            <BookCover
-              :cover="(option as BookRow).cover"
-              :title="(option as BookRow).title"
-              :width="48"
-            />
-            <div class="min-w-0">
-              <div>{{ (option as BookRow).title }}</div>
-              <div class="text-sm text-ink-muted">{{ (option as BookRow).authors }}</div>
-            </div>
-          </div>
+          <span class="flex items-center gap-3">
+            <BookCover :cover="option.cover" :title="option.label" :width="48" />
+            <span class="min-w-0">
+              <span class="block">{{ option.label }}</span>
+              <span class="block text-sm text-ink-muted">{{ option.authors }}</span>
+            </span>
+          </span>
         </template>
-      </AutoComplete>
-    </FormField>
+      </KitCombobox>
+    </KitFormField>
     <div>
       <KitButton @click="scanning = !scanning"
         ><template #icon><FontAwesomeIcon :icon="faBarcodeRead" /></template
@@ -173,18 +192,16 @@ async function scanned(code: string) {
       >
     </div>
     <BarcodeScanner v-if="scanning" :note="said" @code="scanned" />
-    <FormField v-if="copies.length > 1" label="Copy" :for="`${id}-copy`" required>
-      <Select
-        v-model="copyId"
-        :input-id="`${id}-copy`"
-        :aria-labelledby="`${id}-copy-label`"
-        :options="copies"
-        option-label="label"
-        option-value="value"
-        option-disabled="disabled"
-        placeholder="Choose a copy"
-      />
-    </FormField>
+    <KitFormField
+      v-if="copies.length > 1"
+      :id="`${id}-copy`"
+      v-slot="field"
+      label="Copy"
+      :error="copyError"
+      required
+    >
+      <KitSelect v-model="copyId" v-bind="field" :options="copies" placeholder="Choose a copy" />
+    </KitFormField>
     <p v-if="note" class="text-sm" role="status">{{ note }}</p>
   </div>
 </template>

@@ -1,17 +1,20 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue'
-import { KitButton } from '@jwill89/shared-components-vue'
-import Dialog from 'primevue/dialog'
-import InputText from 'primevue/inputtext'
-import Textarea from 'primevue/textarea'
+import {
+  KitButton,
+  KitDialog,
+  KitFormField,
+  KitTextField,
+  KitTextarea,
+} from '@jwill89/shared-components-vue'
 import { api } from '@/api/client'
 import type { Loan, LoanInput } from '@/types'
 import { addDays, today } from '@/app/format'
 import { loanInput } from '@/app/loans'
+import { useMissing } from '@/composables/useMissing'
 import { useNotice } from '@/composables/useNotice'
 import { useStaleSave } from '@/composables/useStaleSave'
 import BookPicker from './BookPicker.vue'
-import FormField from './FormField.vue'
 
 // The one loan form: lending a copy, from its book's page or by choosing one here, and
 // changing a loan already made.
@@ -44,6 +47,7 @@ watch(open, async (v) => {
   if (!v) {
     return
   }
+  missing.clear()
   input.value = props.loan ? loanInput(props.loan) : blank()
   copyId.value = props.loan?.copyId ?? props.copy?.id ?? 0
   const { data } = await api.GET('/choices')
@@ -56,9 +60,11 @@ const header = computed(() => {
   }
   return props.copy ? `Lend ${props.copy.barcode}` : 'Lend a book'
 })
-const ready = computed(
-  () => copyId.value > 0 && input.value.borrower.trim() !== '' && input.value.lentOn !== '',
-)
+const missing = useMissing(() => ({
+  copy: copyId.value > 0 ? '' : 'Choose the copy to lend.',
+  borrower: input.value.borrower.trim() ? '' : 'Say who has it.',
+  lentOn: input.value.lentOn ? '' : 'Give the day it was lent.',
+}))
 // Typing a date is slow on a phone; the usual loans are a tap.
 const dueIn = [
   { days: 14, label: 'In 2 weeks' },
@@ -66,6 +72,9 @@ const dueIn = [
 ]
 
 async function save() {
+  if (!missing.check()) {
+    return
+  }
   busy.value = true
   const { data, error } = props.loan
     ? await api.PUT('/loans/{id}', { params: { path: { id: props.loan.id } }, body: input.value })
@@ -102,38 +111,57 @@ async function save() {
 </script>
 
 <template>
-  <Dialog v-model:visible="open" modal :header="header" class="w-full max-w-lg">
-    <form :id="f('form')" class="flex flex-col gap-4" @submit.prevent="save">
-      <BookPicker v-if="!loan && !copy" v-model="copyId" on-shelf />
-      <FormField
+  <KitDialog
+    v-model:open="open"
+    :title="header"
+    :submit-label="loan ? 'Save the loan' : 'Lend it'"
+    :busy="busy"
+    @submit="save"
+  >
+    <div class="flex flex-col gap-4">
+      <BookPicker
+        v-if="!loan && !copy"
+        v-model="copyId"
+        on-shelf
+        :missing="!!missing.errors.copy"
+      />
+      <KitFormField
+        :id="f('borrower')"
+        v-slot="field"
         label="Lent to"
-        :for="f('borrower')"
         hint="Someone new is added to your borrowers."
+        :error="missing.errors.borrower"
         required
       >
-        <InputText
-          :id="f('borrower')"
+        <KitTextField
           v-model="input.borrower"
+          v-bind="field"
           :list="f('borrowers')"
           maxlength="100"
           autocomplete="off"
-          required
         />
         <datalist :id="f('borrowers')">
           <option v-for="b in borrowers" :key="b" :value="b" />
         </datalist>
-      </FormField>
+      </KitFormField>
       <div class="grid gap-4 sm:grid-cols-2">
-        <FormField label="Lent on" :for="f('lent')" required>
-          <InputText :id="f('lent')" v-model="input.lentOn" type="date" required />
-        </FormField>
-        <FormField
+        <KitFormField
+          :id="f('lent')"
+          v-slot="field"
+          label="Lent on"
+          :error="missing.errors.lentOn"
+          required
+        >
+          <KitTextField v-model="input.lentOn" v-bind="field" type="date" />
+        </KitFormField>
+        <KitFormField
+          :id="f('due')"
+          v-slot="field"
           label="Due back"
-          :for="f('due')"
           hint="Optional. Past this day the loan shows as overdue."
         >
-          <InputText :id="f('due')" v-model="input.dueOn" type="date" :min="input.lentOn" />
-        </FormField>
+          <KitTextField v-model="input.dueOn" v-bind="field" type="date" :min="input.lentOn" />
+        </KitFormField>
       </div>
       <div class="-mt-2 flex flex-wrap gap-2">
         <KitButton
@@ -144,28 +172,18 @@ async function save() {
           >Due {{ d.label.toLowerCase() }}</KitButton
         >
       </div>
-      <FormField
+      <KitFormField
         v-if="loan"
+        :id="f('returned')"
+        v-slot="field"
         label="Returned on"
-        :for="f('returned')"
         hint="Empty while the copy is still out."
       >
-        <InputText :id="f('returned')" v-model="input.returnedOn" type="date" :min="input.lentOn" />
-      </FormField>
-      <FormField label="Notes" :for="f('notes')">
-        <Textarea :id="f('notes')" v-model="input.notes" rows="2" maxlength="2000" auto-resize />
-      </FormField>
-    </form>
-    <template #footer>
-      <KitButton @click="open = false">Cancel</KitButton>
-      <KitButton
-        variant="primary"
-        type="submit"
-        :form="f('form')"
-        :loading="busy"
-        :disabled="!ready"
-        >{{ loan ? 'Save the loan' : 'Lend it' }}</KitButton
-      >
-    </template>
-  </Dialog>
+        <KitTextField v-model="input.returnedOn" v-bind="field" type="date" :min="input.lentOn" />
+      </KitFormField>
+      <KitFormField :id="f('notes')" v-slot="field" label="Notes">
+        <KitTextarea v-model="input.notes" v-bind="field" :rows="2" maxlength="2000" grow />
+      </KitFormField>
+    </div>
+  </KitDialog>
 </template>

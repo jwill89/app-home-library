@@ -1,16 +1,14 @@
 <script setup lang="ts">
 import { computed, ref, useId, useTemplateRef } from 'vue'
-import { KitButton } from '@jwill89/shared-components-vue'
-import InputText from 'primevue/inputtext'
+import { KitButton, KitFormField, KitTextField, KitTextarea } from '@jwill89/shared-components-vue'
 import Select from 'primevue/select'
-import Textarea from 'primevue/textarea'
 import { faFileImport, faMagnifyingGlass } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api } from '@/api/client'
 import type { Course, DocumentFill, DocumentInput } from '@/types'
 import { containerLabel, courseLabel, paperDetailLabel } from '@/app/format'
 import { documentKinds } from '@/constants'
 import { messageOf } from '@/app/problem'
-import FormField from './FormField.vue'
+import { useMissing } from '@/composables/useMissing'
 import PagePanel from './PagePanel.vue'
 import DoiSearchDialog from './DoiSearchDialog.vue'
 import TagInput from './TagInput.vue'
@@ -44,7 +42,13 @@ const courseOptions = computed(() => [
 const looking = ref(false)
 const found = ref('')
 const problem = ref('')
+const doiMissing = useMissing(() => ({
+  doi: doc.value.doi.trim().length < 5 ? 'Type the DOI first: 10.… or its doi.org link.' : '',
+}))
 async function fillFromDOI() {
+  if (!doiMissing.check()) {
+    return
+  }
   problem.value = ''
   found.value = ''
   looking.value = true
@@ -110,35 +114,38 @@ function took(fill: DocumentFill, from: string) {
   <div class="flex flex-col gap-6">
     <PagePanel fieldset title="What it is">
       <div class="grid gap-4 md:grid-cols-2">
-        <FormField label="Kind" :for="f('kind')">
+        <KitFormField :id="f('kind')" v-slot="field" label="Kind" group>
           <Select
             v-model="doc.kind"
-            :input-id="f('kind')"
-            :aria-labelledby="`${f('kind')}-label`"
+            :input-id="field.id"
+            :aria-labelledby="field.labelledBy"
             :options="documentKinds"
             option-label="label"
             option-value="value"
           />
-        </FormField>
+        </KitFormField>
         <div class="flex min-w-0 flex-col items-start gap-1">
-          <FormField
+          <KitFormField
+            :id="f('doi')"
+            v-slot="field"
             label="DOI"
-            :for="f('doi')"
             hint="For an article or a chapter: 10.1038/… or its doi.org link"
+            :error="doiMissing.errors.doi"
             class="self-stretch"
           >
             <div class="flex gap-2">
-              <InputText :id="f('doi')" v-model="doc.doi" class="min-w-0 flex-1" maxlength="200" />
-              <KitButton
-                :loading="looking"
-                :disabled="doc.doi.trim().length < 5"
-                aria-label="Fill in from the DOI"
-                @click="fillFromDOI"
+              <KitTextField
+                v-model="doc.doi"
+                v-bind="field"
+                class="min-w-0 flex-1"
+                maxlength="200"
+              />
+              <KitButton :loading="looking" aria-label="Fill in from the DOI" @click="fillFromDOI"
                 ><template #icon><FontAwesomeIcon :icon="faMagnifyingGlass" /></template>Fill
                 in</KitButton
               >
             </div>
-          </FormField>
+          </KitFormField>
           <KitButton v-if="!doc.doi.trim()" variant="plain" @click="searchingDOI = true"
             ><template #icon><FontAwesomeIcon :icon="faMagnifyingGlass" /></template>Search for its
             DOI</KitButton
@@ -165,98 +172,107 @@ function took(fill: DocumentFill, from: string) {
       <p v-if="found" class="mt-3 text-sm" role="status">{{ found }}</p>
       <p v-if="problem" class="mt-3 text-sm text-status-danger" role="alert">{{ problem }}</p>
       <div class="mt-4 grid gap-4">
-        <FormField label="Title" :for="f('title')" required>
-          <InputText :id="f('title')" v-model="doc.title" maxlength="500" required />
-        </FormField>
-        <FormField
+        <KitFormField :id="f('title')" v-slot="field" label="Title" required>
+          <KitTextField v-model="doc.title" v-bind="field" maxlength="500" required />
+        </KitFormField>
+        <KitFormField
+          :id="f('authors')"
+          v-slot="field"
           label="Authors"
-          :for="f('authors')"
           hint="One at a time, as first name then last; Enter after each."
         >
-          <TagInput v-model="doc.authors" :input-id="f('authors')" />
-        </FormField>
+          <TagInput v-model="doc.authors" v-bind="field" />
+        </KitFormField>
         <!-- A chapter's book has editors, whom its citation names. -->
-        <FormField
+        <KitFormField
           v-if="doc.kind === 'chapter' || doc.editors?.length"
+          :id="f('editors')"
+          v-slot="field"
           label="The book's editors"
-          :for="f('editors')"
           hint="One at a time, as first name then last; Enter after each."
         >
-          <TagInput v-model="doc.editors" :input-id="f('editors')" />
-        </FormField>
-        <FormField
+          <TagInput v-model="doc.editors" v-bind="field" />
+        </KitFormField>
+        <KitFormField
+          :id="f('subjects')"
+          v-slot="field"
           label="Subjects"
-          :for="f('subjects')"
           hint="What it is about. A DOI brings its keywords; add your own, Enter after each."
           class="md:col-span-2"
         >
-          <TagInput v-model="doc.subjects" :input-id="f('subjects')" />
-        </FormField>
-        <FormField
+          <TagInput v-model="doc.subjects" v-bind="field" />
+        </KitFormField>
+        <KitFormField
+          :id="f('abstract')"
+          v-slot="field"
           label="Abstract"
-          :for="f('abstract')"
           hint="What it argues, as it gives it. A DOI or a library export fills it in."
         >
-          <Textarea
-            :id="f('abstract')"
-            v-model="doc.abstract"
-            rows="4"
-            maxlength="20000"
-            auto-resize
-          />
-        </FormField>
+          <KitTextarea v-model="doc.abstract" v-bind="field" :rows="4" maxlength="20000" grow />
+        </KitFormField>
       </div>
     </PagePanel>
 
     <PagePanel fieldset title="Where it appeared">
       <div class="grid gap-4 md:grid-cols-2">
-        <FormField :label="container.label" :for="f('container')" :hint="container.hint">
-          <InputText :id="f('container')" v-model="doc.container" maxlength="300" />
-        </FormField>
-        <FormField label="Date" :for="f('published')" hint="YYYY, YYYY-MM, or YYYY-MM-DD">
-          <InputText
-            :id="f('published')"
-            v-model="doc.published"
-            maxlength="10"
-            inputmode="numeric"
-          />
-        </FormField>
+        <KitFormField
+          :id="f('container')"
+          v-slot="field"
+          :label="container.label"
+          :hint="container.hint"
+        >
+          <KitTextField v-model="doc.container" v-bind="field" maxlength="300" />
+        </KitFormField>
+        <KitFormField
+          :id="f('published')"
+          v-slot="field"
+          label="Date"
+          hint="YYYY, YYYY-MM, or YYYY-MM-DD"
+        >
+          <KitTextField v-model="doc.published" v-bind="field" maxlength="10" inputmode="numeric" />
+        </KitFormField>
         <div class="grid grid-cols-3 gap-4">
-          <FormField label="Volume" :for="f('volume')">
-            <InputText :id="f('volume')" v-model="doc.volume" maxlength="20" />
-          </FormField>
-          <FormField label="Issue" :for="f('issue')">
-            <InputText :id="f('issue')" v-model="doc.issue" maxlength="20" />
-          </FormField>
-          <FormField label="Pages" :for="f('pages')">
-            <InputText :id="f('pages')" v-model="doc.pages" maxlength="30" />
-          </FormField>
+          <KitFormField :id="f('volume')" v-slot="field" label="Volume">
+            <KitTextField v-model="doc.volume" v-bind="field" maxlength="20" />
+          </KitFormField>
+          <KitFormField :id="f('issue')" v-slot="field" label="Issue">
+            <KitTextField v-model="doc.issue" v-bind="field" maxlength="20" />
+          </KitFormField>
+          <KitFormField :id="f('pages')" v-slot="field" label="Pages">
+            <KitTextField v-model="doc.pages" v-bind="field" maxlength="30" />
+          </KitFormField>
         </div>
-        <FormField label="Publisher" :for="f('publisher')">
-          <InputText :id="f('publisher')" v-model="doc.publisher" maxlength="300" />
-        </FormField>
-        <FormField label="Link" :for="f('url')" class="md:col-span-2">
-          <InputText :id="f('url')" v-model="doc.url" type="url" maxlength="2000" />
-        </FormField>
+        <KitFormField :id="f('publisher')" v-slot="field" label="Publisher">
+          <KitTextField v-model="doc.publisher" v-bind="field" maxlength="300" />
+        </KitFormField>
+        <KitFormField :id="f('url')" v-slot="field" label="Link" class="md:col-span-2">
+          <KitTextField v-model="doc.url" v-bind="field" type="url" maxlength="2000" />
+        </KitFormField>
       </div>
     </PagePanel>
 
     <PagePanel fieldset title="Yours">
       <div class="grid gap-4 md:grid-cols-2">
-        <FormField label="Course" :for="f('course')" hint="The course it came from, if any">
+        <KitFormField
+          :id="f('course')"
+          v-slot="field"
+          label="Course"
+          hint="The course it came from, if any"
+          group
+        >
           <Select
             v-model="doc.courseId"
-            :input-id="f('course')"
-            :aria-labelledby="`${f('course')}-label`"
+            :input-id="field.id"
+            :aria-labelledby="field.labelledBy"
             :options="courseOptions"
             option-label="label"
             option-value="value"
             filter
           />
-        </FormField>
-        <FormField label="Notes" :for="f('notes')" class="md:col-span-2">
-          <Textarea :id="f('notes')" v-model="doc.notes" rows="3" maxlength="20000" auto-resize />
-        </FormField>
+        </KitFormField>
+        <KitFormField :id="f('notes')" v-slot="field" label="Notes" class="md:col-span-2">
+          <KitTextarea v-model="doc.notes" v-bind="field" :rows="3" maxlength="20000" grow />
+        </KitFormField>
       </div>
     </PagePanel>
     <DoiSearchDialog

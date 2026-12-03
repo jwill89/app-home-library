@@ -108,23 +108,7 @@ function semantic(surface: Record<number, string>) {
 
 // PrimeVue's components draw some of their own colors from mid-gray steps of the surface,
 // which fall short of AAA on these surfaces; each is pointed at a scheme color instead.
-// The app's buttons are the kit's; PrimeVue's own Dialog still draws its close button as a
-// secondary text button, so only that one's colors are set.
-const buttons = {
-  root: {
-    secondary: {
-      focusRing: { color: 'var(--accent)', shadow: 'none' },
-    },
-  },
-  text: {
-    secondary: {
-      hoverBackground: 'var(--raised)',
-      activeBackground: 'var(--raised)',
-      color: 'var(--ink-muted)',
-    },
-  },
-}
-
+//
 // A choice in a set of buttons: the chosen one is filled with the accent, so the state is
 // told by more than a shade of gray.
 const toggleButtons = {
@@ -178,7 +162,6 @@ export const preset = definePreset(Aura, {
     },
   },
   components: {
-    button: { colorScheme: both(buttons) },
     togglebutton: {
       colorScheme: both(toggleButtons),
     },

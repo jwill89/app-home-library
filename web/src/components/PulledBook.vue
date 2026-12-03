@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { storeToRefs } from 'pinia'
-import { KitButton } from '@jwill89/shared-components-vue'
-import Dialog from 'primevue/dialog'
+import { KitButton, KitDialog } from '@jwill89/shared-components-vue'
 import type { BookRow } from '@/types'
 import {
   callNumberText,
@@ -36,14 +35,13 @@ const size = computed(() => {
 </script>
 
 <template>
-  <Dialog
-    v-model:visible="open"
-    modal
-    :header="book?.title ?? ''"
-    class="w-full max-w-2xl"
-    @after-hide="$emit('put-back')"
-  >
-    <div v-if="book" class="grid gap-4 sm:grid-cols-[15rem_minmax(0,1fr)]">
+  <KitDialog v-model:open="open" :title="book?.title ?? ''" width="wide">
+    <!-- Put back once the dialog has gone, so the book stays in it while it fades. -->
+    <div
+      v-if="book"
+      class="grid gap-4 sm:grid-cols-[15rem_minmax(0,1fr)]"
+      @vue:unmounted="$emit('put-back')"
+    >
       <BookCover :cover="book.cover" :title="book.title" :width="240" class="justify-self-center" />
       <div class="min-w-0">
         <p v-if="book.subtitle" class="prose-text mb-3">{{ book.subtitle }}</p>
@@ -85,5 +83,5 @@ const size = computed(() => {
         <KitButton variant="primary" @click="navigate">Open its page</KitButton>
       </RouterLink>
     </template>
-  </Dialog>
+  </KitDialog>
 </template>

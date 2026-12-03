@@ -1,15 +1,12 @@
 <script setup lang="ts">
 import { ref, useId, watch } from 'vue'
-import { KitButton } from '@jwill89/shared-components-vue'
-import Dialog from 'primevue/dialog'
-import InputText from 'primevue/inputtext'
-import Select from 'primevue/select'
+import { KitDialog, KitFormField, KitSelect, KitTextField } from '@jwill89/shared-components-vue'
 import { api } from '@/api/client'
 import type { GoneInput } from '@/types'
 import { goneKindLabel, today } from '@/app/format'
 import { goneKinds } from '@/constants'
+import { useMissing } from '@/composables/useMissing'
 import { useNotice } from '@/composables/useNotice'
-import FormField from './FormField.vue'
 
 // The one way a copy leaves the library: how it went, the day, and a note. Its record stays,
 // and it can come back.
@@ -28,12 +25,14 @@ const input = ref<GoneInput>({ as: 'lost', on: today(), note: '' })
 const busy = ref(false)
 watch(open, (v) => {
   if (v) {
+    missing.clear()
     input.value = { as: props.as ?? 'lost', on: today(), note: '' }
   }
 })
+const missing = useMissing(() => ({ on: input.value.on ? '' : 'Give the day it went.' }))
 
 async function save() {
-  if (!props.copy) {
+  if (!props.copy || !missing.check()) {
     return
   }
   busy.value = true
@@ -53,39 +52,29 @@ async function save() {
 </script>
 
 <template>
-  <Dialog
-    v-model:visible="open"
-    modal
-    :header="`${copy?.barcode ?? 'The copy'} has left the library`"
-    class="w-full max-w-md"
+  <KitDialog
+    v-model:open="open"
+    :title="`${copy?.barcode ?? 'The copy'} has left the library`"
+    description="Its record stays, with the day and your note, and it leaves the shelves, the labels, and the counts. You can bring it back."
+    submit-label="Mark it gone"
+    :busy="busy"
+    @submit="save"
   >
-    <form :id="f('form')" class="flex flex-col gap-4" @submit.prevent="save">
-      <p class="prose-text text-sm text-ink-muted">
-        Its record stays, with the day and your note, and it leaves the shelves, the labels, and the
-        counts. You can bring it back.
-      </p>
-      <FormField label="How it went" :for="f('as')">
-        <Select
-          v-model="input.as"
-          :input-id="f('as')"
-          :aria-labelledby="`${f('as')}-label`"
-          :options="goneKinds"
-          option-label="label"
-          option-value="value"
-        />
-      </FormField>
-      <FormField label="When" :for="f('on')" required>
-        <InputText :id="f('on')" v-model="input.on" type="date" required />
-      </FormField>
-      <FormField label="Note" :for="f('note')" hint="To whom, for how much, or where">
-        <InputText :id="f('note')" v-model="input.note" maxlength="500" />
-      </FormField>
-    </form>
-    <template #footer>
-      <KitButton @click="open = false">Cancel</KitButton>
-      <KitButton variant="primary" type="submit" :form="f('form')" :loading="busy"
-        >Mark it gone</KitButton
+    <div class="flex flex-col gap-4">
+      <KitFormField :id="f('as')" v-slot="field" label="How it went">
+        <KitSelect v-model="input.as" v-bind="field" :options="goneKinds" />
+      </KitFormField>
+      <KitFormField :id="f('on')" v-slot="field" label="When" :error="missing.errors.on" required>
+        <KitTextField v-model="input.on" v-bind="field" type="date" />
+      </KitFormField>
+      <KitFormField
+        :id="f('note')"
+        v-slot="field"
+        label="Note"
+        hint="To whom, for how much, or where"
       >
-    </template>
-  </Dialog>
+        <KitTextField v-model="input.note" v-bind="field" maxlength="500" />
+      </KitFormField>
+    </div>
+  </KitDialog>
 </template>

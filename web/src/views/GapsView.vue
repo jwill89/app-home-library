@@ -6,7 +6,7 @@ import Select from 'primevue/select'
 import { faArrowsRotate } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api } from '@/api/client'
 import type { BookGaps, Suggestions } from '@/types'
-import { confirm, KitButton } from '@jwill89/shared-components-vue'
+import { KitButton, KitFormField, confirm } from '@jwill89/shared-components-vue'
 import { useFeed } from '@/composables/useFeed'
 import { count, detailChoices, detailLabel } from '@/app/format'
 import { useNotice } from '@/composables/useNotice'
@@ -14,7 +14,6 @@ import { useQueue } from '@/composables/useQueue'
 import { usePagedTable } from '@/composables/usePagedTable'
 import { maxRefresh, refreshRows } from '@/app/rows'
 import BookCover from '@/components/BookCover.vue'
-import FormField from '@/components/FormField.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import PagePanel from '@/components/PagePanel.vue'
 import QueueProgress from '@/components/QueueProgress.vue'
@@ -158,16 +157,22 @@ async function lookUpEvery() {
       <QueueProgress v-bind="queue" :progress="progress" />
     </PagePanel>
 
-    <FormField label="Show the books lacking" :for="`${id}-field`" class="mb-4 max-w-sm">
+    <KitFormField
+      :id="`${id}-field`"
+      v-slot="slot"
+      label="Show the books lacking"
+      class="mb-4 max-w-sm"
+      group
+    >
       <Select
         v-model="field"
-        :input-id="`${id}-field`"
-        :aria-labelledby="`${id}-field-label`"
+        :input-id="slot.id"
+        :aria-labelledby="slot.labelledBy"
         :options="fields"
         option-label="label"
         option-value="value"
       />
-    </FormField>
+    </KitFormField>
 
     <DataTable
       :ref="paged.table"

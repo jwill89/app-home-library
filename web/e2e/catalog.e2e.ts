@@ -16,7 +16,12 @@ test('a copy lent, then back', async ({ page, request }) => {
   const id = await addBook(request, { title: 'A Lent Book' })
   await page.goto(`/books/${id}`)
   await page.getByRole('button', { name: /^Lend copy/ }).click()
+  // Lent too soon: the dialog says who is missing, beside the field, and goes to it.
+  await page.getByRole('button', { name: 'Lend it' }).click()
+  await expect(page.getByText('Say who has it.')).toBeVisible()
+  await expect(page.getByLabel('Lent to')).toBeFocused()
   await page.getByLabel('Lent to').fill('Sam')
+  await expect(page.getByText('Say who has it.')).toBeHidden()
   await page.getByRole('button', { name: 'Lend it' }).click()
   await expect(page.getByText(/Lent to Sam on/)).toBeVisible()
   await page.getByRole('button', { name: /is back: mark it returned today/ }).click()

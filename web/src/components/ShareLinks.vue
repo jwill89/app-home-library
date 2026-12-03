@@ -2,9 +2,6 @@
 import { computed, nextTick, onMounted, ref, useId, watch } from 'vue'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
-import Dialog from 'primevue/dialog'
-import InputText from 'primevue/inputtext'
-import Select from 'primevue/select'
 import SelectButton from 'primevue/selectbutton'
 import ToggleSwitch from 'primevue/toggleswitch'
 import {
@@ -15,15 +12,22 @@ import {
 } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api } from '@/api/client'
 import type { BookRow, Course, DocumentRow, ShareLink, ShareScope } from '@/types'
-import { confirm, KitButton } from '@jwill89/shared-components-vue'
+import {
+  KitButton,
+  KitCombobox,
+  KitDialog,
+  KitFormField,
+  KitTextField,
+  confirm,
+} from '@jwill89/shared-components-vue'
 import { addDays, count, courseLabel, day, endOf, lastDay, listed, today } from '@/app/format'
 import { categories } from '@/constants'
 import { useLibrary } from '@/stores/library'
+import { useMissing } from '@/composables/useMissing'
 import { useNotice } from '@/composables/useNotice'
 import { useStaleSave } from '@/composables/useStaleSave'
 import { copyText } from '@/app/clipboard'
 import BookPicker from './BookPicker.vue'
-import FormField from './FormField.vue'
 import PagePanel from './PagePanel.vue'
 import PaperPicker from './PaperPicker.vue'
 
@@ -123,6 +127,7 @@ function start() {
   until.value = ''
   scope.value = fresh()
   made.value = null
+  missing.clear()
   open.value = true
   void loadChoices()
 }
@@ -141,6 +146,7 @@ function change(s: ShareLink) {
     paperIds: [...(sc.paperIds ?? [])],
   }
   made.value = null
+  missing.clear()
   open.value = true
   void loadChoices()
 }
@@ -224,7 +230,7 @@ function removePaper(c: PaperChoice) {
   }
 }
 
-// What the link still lacks, as the server would say it: the button waits until it has it.
+// What the link still lacks, as the server would say it.
 const lacks = computed(() => {
   const s = scope.value
   if (s.books === 'some' && !(s.categories ?? []).length && !(s.bookIds ?? []).length) {
@@ -239,7 +245,15 @@ const lacks = computed(() => {
   return ''
 })
 
+const missing = useMissing(() => ({
+  name: name.value.trim() ? '' : 'Say who the link is for.',
+  scope: lacks.value,
+}))
+
 async function save() {
+  if (!missing.check()) {
+    return
+  }
   busy.value = true
   const body = {
     name: name.value,
@@ -404,55 +418,68 @@ const link = (d: unknown) => d as ShareLink
       ><template #icon><FontAwesomeIcon :icon="faLink" /></template>Make a share link</KitButton
     >
 
-    <Dialog v-model:visible="open" modal :header="header" class="w-full max-w-2xl">
-      <form v-if="!made" :id="`${id}-form`" class="flex flex-col gap-4" @submit.prevent="save">
-        <FormField
+    <!-- A form until the link is made; then the link, shown once. -->
+    <KitDialog
+      v-model:open="open"
+      :title="header"
+      :submit-label="made ? undefined : editing ? 'Save the changes' : 'Make the link'"
+      :busy="busy"
+      width="wide"
+      @submit="save"
+    >
+      <div v-if="!made" class="flex flex-col gap-4">
+        <KitFormField
+          :id="`${id}-name`"
+          v-slot="field"
           label="Who it is for"
-          :for="`${id}-name`"
           hint="Only you see this, in the list here: “Mom”, “Book club”."
+          :error="missing.errors.name"
           required
         >
-          <InputText :id="`${id}-name`" v-model="name" maxlength="80" required />
-        </FormField>
-        <FormField
+          <KitTextField v-model="name" v-bind="field" maxlength="80" />
+        </KitFormField>
+        <KitFormField
+          :id="`${id}-until`"
+          v-slot="field"
           label="Works through"
-          :for="`${id}-until`"
           hint="Optional. Leave it empty for a link that works until you revoke it."
         >
-          <InputText :id="`${id}-until`" v-model="until" type="date" :min="tomorrow" />
-        </FormField>
+          <KitTextField v-model="until" v-bind="field" type="date" :min="tomorrow" />
+        </KitFormField>
 
         <PagePanel fieldset title="Books">
           <div class="flex flex-col gap-4">
-            <FormField label="Which books" :for="`${id}-books`">
+            <KitFormField :id="`${id}-books`" v-slot="field" label="Which books" group>
               <SelectButton
-                :id="`${id}-books`"
+                :id="field.id"
                 v-model="scope.books"
                 :options="bookModes"
                 option-label="label"
                 option-value="value"
                 :allow-empty="false"
-                :aria-labelledby="`${id}-books-label`"
+                :aria-labelledby="field.labelledBy"
                 class="flex-wrap"
               />
-            </FormField>
+            </KitFormField>
             <template v-if="scope.books === 'some'">
-              <FormField
+              <KitFormField
+                :id="`${id}-categories`"
+                v-slot="field"
                 label="Every book of these kinds"
-                :for="`${id}-categories`"
                 hint="As the library list names each book's kind."
+                group
               >
                 <SelectButton
-                  :id="`${id}-categories`"
+                  :id="field.id"
                   v-model="scope.categories"
                   :options="categoryOptions"
                   option-label="label"
                   option-value="value"
                   multiple
-                  :aria-labelledby="`${id}-categories-label`"
+                  :aria-labelledby="field.labelledBy"
                   class="flex-wrap"
                 />
-              </FormField>
+              </KitFormField>
               <BookPicker
                 whole
                 label="And these books"
@@ -475,53 +502,53 @@ const link = (d: unknown) => d as ShareLink
                 </Column>
               </DataTable>
             </template>
-            <FormField
+            <KitFormField
               v-if="scope.books !== 'none'"
+              :id="`${id}-wishlist`"
+              v-slot="field"
               label="The wishlist"
-              :for="`${id}-wishlist`"
               hint="The books you want, among those shared: what to give you."
             >
-              <ToggleSwitch v-model="scope.wishlist" :input-id="`${id}-wishlist`" />
-            </FormField>
+              <ToggleSwitch v-model="scope.wishlist" :input-id="field.id" />
+            </KitFormField>
           </div>
         </PagePanel>
 
         <PagePanel fieldset title="Papers">
           <div class="flex flex-col gap-4">
-            <FormField
+            <KitFormField
+              :id="`${id}-papers`"
+              v-slot="field"
               label="Which papers"
-              :for="`${id}-papers`"
               hint="A visitor never sees a paper's course, or your notes."
+              group
             >
               <SelectButton
-                :id="`${id}-papers`"
+                :id="field.id"
                 v-model="scope.papers"
                 :options="paperModes"
                 option-label="label"
                 option-value="value"
                 :allow-empty="false"
-                :aria-labelledby="`${id}-papers-label`"
+                :aria-labelledby="field.labelledBy"
                 class="flex-wrap"
               />
-            </FormField>
+            </KitFormField>
             <template v-if="scope.papers === 'some'">
-              <FormField
+              <KitFormField
                 v-if="courseOptions.length"
+                :id="`${id}-course`"
+                v-slot="field"
                 label="Every paper of a course"
-                :for="`${id}-course`"
                 hint="Its papers now and those you give it later."
               >
-                <Select
+                <KitCombobox
                   v-model="courseToAdd"
-                  :input-id="`${id}-course`"
-                  :aria-labelledby="`${id}-course-label`"
+                  v-bind="field"
                   :options="courseOptions"
-                  option-label="label"
-                  option-value="value"
                   placeholder="Add a course"
-                  filter
                 />
-              </FormField>
+              </KitFormField>
               <PaperPicker :papers="papers" label="And these papers" @chosen="addPaper" />
               <DataTable v-if="chosenPapers.length" :value="chosenPapers" data-key="key">
                 <Column field="label" header="Papers chosen" />
@@ -541,22 +568,25 @@ const link = (d: unknown) => d as ShareLink
             </template>
           </div>
         </PagePanel>
-        <p v-if="lacks" class="prose-text text-sm" role="status">{{ lacks }}</p>
-      </form>
+        <p v-if="missing.errors.scope" class="prose-text text-sm text-status-danger" role="alert">
+          {{ missing.errors.scope }}
+        </p>
+        <p v-else-if="lacks" class="prose-text text-sm" role="status">{{ lacks }}</p>
+      </div>
       <div v-else class="flex flex-col gap-3" role="status">
         <p class="prose-text text-sm">
           This is the only time the link is shown. Send it now; if it is lost, revoke it and make
           another.
         </p>
-        <FormField label="Link" :for="`${id}-url`">
-          <InputText
-            :id="`${id}-url`"
+        <KitFormField :id="`${id}-url`" v-slot="field" label="Link">
+          <KitTextField
+            v-bind="field"
             :model-value="made.url"
             readonly
             class="font-mono text-sm"
             @focus="($event.target as HTMLInputElement).select()"
           />
-        </FormField>
+        </KitFormField>
         <div class="flex flex-wrap gap-2">
           <KitButton variant="primary" @click="copy"
             ><template #icon><FontAwesomeIcon :icon="faCopy" /></template>Copy the link</KitButton
@@ -566,20 +596,9 @@ const link = (d: unknown) => d as ShareLink
           >
         </div>
       </div>
-      <template #footer>
-        <template v-if="!made">
-          <KitButton @click="open = false">Cancel</KitButton>
-          <KitButton
-            variant="primary"
-            type="submit"
-            :form="`${id}-form`"
-            :loading="busy"
-            :disabled="!name.trim() || !!lacks"
-            >{{ editing ? 'Save the changes' : 'Make the link' }}</KitButton
-          >
-        </template>
-        <KitButton v-else variant="primary" @click="open = false">Done</KitButton>
+      <template v-if="made" #footer>
+        <KitButton variant="primary" @click="open = false">Done</KitButton>
       </template>
-    </Dialog>
+    </KitDialog>
   </PagePanel>
 </template>

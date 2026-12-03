@@ -4,8 +4,7 @@ import {
   faArrowUpRightFromSquare,
   faFileArrowDown,
 } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
-import { KitButton } from '@jwill89/shared-components-vue'
-import Dialog from 'primevue/dialog'
+import { KitButton, KitDialog } from '@jwill89/shared-components-vue'
 import { api } from '@/api/client'
 import type { Document, OpenCopy } from '@/types'
 import { librarySearch, librarySearchLink, workWords } from '@/app/libraryLink'
@@ -92,9 +91,9 @@ async function add() {
 </script>
 
 <template>
-  <Dialog v-model:visible="open" modal header="Find a copy" class="w-full max-w-xl">
+  <KitDialog v-model:open="open" title="Find a copy" width="wide">
     <section aria-labelledby="copy-open" class="find">
-      <h2 id="copy-open" class="find__title">An open copy</h2>
+      <h3 id="copy-open" class="find__title">An open copy</h3>
       <p v-if="!doc.doi" class="prose-text">
         Without a DOI, OpenAlex cannot be asked. The Edit page takes one.
       </p>
@@ -124,7 +123,7 @@ async function add() {
     </section>
 
     <section aria-labelledby="copy-library" class="find">
-      <h2 id="copy-library" class="find__title">In your library</h2>
+      <h3 id="copy-library" class="find__title">In your library</h3>
       <template v-if="library">
         <p class="prose-text">
           Sign in there with your library card. Download the PDF and add it here; the record's
@@ -143,7 +142,7 @@ async function add() {
     </section>
 
     <section v-if="doc.doi" aria-labelledby="copy-publisher" class="find">
-      <h2 id="copy-publisher" class="find__title">From the publisher</h2>
+      <h3 id="copy-publisher" class="find__title">From the publisher</h3>
       <a
         :href="`https://doi.org/${doc.doi}`"
         target="_blank"
@@ -157,7 +156,7 @@ async function add() {
     <template #footer>
       <KitButton @click="open = false">Done</KitButton>
     </template>
-  </Dialog>
+  </KitDialog>
 </template>
 
 <style scoped>

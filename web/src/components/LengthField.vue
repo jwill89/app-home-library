@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import { useId } from 'vue'
+import { KitFormField, KitNumberField } from '@jwill89/shared-components-vue'
 import { storeToRefs } from 'pinia'
-import InputNumber from 'primevue/inputnumber'
 import { useLength } from '@/composables/useLength'
 import { useUnits } from '@/stores/units'
-import FormField from './FormField.vue'
 
 // The one field for a length: typed in inches or centimeters, as the owner measures, and kept
 // in whole millimeters, as most sources give lengths. Empty is 0, not known.
-defineProps<{ label: string; hint?: string; required?: boolean }>()
+defineProps<{ label: string; hint?: string; error?: string; required?: boolean }>()
 const mm = defineModel<number>({ required: true })
 const { unit } = storeToRefs(useUnits())
 const id = useId()
@@ -21,14 +20,19 @@ const value = useLength(
 </script>
 
 <template>
-  <FormField :label="`${label}, ${unit}`" :for="id" :hint="hint" :required="required">
-    <InputNumber
+  <KitFormField
+    :id="id"
+    v-slot="field"
+    :label="`${label}, ${unit}`"
+    :hint="hint"
+    :error="error"
+    :required="required"
+  >
+    <KitNumberField
       v-model="value"
-      :input-id="id"
+      v-bind="field"
       :min="0"
-      :min-fraction-digits="0"
-      :max-fraction-digits="4"
-      :use-grouping="false"
+      :format-options="{ maximumFractionDigits: 4, useGrouping: false }"
     />
-  </FormField>
+  </KitFormField>
 </template>

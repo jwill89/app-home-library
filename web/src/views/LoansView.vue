@@ -2,23 +2,27 @@
 import { computed, onMounted, ref, useId } from 'vue'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
-import Dialog from 'primevue/dialog'
-import InputText from 'primevue/inputtext'
 import Select from 'primevue/select'
-import Textarea from 'primevue/textarea'
 import { faBookArrowRight } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api } from '@/api/client'
 import type { Borrower, BorrowerInput, Loan } from '@/types'
-import { confirm, KitButton } from '@jwill89/shared-components-vue'
+import {
+  KitButton,
+  KitDialog,
+  KitFormField,
+  KitTextField,
+  KitTextarea,
+  confirm,
+} from '@jwill89/shared-components-vue'
 import { useFeed } from '@/composables/useFeed'
 import { calendarDate } from '@/app/format'
 import { loanLine, overdueBy } from '@/app/loans'
 import { useReturnLoan } from '@/composables/useReturnLoan'
+import { useMissing } from '@/composables/useMissing'
 import { useNotice } from '@/composables/useNotice'
 import { useStaleSave } from '@/composables/useStaleSave'
 import { usePagedTable } from '@/composables/usePagedTable'
 import BookCover from '@/components/BookCover.vue'
-import FormField from '@/components/FormField.vue'
 import LateNote from '@/components/LateNote.vue'
 import LoanDialog from '@/components/LoanDialog.vue'
 import PageHeader from '@/components/PageHeader.vue'
@@ -136,14 +140,21 @@ const borrowerInput = (b: Borrower): BorrowerInput => ({
 })
 function editBorrower(b: Borrower) {
   borrower.value = { id: b.id, input: borrowerInput(b) }
+  borrowerMissing.clear()
   borrowerOpen.value = true
 }
+const borrowerMissing = useMissing(() => ({
+  name: borrower.value?.input.name.trim() ? '' : 'Give their name.',
+}))
+const savingBorrower = ref(false)
 async function saveBorrower() {
-  if (!borrower.value) {
+  if (!borrower.value || !borrowerMissing.check()) {
     return
   }
   const { id: bid, input } = borrower.value
+  savingBorrower.value = true
   const { error } = await api.PUT('/borrowers/{id}', { params: { path: { id: bid } }, body: input })
+  savingBorrower.value = false
   if (error) {
     const refused = stale(error, {
       latest: async () => {
@@ -391,49 +402,42 @@ async function removeBorrower(b: Borrower) {
 
     <LoanDialog v-model:visible="loanOpen" :loan="editing" @saved="saved" />
 
-    <Dialog
-      v-model:visible="borrowerOpen"
-      modal
-      :header="borrower ? `Edit ${borrower.input.name || 'the borrower'}` : ''"
-      class="w-full max-w-lg"
+    <KitDialog
+      v-model:open="borrowerOpen"
+      :title="borrower ? `Edit ${borrower.input.name || 'the borrower'}` : ''"
+      submit-label="Save"
+      :busy="savingBorrower"
+      @submit="saveBorrower"
     >
-      <form
-        v-if="borrower"
-        :id="`${id}-borrower`"
-        class="flex flex-col gap-4"
-        @submit.prevent="saveBorrower"
-      >
-        <FormField label="Name" :for="`${id}-name`" required>
-          <InputText :id="`${id}-name`" v-model="borrower.input.name" maxlength="100" required />
-        </FormField>
-        <FormField
+      <template v-if="borrower">
+        <KitFormField
+          :id="`${id}-name`"
+          v-slot="field"
+          label="Name"
+          :error="borrowerMissing.errors.name"
+          required
+        >
+          <KitTextField v-model="borrower.input.name" v-bind="field" maxlength="100" />
+        </KitFormField>
+        <KitFormField
+          :id="`${id}-contact`"
+          v-slot="field"
           label="How to reach them"
-          :for="`${id}-contact`"
           hint="A phone number or an email address"
         >
-          <InputText :id="`${id}-contact`" v-model="borrower.input.contact" maxlength="200" />
-        </FormField>
-        <FormField label="Notes" :for="`${id}-notes`">
-          <Textarea
-            :id="`${id}-notes`"
+          <KitTextField v-model="borrower.input.contact" v-bind="field" maxlength="200" />
+        </KitFormField>
+        <KitFormField :id="`${id}-notes`" v-slot="field" label="Notes">
+          <KitTextarea
             v-model="borrower.input.notes"
-            rows="2"
+            v-bind="field"
+            :rows="2"
             maxlength="2000"
-            auto-resize
+            grow
           />
-        </FormField>
-      </form>
-      <template #footer>
-        <KitButton @click="borrowerOpen = false">Cancel</KitButton>
-        <KitButton
-          variant="primary"
-          type="submit"
-          :form="`${id}-borrower`"
-          :disabled="!borrower?.input.name.trim()"
-          >Save</KitButton
-        >
+        </KitFormField>
       </template>
-    </Dialog>
+    </KitDialog>
     <LoansCalendar class="mt-6" />
   </div>
 </template>

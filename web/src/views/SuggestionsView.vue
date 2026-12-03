@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useId, watch } from 'vue'
-import { KitButton } from '@jwill89/shared-components-vue'
+import { KitButton, KitFormField } from '@jwill89/shared-components-vue'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
 import Select from 'primevue/select'
@@ -13,7 +13,6 @@ import { useQueue } from '@/composables/useQueue'
 import { usePagedTable } from '@/composables/usePagedTable'
 import { maxRefresh, refreshRows } from '@/app/rows'
 import BookCover from '@/components/BookCover.vue'
-import FormField from '@/components/FormField.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import PagePanel from '@/components/PagePanel.vue'
 import QueueProgress from '@/components/QueueProgress.vue'
@@ -144,21 +143,23 @@ watch(suggesting, (open) => {
       <QueueProgress v-bind="queue" :progress="progress" />
     </PagePanel>
 
-    <FormField
+    <KitFormField
       v-if="books.length"
+      :id="`${id}-field`"
+      v-slot="slot"
       label="Show the books that differ in"
-      :for="`${id}-field`"
       class="mb-4 max-w-sm"
+      group
     >
       <Select
         v-model="field"
-        :input-id="`${id}-field`"
-        :aria-labelledby="`${id}-field-label`"
+        :input-id="slot.id"
+        :aria-labelledby="slot.labelledBy"
         :options="fields"
         option-label="label"
         option-value="value"
       />
-    </FormField>
+    </KitFormField>
 
     <DataTable
       :ref="paged.table"

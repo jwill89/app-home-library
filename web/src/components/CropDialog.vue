@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef, watch } from 'vue'
-import { KitButton } from '@jwill89/shared-components-vue'
-import Dialog from 'primevue/dialog'
+import { KitButton, KitDialog } from '@jwill89/shared-components-vue'
 import { faArrowsRotate, faRotateRight } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { detectCover } from '@/app/detect'
 import { outputSize, warp, type Point, type Quad } from '@/app/perspective'
@@ -261,24 +260,15 @@ async function finish() {
 </script>
 
 <template>
-  <Dialog
-    v-model:visible="visible"
-    modal
-    :header="`Straighten the ${subject}`"
-    :draggable="false"
-    :pt="{
-      root: {
-        class:
-          'w-full md:max-w-2xl max-md:h-dvh max-md:max-h-dvh max-md:max-w-none max-md:m-0 max-md:rounded-none',
-      },
-    }"
+  <KitDialog
+    v-model:open="visible"
+    :title="`Straighten the ${subject}`"
+    :description="`Drag each corner onto a corner of the ${thing}. What you mark is straightened into a flat rectangle. A focused corner also moves with the arrow keys.`"
+    width="wide"
+    :busy="busy"
   >
-    <p class="prose-text mb-3 text-sm text-ink-muted">
-      Drag each corner onto a corner of the {{ thing }}. What you mark is straightened into a flat
-      rectangle. A focused corner also moves with the arrow keys.
-    </p>
-    <p v-if="failed" class="mb-3 text-status-danger" role="alert">{{ failed }}</p>
-    <p class="mb-3 text-sm" role="status">{{ note }}</p>
+    <p v-if="failed" class="text-status-danger" role="alert">{{ failed }}</p>
+    <p class="text-sm" role="status">{{ note }}</p>
     <div class="crop">
       <div ref="stage" class="crop__stage">
         <canvas ref="canvas" class="crop__photo" />
@@ -315,24 +305,21 @@ async function finish() {
       </div>
     </div>
     <template #footer>
-      <div class="flex w-full flex-wrap justify-between gap-2">
-        <span class="flex gap-2">
-          <KitButton @click="rotate"
-            ><template #icon><FontAwesomeIcon :icon="faRotateRight" /></template>Turn</KitButton
-          >
-          <KitButton @click="reset"
-            ><template #icon><FontAwesomeIcon :icon="faArrowsRotate" /></template>Reset</KitButton
-          >
-        </span>
-        <span class="flex gap-2">
-          <KitButton @click="visible = false">Cancel</KitButton>
-          <KitButton variant="primary" :loading="busy" :disabled="!source" @click="finish"
-            >Use this {{ subject }}</KitButton
-          >
-        </span>
-      </div>
+      <span class="me-auto flex flex-wrap gap-2">
+        <KitButton @click="rotate"
+          ><template #icon><FontAwesomeIcon :icon="faRotateRight" /></template>Turn</KitButton
+        >
+        <KitButton @click="reset"
+          ><template #icon><FontAwesomeIcon :icon="faArrowsRotate" /></template>Reset</KitButton
+        >
+      </span>
+      <KitButton :disabled="busy" @click="visible = false">Cancel</KitButton>
+      <!-- Busy while the photo is read, and while what is marked is straightened. -->
+      <KitButton variant="primary" :loading="busy || !source" @click="finish"
+        >Use this {{ subject }}</KitButton
+      >
     </template>
-  </Dialog>
+  </KitDialog>
 </template>
 
 <style scoped>

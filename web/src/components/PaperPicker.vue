@@ -1,18 +1,25 @@
 <script setup lang="ts">
-import { nextTick, ref, useId } from 'vue'
-import AutoComplete from 'primevue/autocomplete'
+import { computed, nextTick, ref } from 'vue'
+import { KitCombobox, KitFormField } from '@jwill89/shared-components-vue'
 import type { DocumentRow } from '@/types'
-import FormField from './FormField.vue'
 
 // The one way to choose a paper from the library: a word of its title, an author, or where it
 // appeared, typed. Each one chosen is said and the box empties for the next.
 const props = defineProps<{ papers: DocumentRow[]; label: string; hint?: string }>()
 const emit = defineEmits<{ chosen: [paper: DocumentRow] }>()
-const id = useId()
 
-const picked = ref<DocumentRow | string | null>(null)
+const picked = ref<number | null>(null)
 const matches = ref<DocumentRow[]>([])
+const typed = ref('')
+const options = computed(() =>
+  matches.value.map((p) => ({
+    value: p.id,
+    label: p.title,
+    line: [p.authors?.join(', '), p.published.slice(0, 4)].filter(Boolean).join(' · '),
+  })),
+)
 function search(query: string) {
+  typed.value = query
   const words = query.toLowerCase().split(/\s+/).filter(Boolean)
   matches.value = props.papers
     .filter((p) => {
@@ -22,47 +29,38 @@ function search(query: string) {
     .slice(0, 8)
 }
 
-function chose(v: DocumentRow | string | null) {
-  if (!v || typeof v === 'string') {
+function chose(v: number | number[] | null) {
+  const paper = props.papers.find((p) => p.id === v)
+  if (!paper) {
     return
   }
-  emit('chosen', v)
+  emit('chosen', paper)
   // Emptied once the box has taken the choice: emptied at once, it never sees a change.
   void nextTick(() => (picked.value = null))
 }
 </script>
 
 <template>
-  <FormField
+  <KitFormField
+    v-slot="field"
     :label="label"
-    :for="`${id}-paper`"
     :hint="hint ?? 'Type a word of its title, an author, or the journal or book it is in.'"
   >
-    <AutoComplete
+    <KitCombobox
       v-model="picked"
-      :input-id="`${id}-paper`"
-      :suggestions="matches"
-      option-label="title"
-      force-selection
-      fluid
-      @complete="search($event.query)"
+      v-bind="field"
+      :options="options"
+      search
+      :empty-text="typed.trim() ? 'No paper in your library matches.' : 'Type to find a paper.'"
+      @search="search"
       @update:model-value="chose"
     >
       <template #option="{ option }">
-        <div class="min-w-0">
-          <div>{{ (option as DocumentRow).title }}</div>
-          <div class="text-sm text-ink-muted">
-            {{
-              [
-                (option as DocumentRow).authors?.join(', '),
-                (option as DocumentRow).published.slice(0, 4),
-              ]
-                .filter(Boolean)
-                .join(' · ')
-            }}
-          </div>
-        </div>
+        <span class="min-w-0">
+          <span class="block">{{ option.label }}</span>
+          <span class="block text-sm text-ink-muted">{{ option.line }}</span>
+        </span>
       </template>
-    </AutoComplete>
-  </FormField>
+    </KitCombobox>
+  </KitFormField>
 </template>

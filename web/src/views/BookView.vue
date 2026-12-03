@@ -4,7 +4,6 @@ import { useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
-import Dialog from 'primevue/dialog'
 import SelectButton from 'primevue/selectbutton'
 import {
   faArrowsRotate,
@@ -30,7 +29,7 @@ import type {
   Suggestions,
 } from '@/types'
 import { bookCite, bookTrail, emptyCopy } from '@/app/book'
-import { confirm, KitButton } from '@jwill89/shared-components-vue'
+import { confirm, KitButton, KitDialog } from '@jwill89/shared-components-vue'
 import {
   acquiredLabel,
   calendarDate,
@@ -57,6 +56,7 @@ import { useLibrary } from '@/stores/library'
 import { loanLine, overdueBy } from '@/app/loans'
 import { useReturnLoan } from '@/composables/useReturnLoan'
 import { goBack } from '@/app/navigation'
+import { useMissing } from '@/composables/useMissing'
 import { useNotice } from '@/composables/useNotice'
 import { useStaleSave } from '@/composables/useStaleSave'
 import { useSession } from '@/stores/session'
@@ -211,10 +211,15 @@ async function findCovers() {
     return
   }
   candidate.value = candidates.value[0]?.url ?? ''
+  coverMissing.clear()
   choosing.value = true
 }
 
+const coverMissing = useMissing(() => ({ cover: candidate.value ? '' : 'Choose a cover.' }))
 async function useCandidate() {
+  if (!coverMissing.check()) {
+    return
+  }
   choosing.value = false
   busy.value = 'cover'
   const { data, error } = await api.POST('/books/{id}/cover', {
@@ -291,6 +296,7 @@ async function removeBook() {
 // One dialog adds a copy or edits one.
 const editing = ref<{ id: number; input: CopyInput } | null>(null)
 const copyOpen = ref(false)
+const savingCopy = ref(false)
 function editCopy(c?: Copy) {
   editing.value = c
     ? { id: c.id, input: { ...c } }
@@ -303,9 +309,11 @@ async function saveCopy() {
     return
   }
   const { id, input } = editing.value
+  savingCopy.value = true
   const { error } = id
     ? await api.PUT('/copies/{id}', { params: { path: { id } }, body: input })
     : await api.POST('/books/{id}/copies', { ...path.value, body: input })
+  savingCopy.value = false
   if (error) {
     const refused = stale(error, {
       latest: async () => {
@@ -883,35 +891,31 @@ function copyLine(c: Copy): string {
     />
     <CourseCopyDialog v-if="owner" v-model:visible="courseOpen" :book="book" @saved="load" />
 
-    <Dialog
+    <KitDialog
       v-if="owner"
-      v-model:visible="copyOpen"
-      modal
-      :header="editing?.id ? 'Edit the copy' : 'Add a copy'"
-      class="w-full max-w-2xl"
+      v-model:open="copyOpen"
+      :title="editing?.id ? 'Edit the copy' : 'Add a copy'"
+      submit-label="Save the copy"
+      :busy="savingCopy"
+      width="wide"
+      @submit="saveCopy"
     >
       <CopyFields v-if="editing" v-model="editing.input" :sections="sections" />
-      <template #footer>
-        <KitButton @click="copyOpen = false">Cancel</KitButton>
-        <KitButton variant="primary" @click="saveCopy">Save the copy</KitButton>
-      </template>
-    </Dialog>
+    </KitDialog>
 
-    <Dialog
+    <KitDialog
       v-if="owner"
-      v-model:visible="choosing"
-      modal
-      header="Choose a cover"
-      class="w-full max-w-2xl"
+      v-model:open="choosing"
+      title="Choose a cover"
+      submit-label="Use this cover"
+      width="wide"
+      @submit="useCandidate"
     >
       <CoverChoices v-model="candidate" :choices="candidates" :title="book.title" />
-      <template #footer>
-        <KitButton @click="choosing = false">Cancel</KitButton>
-        <KitButton variant="primary" :disabled="!candidate" @click="useCandidate"
-          >Use this cover</KitButton
-        >
-      </template>
-    </Dialog>
+      <p v-if="coverMissing.errors.cover" class="text-sm text-status-danger" role="alert">
+        {{ coverMissing.errors.cover }}
+      </p>
+    </KitDialog>
     <SuggestedChanges
       v-if="owner"
       v-model:visible="suggesting"

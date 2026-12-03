@@ -1,11 +1,9 @@
 <script setup lang="ts">
 import { ref, useId } from 'vue'
 import { useRouter } from 'vue-router'
-import { KitButton } from '@jwill89/shared-components-vue'
-import InputText from 'primevue/inputtext'
+import { KitButton, KitFormField, KitTextField } from '@jwill89/shared-components-vue'
 import { messageOf } from '@/app/problem'
 import { deviceName, useSession } from '@/stores/session'
-import FormField from '@/components/FormField.vue'
 import PublicPage from '@/components/PublicPage.vue'
 
 const session = useSession()
@@ -43,24 +41,25 @@ async function setUp() {
       <span class="font-mono">homelibrary setup-code</span>.
     </p>
     <form class="flex flex-col gap-4" @submit.prevent="setUp">
-      <FormField label="Setup code" :for="`${id}-code`" required>
-        <InputText
-          :id="`${id}-code`"
+      <KitFormField :id="`${id}-code`" v-slot="field" label="Setup code" required>
+        <KitTextField
           v-model="code"
+          v-bind="field"
           autocomplete="one-time-code"
           autocapitalize="characters"
           class="font-mono text-xl tracking-widest"
           placeholder="ABCD-EFGH"
           required
         />
-      </FormField>
-      <FormField
+      </KitFormField>
+      <KitFormField
+        :id="`${id}-name`"
+        v-slot="field"
         label="Name for this device"
-        :for="`${id}-name`"
         hint="Shown in Settings, so you can tell your passkeys apart."
       >
-        <InputText :id="`${id}-name`" v-model="label" maxlength="60" />
-      </FormField>
+        <KitTextField v-model="label" v-bind="field" maxlength="60" />
+      </KitFormField>
       <KitButton variant="primary" type="submit" :loading="busy" :disabled="code.trim().length < 8"
         >Make a passkey</KitButton
       >

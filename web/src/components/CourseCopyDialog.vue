@@ -1,17 +1,21 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue'
-import { KitButton } from '@jwill89/shared-components-vue'
-import Dialog from 'primevue/dialog'
-import Select from 'primevue/select'
+import {
+  KitButton,
+  KitCombobox,
+  KitDialog,
+  KitFormField,
+  KitSelect,
+} from '@jwill89/shared-components-vue'
 import ToggleSwitch from 'primevue/toggleswitch'
 import { faPlus } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api } from '@/api/client'
 import type { Book, Course, CourseDetail } from '@/types'
 import { copyLabel, courseLabel } from '@/app/format'
+import { useMissing } from '@/composables/useMissing'
 import { useNotice } from '@/composables/useNotice'
 import BookPicker from './BookPicker.vue'
 import CourseDialog from './CourseDialog.vue'
-import FormField from './FormField.vue'
 
 // The one way to put a copy on a course's list: from the course, choosing the book, or from
 // the book, choosing the course (or making it).
@@ -33,6 +37,7 @@ watch(open, async (v) => {
   if (!v) {
     return
   }
+  missing.clear()
   course.value = props.courseId ?? 0
   copyId.value = props.book?.copies?.[0]?.id ?? 0
   required.value = true
@@ -61,12 +66,20 @@ const copyOptions = computed(() =>
     .map((c) => ({ value: c.id, label: copyLabel(c) })),
 )
 
+const missing = useMissing(() => ({
+  course: course.value ? '' : 'Choose a course, or make a new one.',
+  copy: copyId.value ? '' : 'Choose which copy.',
+}))
+
 function made(c: CourseDetail) {
   courses.value = [c, ...courses.value]
   course.value = c.id
 }
 
 async function save() {
+  if (!missing.check()) {
+    return
+  }
   busy.value = true
   const { data, error } = await api.PUT('/courses/{id}/copies/{copyId}', {
     params: { path: { id: course.value, copyId: copyId.value } },
@@ -84,63 +97,58 @@ async function save() {
 
 <template>
   <!-- The course form takes this one's place while it is open, rather than stacking on it. -->
-  <Dialog
-    :visible="open && !making"
-    modal
-    :header="courseId ? 'Add a book to the course' : 'Add to a course'"
-    class="w-full max-w-lg"
-    @update:visible="open = $event"
+  <KitDialog
+    :open="open && !making"
+    :title="courseId ? 'Add a book to the course' : 'Add to a course'"
+    submit-label="Add it"
+    :busy="busy"
+    @update:open="open = $event"
+    @submit="save"
   >
-    <form :id="f('form')" class="flex flex-col gap-4" @submit.prevent="save">
-      <BookPicker v-if="courseId" v-model="copyId" />
+    <div class="flex flex-col gap-4">
+      <BookPicker v-if="courseId" v-model="copyId" :missing="!!missing.errors.copy" />
       <template v-else>
-        <FormField v-if="courseOptions.length" label="Course" :for="f('course')" required>
-          <Select
-            v-model="course"
-            :input-id="f('course')"
-            :aria-labelledby="`${f('course')}-label`"
-            :options="courseOptions"
-            option-label="label"
-            option-value="value"
-            filter
-          />
-        </FormField>
-        <p v-else class="text-sm text-ink-muted">No courses yet. Make the first one.</p>
+        <KitFormField
+          v-if="courseOptions.length"
+          :id="f('course')"
+          v-slot="field"
+          label="Course"
+          :error="missing.errors.course"
+          required
+        >
+          <KitCombobox v-model="course" v-bind="field" :options="courseOptions" />
+        </KitFormField>
+        <template v-else>
+          <p class="text-sm text-ink-muted">No courses yet. Make the first one.</p>
+          <p v-if="missing.errors.course" class="text-sm text-status-danger" role="alert">
+            {{ missing.errors.course }}
+          </p>
+        </template>
         <div>
           <KitButton @click="making = true"
             ><template #icon><FontAwesomeIcon :icon="faPlus" /></template>A new course</KitButton
           >
         </div>
-        <FormField v-if="copyOptions.length > 1" label="Copy" :for="f('copy')" required>
-          <Select
-            v-model="copyId"
-            :input-id="f('copy')"
-            :aria-labelledby="`${f('copy')}-label`"
-            :options="copyOptions"
-            option-label="label"
-            option-value="value"
-          />
-        </FormField>
+        <KitFormField
+          v-if="copyOptions.length > 1"
+          :id="f('copy')"
+          v-slot="field"
+          label="Copy"
+          :error="missing.errors.copy"
+          required
+        >
+          <KitSelect v-model="copyId" v-bind="field" :options="copyOptions" />
+        </KitFormField>
       </template>
-      <FormField
+      <KitFormField
+        :id="f('required')"
+        v-slot="field"
         label="Required for the course"
-        :for="f('required')"
         hint="Off for a book that was recommended or optional."
       >
-        <ToggleSwitch v-model="required" :input-id="f('required')" />
-      </FormField>
-    </form>
-    <template #footer>
-      <KitButton @click="open = false">Cancel</KitButton>
-      <KitButton
-        variant="primary"
-        type="submit"
-        :form="f('form')"
-        :loading="busy"
-        :disabled="!course || !copyId"
-        >Add it</KitButton
-      >
-    </template>
-  </Dialog>
+        <ToggleSwitch v-model="required" :input-id="field.id" />
+      </KitFormField>
+    </div>
+  </KitDialog>
   <CourseDialog v-model:visible="making" @saved="made" />
 </template>

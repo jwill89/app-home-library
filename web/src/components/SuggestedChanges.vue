@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue'
 import { storeToRefs } from 'pinia'
-import { KitButton } from '@jwill89/shared-components-vue'
+import { KitDialog, KitFormField } from '@jwill89/shared-components-vue'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
-import Dialog from 'primevue/dialog'
 import SelectButton from 'primevue/selectbutton'
 import { api } from '@/api/client'
 import type {
@@ -25,10 +24,10 @@ import {
   paperDetailText,
   sourceLabel,
 } from '@/app/format'
+import { useMissing } from '@/composables/useMissing'
 import { useNotice } from '@/composables/useNotice'
 import { useStaleSave } from '@/composables/useStaleSave'
 import { useUnits } from '@/stores/units'
-import FormField from '@/components/FormField.vue'
 
 // What a lookup the owner asked for would change, for one book or paper or many: each detail
 // the sources now give otherwise, beside what it has, taken or left one by one. Nothing
@@ -114,8 +113,12 @@ const choices: { label: string; value: Choice }[] = [
 ]
 const decided = ref(new Map<string, Choice>())
 const busy = ref(false)
+const missing = useMissing(() => ({
+  decided: decided.value.size ? '' : 'Take or keep at least one of them first.',
+}))
 watch(open, (v) => {
   if (v) {
+    missing.clear()
     decided.value = new Map()
     latestBooks.value = new Map()
     latestPapers.value = new Map()
@@ -180,6 +183,9 @@ function undecide(id: number) {
 // refused because it changed since the dialog opened waits, with the dialog open, on the
 // owner's choice: its latest details to decide again, or the decisions saved over them.
 async function save() {
+  if (!missing.check()) {
+    return
+  }
   busy.value = true
   const chose = (id: number, field: string) => decided.value.get(`${id}:${field}`)
   const saved: Book[] = []
@@ -316,8 +322,16 @@ async function save() {
 </script>
 
 <template>
-  <Dialog v-model:visible="open" modal header="What the sources say now" class="w-full max-w-3xl">
-    <p class="prose-text mb-4">
+  <KitDialog
+    v-model:open="open"
+    title="What the sources say now"
+    :submit-label="saveLabel"
+    :cancel-label="remembers ? 'Decide later' : 'Close'"
+    :busy="busy"
+    width="wide"
+    @submit="save"
+  >
+    <p class="prose-text">
       Blanks are filled. These details differ from what
       {{ many ? `the ${noun}s have` : `the ${noun} has` }}. For each one, take what the sources
       give, or keep the {{ noun }}'s own<template v-if="remembers"
@@ -325,22 +339,26 @@ async function save() {
         leave undecided waits in Suggested changes.</template
       ><template v-else>. What you leave stays as it is.</template>
     </p>
-    <FormField
+    <KitFormField
       v-if="rows.length > 1"
+      :id="`${id}-every`"
+      v-slot="field"
       label="Every one"
-      :for="`${id}-every`"
       hint="Then change the ones you decide otherwise."
-      class="mb-4"
+      group
     >
       <SelectButton
-        :id="`${id}-every`"
+        :id="field.id"
         v-model="everyOne"
         :options="choices"
         option-label="label"
         option-value="value"
-        :aria-labelledby="`${id}-every-label`"
+        :aria-labelledby="field.labelledBy"
       />
-    </FormField>
+    </KitFormField>
+    <p v-if="missing.errors.decided" class="text-sm text-status-danger" role="alert">
+      {{ missing.errors.decided }}
+    </p>
     <DataTable
       :value="rows"
       data-key="key"
@@ -386,15 +404,7 @@ async function save() {
         </template>
       </Column>
     </DataTable>
-    <template #footer>
-      <KitButton :disabled="busy" @click="open = false">{{
-        remembers ? 'Decide later' : 'Close'
-      }}</KitButton>
-      <KitButton variant="primary" :disabled="!decided.size" :loading="busy" @click="save">{{
-        saveLabel
-      }}</KitButton>
-    </template>
-  </Dialog>
+  </KitDialog>
 </template>
 
 <style scoped>

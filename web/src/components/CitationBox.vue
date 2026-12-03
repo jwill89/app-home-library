@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import { computed, useId } from 'vue'
-import { KitButton } from '@jwill89/shared-components-vue'
+import { KitButton, KitFormField } from '@jwill89/shared-components-vue'
 import SelectButton from 'primevue/selectbutton'
 import { faCopy } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { cite, html, plainText, type CiteStyle, type CiteWork } from '@/app/cite'
 import { citeStyles } from '@/constants'
 import { useNotice } from '@/composables/useNotice'
 import { useRemembered } from '@/composables/useRemembered'
-import FormField from './FormField.vue'
 import { copyText } from '@/app/clipboard'
 
 // The one way to cite a book or a document: the style chosen, the citation as it reads, and a
@@ -32,17 +31,17 @@ async function copy() {
 
 <template>
   <div class="flex flex-col gap-3">
-    <FormField label="Style" :for="`${id}-style`">
+    <KitFormField :id="`${id}-style`" v-slot="field" label="Style" group>
       <SelectButton
-        :id="`${id}-style`"
+        :id="field.id"
         v-model="style"
-        :aria-labelledby="`${id}-style-label`"
+        :aria-labelledby="field.labelledBy"
         :options="citeStyles"
         option-label="label"
         option-value="value"
         :allow-empty="false"
       />
-    </FormField>
+    </KitFormField>
     <p class="prose-text citation">
       <template v-for="(p, i) in pieces" :key="i"
         ><i v-if="p.italic">{{ p.text }}</i

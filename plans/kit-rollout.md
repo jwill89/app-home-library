@@ -2,7 +2,7 @@
 
 Written 2026-12-01 against shared-components-vue v0.16.1, from Home Library's code. The kit's own plan, and the order every app moves in, is shared-components-vue's `PLAN.md`; this file covers only what is Home Library's.
 
-**Status:** next of the apps to move (decided 2026-12-02), under way: steps 1 to 5 are done, and step 6's first two passes, toasts and questions, then buttons. The American English change and the dependency updates, which touched the backend, were committed on 2026-12-02, so the move starts from a clean tree in a pass of its own (components.md).
+**Status:** next of the apps to move (decided 2026-12-02), under way: steps 1 to 5 are done, and step 6's first three passes: toasts and questions, buttons, then fields and dialogs. The American English change and the dependency updates, which touched the backend, were committed on 2026-12-02, so the move starts from a clean tree in a pass of its own (components.md).
 
 ## Why Home Library goes next
 
@@ -100,7 +100,7 @@ Every toast sits at the top, as the kit has it (decided 2026-12-02, done the sam
 6. The shared pieces, in four passes, each a session of its own:
    1. Toasts and questions: done, 2026-12-02. `useNotice` raises every toast through the kit's `useToast()`, every confirmation is the kit's `confirm()`, and the stale save's question is `ask()`, with Cancel beside its two answers. `useConfirmAction` is gone, each call now `confirm()` with the words it had ("Keep it" where it named no other). PrimeVue's two Toasts, its ConfirmDialog, ToastService, ConfirmationService, the preset's toast colors and the `.p-toast` rules in `tailwind.css` went with them. KitToastHost draws the app's Font Awesome icons through its `icon` slot.
    2. Buttons: done, 2026-12-02. All 212 of PrimeVue's Buttons, in 44 files, are the kit's: 211 KitButtons and one KitIconButton (a contributor's Remove). PrimeVue's default became `variant="primary"`, its secondary the kit's default, a text button `quiet`, or `plain` where it was secondary, a link-like `as="a"` a KitButton with `href`, and `aria-pressed` the kit's `pressed`, so a toggle that is on fills with the accent. A destructive text button, red words before, is `quiet` in the accent, at the owner's choice: the question it asks first keeps the red. The focus ring is 3 px, the kit's, at the owner's choice: the app's `:focus-visible` rule and the preset's `focusRing` went from 2 px. The preset keeps only the colors of the secondary text button PrimeVue's Dialog still draws as its close button, and the target-size rule in `tailwind.css` keeps `.p-button` for it, until the dialogs move.
-   3. Fields and form fields, and each dialog together with the selects and pickers in it (Stacking). A dialog's save button that is grayed out until its form is filled in is enabled as the dialog moves, and pressing it says what is missing (components.md; listed in AGENTS.md since 2026-12-02).
+   3. Fields and form fields, and each dialog together with the selects and pickers in it (Stacking): done, 2026-12-02. FormField is gone: every labeled control is in the kit's KitFormField, its slot's `field` bound onto the control (`v-bind="field"`), or, for a PrimeVue control still on a page, its `id` and `labelledBy` with `group`. InputText, Textarea and InputNumber are KitTextField, KitTextarea and KitNumberField, the two searches' IconField a KitTextField with the icon in its `before` place, and TagInput and LengthField take the slot's `field` too; an emptied length or number is `undefined`, as KitNumberField gives it. All 22 dialogs are KitDialog: those that send a form take `submit-label`, which makes the body a `<form novalidate>`; their help is the `description` under the title, and the headings inside them are h3 under its h2. The selects in them are KitSelect, and the pickers KitCombobox with the app's own search: BookPicker, PaperPicker, and the course in CourseCopyDialog and ShareLinks, which were filtered Selects. Pulling a book on the Stacks focuses its spine before the dialog opens, so closing it gives the focus back there. No save button is grayed out for a form not filled in, which closes AGENTS.md's gap of 2026-12-02: `useMissing` says what each form lacks, beside its field or, where nothing has a field of its own (a share link's choices, a lookup's undecided changes, a cover not chosen), in an alert line, and focuses the first field in error. `app/shelves.ts` holds what a shelf needs measured, for the bookcase and shelf dialogs. The crop dialog's Use button shows as busy while the photo loads, which is waiting, not something missing. The selects on pages, outside any dialog (the book form's category, format and contributors' roles, the paper form's kind and course, the Stacks' arrangement, the Library's and the Loans' filters and the rest), stay PrimeVue's until step 8. The preset's button colors and the `.p-button`, `.p-autocomplete-option`, `.p-inputnumber-*` and `.p-dialog-*` rules in `tailwind.css` went with the last of their components. It takes the kit's v0.17.1 (Kit work this needs), which it found the need of.
    4. The page header and panel, alerts, and the empty, failed and loading states.
 7. The lists, table by table onto KitDataTable, and LibraryTabs onto KitNavList.
 8. The rest: the selects and pickers outside a dialog, segments, switches, progress, tags, files, dates, badges, the skip link.
@@ -108,11 +108,16 @@ Every toast sits at the top, as the kit has it (decided 2026-12-02, done the sam
 
 ## Kit work this needs
 
-None.
+shared-components-vue v0.17.1, for the fields and dialogs pass (decided 2026-12-02):
+
+- A question asked through `confirm()` or `ask()` from inside a KitDialog opens over it. KitConfirmHost is mounted with the app, before any page's dialog, and on their one layer the dialog was drawn over the question, which couldn't be pressed.
+- A field's input, a number field's buttons, and a combobox's input and button lie over the box's edge, so each is pressed over the full 44 px, where they were 42 px inside it.
 
 ## Decisions for the owner
 
 None open. Decided 2026-12-02:
+
+- **A question over a dialog, and the fields' 44 px, are fixed in the kit** (v0.17.1), and the fields and dialogs pass waits for that release before it is committed, rather than the app working round the kit or taking 42 px fields for now.
 
 - **Toasts sit at the top**, as the kit has them, rather than the kit gaining a bottom placement; seen there after the first pass, they stay at the right below the bar, over the page header's right-hand end while one shows.
 - **Toasts show the app's Font Awesome icons** through the kit's `icon` slot, not the kit's own shapes: the kit takes no Font Awesome kit of its own.

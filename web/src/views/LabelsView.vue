@@ -1,20 +1,23 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useId } from 'vue'
-import { KitButton } from '@jwill89/shared-components-vue'
+import {
+  KitButton,
+  KitDialog,
+  KitFormField,
+  KitNumberField,
+  KitTextField,
+} from '@jwill89/shared-components-vue'
 import ToggleSwitch from 'primevue/toggleswitch'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
-import Dialog from 'primevue/dialog'
-import InputNumber from 'primevue/inputnumber'
-import InputText from 'primevue/inputtext'
 import SelectButton from 'primevue/selectbutton'
 import { faRuler } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api, apiURL } from '@/api/client'
 import type { LabelSheet, QueuedLabel, ShelvingRule } from '@/types'
 import { labelKindLabel, shelvingLabel } from '@/app/format'
 import { shelvings } from '@/constants'
+import { useMissing } from '@/composables/useMissing'
 import { useNotice } from '@/composables/useNotice'
-import FormField from '@/components/FormField.vue'
 import LabelSheetPanel from '@/components/LabelSheetPanel.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import PagePanel from '@/components/PagePanel.vue'
@@ -120,19 +123,29 @@ const editing = ref<{
   prefix: string
 } | null>(null)
 const ruleOpen = ref(false)
+const savingRule = ref(false)
 function editRule(r: ShelvingRule) {
   editing.value = { rule: r, shelving: r.shelving, prefix: r.prefix }
+  ruleMissing.clear()
   ruleOpen.value = true
 }
+const ruleMissing = useMissing(() => ({
+  prefix:
+    editing.value?.shelving === 'dewey' || editing.value?.prefix.trim()
+      ? ''
+      : 'Give the prefix, like FIC or MANGA.',
+}))
 async function saveRule() {
-  if (!editing.value) {
+  if (!editing.value || !ruleMissing.check()) {
     return
   }
   const { rule, shelving, prefix } = editing.value
+  savingRule.value = true
   const { error } = await api.PUT('/sections/{id}', {
     params: { path: { id: rule.id } },
     body: { shelving, prefix },
   })
+  savingRule.value = false
   if (error) {
     notice.failed(error)
     return
@@ -156,11 +169,12 @@ async function saveRule() {
     <div v-if="loaded" class="flex flex-col gap-6">
       <PagePanel title="Labels to print">
         <div class="flex flex-col gap-4">
-          <FormField
+          <KitFormField
             v-for="s in sheets"
+            :id="`${id}-${s.kind}-on`"
+            v-slot="field"
             :key="s.kind"
             :label="labelKindLabel(s.kind)"
-            :for="`${id}-${s.kind}-on`"
             :hint="
               s.enabled
                 ? `On ${s.name}, ${s.perSheet} a sheet.`
@@ -169,10 +183,10 @@ async function saveRule() {
           >
             <ToggleSwitch
               :model-value="s.enabled"
-              :input-id="`${id}-${s.kind}-on`"
+              :input-id="field.id"
               @update:model-value="(v: boolean) => turn(s, v)"
             />
-          </FormField>
+          </KitFormField>
         </div>
       </PagePanel>
 
@@ -199,32 +213,24 @@ async function saveRule() {
           >
             <h3 class="font-semibold">{{ labelKindLabel(s.kind) }} · {{ s.name }}</h3>
             <div v-if="offsets[s.kind]" class="grid grid-cols-2 gap-3">
-              <FormField label="Right, mm" :for="`${id}-${s.kind}-x`">
-                <InputNumber
-                  v-model="offsets[s.kind]!.x"
-                  :input-id="`${id}-${s.kind}-x`"
+              <KitFormField :id="`${id}-${s.kind}-x`" v-slot="field" label="Right, mm">
+                <KitNumberField
+                  :model-value="offsets[s.kind]!.x"
+                  v-bind="field"
                   :min="-10"
                   :max="10"
-                  show-buttons
-                  button-layout="horizontal"
-                  :allow-empty="false"
-                  increment-button-aria-label="One millimeter more"
-                  decrement-button-aria-label="One millimeter less"
+                  @update:model-value="(v) => (offsets[s.kind]!.x = v ?? 0)"
                 />
-              </FormField>
-              <FormField label="Down, mm" :for="`${id}-${s.kind}-y`">
-                <InputNumber
-                  v-model="offsets[s.kind]!.y"
-                  :input-id="`${id}-${s.kind}-y`"
+              </KitFormField>
+              <KitFormField :id="`${id}-${s.kind}-y`" v-slot="field" label="Down, mm">
+                <KitNumberField
+                  :model-value="offsets[s.kind]!.y"
+                  v-bind="field"
                   :min="-10"
                   :max="10"
-                  show-buttons
-                  button-layout="horizontal"
-                  :allow-empty="false"
-                  increment-button-aria-label="One millimeter more"
-                  decrement-button-aria-label="One millimeter less"
+                  @update:model-value="(v) => (offsets[s.kind]!.y = v ?? 0)"
                 />
-              </FormField>
+              </KitFormField>
             </div>
             <div class="flex flex-wrap gap-2">
               <KitButton type="submit">Save</KitButton>
@@ -278,64 +284,52 @@ async function saveRule() {
       </PagePanel>
     </div>
 
-    <Dialog
-      v-model:visible="ruleOpen"
-      modal
-      :header="editing ? `How ${editing.rule.name} is shelved` : ''"
-      class="w-full max-w-lg"
+    <KitDialog
+      v-model:open="ruleOpen"
+      :title="editing ? `How ${editing.rule.name} is shelved` : ''"
+      submit-label="Save"
+      :busy="savingRule"
+      @submit="saveRule"
     >
-      <form
-        v-if="editing"
-        :id="`${id}-rule`"
-        class="flex flex-col gap-4"
-        @submit.prevent="saveRule"
-      >
-        <FormField label="Shelved" :for="`${id}-shelving`">
+      <template v-if="editing">
+        <KitFormField :id="`${id}-shelving`" v-slot="field" label="Shelved" group>
           <SelectButton
-            :id="`${id}-shelving`"
+            :id="field.id"
             v-model="editing.shelving"
             :options="shelvings"
             option-label="label"
             option-value="value"
             :allow-empty="false"
-            :aria-labelledby="`${id}-shelving-label`"
+            :aria-labelledby="field.labelledBy"
           />
-        </FormField>
-        <FormField
+        </KitFormField>
+        <KitFormField
+          :id="`${id}-prefix`"
+          v-slot="field"
           label="Prefix"
-          :for="`${id}-prefix`"
           :hint="
             editing.shelving === 'dewey'
               ? 'Optional: printed in place of a Dewey number a book does not have yet.'
               : 'Heads every call number in the section, like FIC or MANGA.'
           "
+          :error="ruleMissing.errors.prefix"
           :required="editing.shelving !== 'dewey'"
         >
-          <InputText
-            :id="`${id}-prefix`"
+          <KitTextField
             v-model="editing.prefix"
+            v-bind="field"
             maxlength="10"
             autocapitalize="characters"
             class="font-mono uppercase"
           />
-        </FormField>
+        </KitFormField>
         <p class="text-sm">
           <span class="text-ink-muted">A call number here: </span>
           <span class="font-mono">{{
             example({ ...editing, prefix: editing.prefix.toUpperCase() })
           }}</span>
         </p>
-      </form>
-      <template #footer>
-        <KitButton @click="ruleOpen = false">Cancel</KitButton>
-        <KitButton
-          variant="primary"
-          type="submit"
-          :form="`${id}-rule`"
-          :disabled="editing?.shelving !== 'dewey' && !editing?.prefix.trim()"
-          >Save</KitButton
-        >
       </template>
-    </Dialog>
+    </KitDialog>
   </div>
 </template>

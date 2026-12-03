@@ -1,0 +1,1 @@
+{"root":["./vite.config.ts","./playwright.config.ts","./e2e/a11y.e2e.ts","./e2e/catalog.e2e.ts","./e2e/documents.e2e.ts","./e2e/library.ts","./e2e/offline.e2e.ts","./e2e/pages.e2e.ts","./e2e/server.ts","./e2e/shelves.e2e.ts","./e2e/signin.e2e.ts","./e2e/stacks.e2e.ts","./e2e/stale.e2e.ts","./e2e/upkeep.e2e.ts","./scripts/check-tokens.mjs"],"version":"6.0.3"}

@@ -3,8 +3,6 @@ import { computed, onMounted, ref, useId, useTemplateRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
-import Dialog from 'primevue/dialog'
-import Textarea from 'primevue/textarea'
 import {
   faArrowsRotate,
   faFileArrowUp,
@@ -15,7 +13,13 @@ import {
 } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api, fileURL } from '@/api/client'
 import type { Document, DocumentFile, DocumentSuggestions } from '@/types'
-import { confirm, KitButton } from '@jwill89/shared-components-vue'
+import {
+  KitButton,
+  KitDialog,
+  KitFormField,
+  KitTextarea,
+  confirm,
+} from '@jwill89/shared-components-vue'
 import { addDocumentFile, documentCite, documentFileTypes } from '@/app/documents'
 import {
   calendarDate,
@@ -32,7 +36,6 @@ import { useSession } from '@/stores/session'
 import CitationBox from '@/components/CitationBox.vue'
 import CoverPhoto from '@/components/CoverPhoto.vue'
 import FindCopyDialog from '@/components/FindCopyDialog.vue'
-import FormField from '@/components/FormField.vue'
 import PagePanel from '@/components/PagePanel.vue'
 import SuggestedChanges from '@/components/SuggestedChanges.vue'
 import PageHeader from '@/components/PageHeader.vue'
@@ -202,14 +205,17 @@ function showText(f: DocumentFile) {
   texting.value = { file: f, text: f.text }
   textOpen.value = true
 }
+const savingText = ref(false)
 async function saveText(text: string) {
   if (!texting.value) {
     return
   }
+  savingText.value = true
   const { data, error } = await api.PUT('/documents/{id}/files/{fileId}/text', {
     params: { path: { id: props.id, fileId: texting.value.file.id } },
     body: { text },
   })
+  savingText.value = false
   if (error) {
     notice.failed(error)
     return
@@ -374,52 +380,46 @@ const isImage = (f: DocumentFile) => f.contentType.startsWith('image/')
       <CitationBox :work="documentCite(doc)" />
     </PagePanel>
 
-    <Dialog
+    <KitDialog
       v-if="owner"
-      v-model:visible="textOpen"
-      modal
-      :header="texting ? `The text of ${texting.file.name}` : ''"
-      class="w-full max-w-2xl"
+      v-model:open="textOpen"
+      :title="texting ? `The text of ${texting.file.name}` : ''"
+      submit-label="Save the text"
+      :busy="savingText"
+      width="wide"
+      @submit="saveText(texting?.text ?? '')"
     >
       <template v-if="texting">
-        <p
-          v-if="texting.file.textStatus === 'failed'"
-          class="prose-text mb-3 text-sm"
-          role="status"
-        >
+        <p v-if="texting.file.textStatus === 'failed'" class="prose-text text-sm" role="status">
           The text service could not read this file ({{ texting.file.textError }}). Type its text
           here, or clear it to have the service try again.
         </p>
         <p
           v-else-if="texting.file.textStatus === 'pending'"
-          class="prose-text mb-3 text-sm"
+          class="prose-text text-sm"
           role="status"
         >
           The text service has not read this file yet. You can type its text yourself.
         </p>
-        <FormField
+        <KitFormField
+          :id="`${uid}-text`"
+          v-slot="field"
           label="Text"
-          :for="`${uid}-text`"
           hint="What you type here is searched, and the text service leaves it as you wrote it."
         >
-          <Textarea
-            :id="`${uid}-text`"
-            v-model="texting.text"
-            rows="12"
-            class="font-mono text-sm"
-          />
-        </FormField>
+          <KitTextarea v-model="texting.text" v-bind="field" :rows="12" class="font-mono text-sm" />
+        </KitFormField>
       </template>
-      <template #footer>
-        <KitButton v-if="texting?.file.textStatus === 'owner'" variant="quiet" @click="saveText('')"
+      <template #footer-start>
+        <KitButton
+          v-if="texting?.file.textStatus === 'owner'"
+          variant="quiet"
+          :disabled="savingText"
+          @click="saveText('')"
           >Read it again</KitButton
         >
-        <KitButton @click="textOpen = false">Cancel</KitButton>
-        <KitButton variant="primary" @click="saveText(texting?.text ?? '')"
-          >Save the text</KitButton
-        >
       </template>
-    </Dialog>
+    </KitDialog>
     <FindCopyDialog v-if="owner" v-model:visible="finding" :doc="doc" @added="foundCopy" />
     <SuggestedChanges
       v-if="owner"

@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import { ref, useId, useTemplateRef } from 'vue'
-import { KitButton } from '@jwill89/shared-components-vue'
+import { KitButton, KitFormField } from '@jwill89/shared-components-vue'
 import Select from 'primevue/select'
 import { faFileImport } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api, formData } from '@/api/client'
 import type { ImportReport, NotOwned } from '@/types'
 import { useNotice } from '@/composables/useNotice'
 import { useQueue } from '@/composables/useQueue'
-import FormField from '@/components/FormField.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import PagePanel from '@/components/PagePanel.vue'
 import QueueProgress from '@/components/QueueProgress.vue'
@@ -98,21 +97,23 @@ function added(r: ImportReport): string {
         goes on your wishlist. EndNote marks no book as owned, and the other apps not every one:
         choose below where those go.
       </p>
-      <FormField
+      <KitFormField
+        :id="`${id}-not-owned`"
+        v-slot="field"
         label="Books not marked as owned"
-        :for="`${id}-not-owned`"
         hint="The wishlist takes only a book with an ISBN, which a later import can match."
         class="mb-4 max-w-sm"
+        group
       >
         <Select
           v-model="notOwned"
-          :input-id="`${id}-not-owned`"
-          :aria-labelledby="`${id}-not-owned-label`"
+          :input-id="field.id"
+          :aria-labelledby="field.labelledBy"
           :options="notOwnedChoices"
           option-label="label"
           option-value="value"
         />
-      </FormField>
+      </KitFormField>
       <KitButton variant="primary" :loading="busy" @click="input?.click()"
         ><template #icon><FontAwesomeIcon :icon="faFileImport" /></template>Choose the export
         file</KitButton

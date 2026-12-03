@@ -3,9 +3,6 @@ import { computed, onMounted, ref, useId, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
-import Dialog from 'primevue/dialog'
-import InputNumber from 'primevue/inputnumber'
-import InputText from 'primevue/inputtext'
 import ToggleSwitch from 'primevue/toggleswitch'
 import { faPlus, faTags } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api, apiURL } from '@/api/client'
@@ -19,7 +16,14 @@ import type {
   ShelfPlace,
   ShelfPlan,
 } from '@/types'
-import { confirm, KitButton } from '@jwill89/shared-components-vue'
+import {
+  KitButton,
+  KitDialog,
+  KitFormField,
+  KitNumberField,
+  KitTextField,
+  confirm,
+} from '@jwill89/shared-components-vue'
 import {
   areaOrderText,
   areaRulesText,
@@ -31,13 +35,14 @@ import {
   shelfNumbers,
   shelfSize,
 } from '@/app/format'
+import { measured, shelfLacks } from '@/app/shelves'
+import { useMissing } from '@/composables/useMissing'
 import { useNotice } from '@/composables/useNotice'
 import { useStaleSave } from '@/composables/useStaleSave'
 import { usePagedTable } from '@/composables/usePagedTable'
 import { useUnits } from '@/stores/units'
 import AreaDialog from '@/components/AreaDialog.vue'
 import BookPicker from '@/components/BookPicker.vue'
-import FormField from '@/components/FormField.vue'
 import LengthField from '@/components/LengthField.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import PagePanel from '@/components/PagePanel.vue'
@@ -267,6 +272,7 @@ function openNewCase() {
     apart: false,
     heights: [],
   }
+  caseMissing.clear()
   newCaseOpen.value = true
 }
 // Each shelf's height starts at the shared one and follows it until changed on its own.
@@ -287,11 +293,25 @@ const newShelves = computed(() => {
     heightMm: apart ? (heights[i] ?? shelf.heightMm) : shelf.heightMm,
   }))
 })
-const measured = (s: ShelfInput) => s.widthMm >= 100 && s.heightMm >= 50 && s.depthMm >= 50
+const caseMissing = useMissing(() => ({
+  name: newCase.value.name.trim() ? '' : 'Give the bookcase a name.',
+  shelves: newShelves.value.every(measured) ? '' : 'Measure its shelves.',
+}))
+// A shelf's own height, where some differ, says what it lacks once the form is sent.
+const heightLacks = (heightMm: number) =>
+  caseMissing.errors.shelves
+    ? shelfLacks({ ...newCase.value.shelf, heightMm }, unit.value).height
+    : ''
+const creatingCase = ref(false)
 async function createCase() {
+  if (!caseMissing.check()) {
+    return
+  }
+  creatingCase.value = true
   const { error } = await api.POST('/bookcases', {
     body: { name: newCase.value.name, shelves: newShelves.value },
   })
+  creatingCase.value = false
   if (error) {
     notice.failed(error)
     return
@@ -310,8 +330,13 @@ const editingCase = ref<ReturnType<typeof caseForm> | null>(null)
 const caseOpen = ref(false)
 function editCase(b: Bookcase) {
   editingCase.value = caseForm(b)
+  editMissing.clear()
   caseOpen.value = true
 }
+const editMissing = useMissing(() => ({
+  name: editingCase.value?.name.trim() ? '' : 'Give the bookcase a name.',
+}))
+const savingCase = ref(false)
 // The bookcases and their shelves as the server has them now, for a save refused because one
 // changed since its form opened.
 async function latestBookcases() {
@@ -319,14 +344,16 @@ async function latestBookcases() {
   return { cases: data?.bookcases ?? [], error }
 }
 async function saveCase() {
-  if (!editingCase.value) {
+  if (!editingCase.value || !editMissing.check()) {
     return
   }
   const { id: bid, name, position, updatedAt } = editingCase.value
+  savingCase.value = true
   const { error } = await api.PUT('/bookcases/{id}', {
     params: { path: { id: bid } },
     body: { name, position, updatedAt },
   })
+  savingCase.value = false
   if (error) {
     const refused = stale(error, {
       latest: async () => {
@@ -388,6 +415,7 @@ function addShelf(b: Bookcase) {
     title: `Add a shelf to ${b.name}`,
     shelf: last ? measurementsOf(last) : blankShelf(),
   }
+  shelfMissing.clear()
   shelfOpen.value = true
 }
 function editShelf(p: ShelfPlan) {
@@ -397,19 +425,26 @@ function editShelf(p: ShelfPlan) {
     title: `${p.bookcase}, shelf ${p.position}`,
     shelf: { ...measurementsOf(p), updatedAt: p.updatedAt },
   }
+  shelfMissing.clear()
   shelfOpen.value = true
 }
+const shelfMissing = useMissing(() => ({
+  shelf: !shelfEdit.value || measured(shelfEdit.value.shelf) ? '' : 'Measure the shelf.',
+}))
+const savingShelf = ref(false)
 async function saveShelf() {
-  if (!shelfEdit.value) {
+  if (!shelfEdit.value || !shelfMissing.check()) {
     return
   }
   const { shelfId, bookcaseId, shelf } = shelfEdit.value
+  savingShelf.value = true
   const { error } = shelfId
     ? await api.PUT('/shelves/{id}', { params: { path: { id: shelfId } }, body: shelf })
     : await api.POST('/bookcases/{id}/shelves', {
         params: { path: { id: bookcaseId } },
         body: shelf,
       })
+  savingShelf.value = false
   if (error) {
     const refused =
       shelfId > 0 &&
@@ -538,24 +573,21 @@ const whereItGoes = computed(() => (place.value ? placeLine(place.value, true) :
       </div>
       <div class="mb-4 flex flex-wrap items-end gap-3">
         <form class="flex flex-wrap items-end gap-3" @submit.prevent="saveFill">
-          <FormField
+          <KitFormField
+            :id="`${id}-fill`"
+            v-slot="field"
             label="Fill each shelf to, %"
-            :for="`${id}-fill`"
             hint="The rest is room for books to come."
           >
-            <InputNumber
-              v-model="fill"
-              :input-id="`${id}-fill`"
+            <KitNumberField
+              :model-value="fill"
+              v-bind="field"
               :min="50"
               :max="100"
-              show-buttons
-              button-layout="horizontal"
               :step="5"
-              :allow-empty="false"
-              increment-button-aria-label="Five percent fuller"
-              decrement-button-aria-label="Five percent emptier"
+              @update:model-value="(v) => (fill = v ?? 50)"
             />
-          </FormField>
+          </KitFormField>
           <KitButton type="submit">Save</KitButton>
         </form>
         <!-- Its own row on a phone, so the fill's Save never reads as saving the unit. -->
@@ -785,129 +817,117 @@ const whereItGoes = computed(() => (place.value ? placeLine(place.value, true) :
       </DataTable>
     </PagePanel>
 
-    <Dialog v-model:visible="newCaseOpen" modal header="Add a bookcase" class="w-full max-w-2xl">
-      <form :id="`${id}-case`" class="flex flex-col gap-4" @submit.prevent="createCase">
-        <div class="grid gap-4 sm:grid-cols-[2fr_1fr]">
-          <FormField
-            label="Name"
-            :for="`${id}-name`"
-            hint="Where it is: Living room, left"
-            required
-          >
-            <InputText :id="`${id}-name`" v-model="newCase.name" maxlength="100" required />
-          </FormField>
-          <FormField label="Shelves" :for="`${id}-count`" hint="Each can be changed after">
-            <InputNumber
-              v-model="newCase.shelves"
-              :input-id="`${id}-count`"
-              :min="1"
-              :max="20"
-              show-buttons
-              button-layout="horizontal"
-              :allow-empty="false"
-              increment-button-aria-label="One shelf more"
-              decrement-button-aria-label="One shelf fewer"
-            />
-          </FormField>
-        </div>
-        <ShelfFields v-model="newCase.shelf" />
-        <FormField
-          v-if="newCase.shelves > 1"
-          label="Some shelves are another height"
-          :for="`${id}-apart`"
-          hint="A taller shelf at the bottom, say. The rest of each shelf is as measured above."
+    <KitDialog
+      v-model:open="newCaseOpen"
+      title="Add a bookcase"
+      submit-label="Add the bookcase"
+      :busy="creatingCase"
+      width="wide"
+      @submit="createCase"
+    >
+      <div class="grid gap-4 sm:grid-cols-[2fr_1fr]">
+        <KitFormField
+          :id="`${id}-name`"
+          v-slot="field"
+          label="Name"
+          hint="Where it is: Living room, left"
+          :error="caseMissing.errors.name"
+          required
         >
-          <ToggleSwitch v-model="newCase.apart" :input-id="`${id}-apart`" />
-        </FormField>
-        <PagePanel
-          v-if="newCase.apart && newCase.shelves > 1"
-          fieldset
-          title="Heights, from the top shelf down"
+          <KitTextField v-model="newCase.name" v-bind="field" maxlength="100" />
+        </KitFormField>
+        <KitFormField
+          :id="`${id}-count`"
+          v-slot="field"
+          label="Shelves"
+          hint="Each can be changed after"
         >
-          <div class="grid gap-4 sm:grid-cols-3">
-            <LengthField
-              v-for="(height, n) in newCase.heights"
-              :key="n"
-              :model-value="height"
-              :label="`Shelf ${n + 1}`"
-              required
-              @update:model-value="newCase.heights[n] = $event"
-            />
-          </div>
-        </PagePanel>
-      </form>
-      <template #footer>
-        <KitButton @click="newCaseOpen = false">Cancel</KitButton>
-        <KitButton
-          variant="primary"
-          type="submit"
-          :form="`${id}-case`"
-          :disabled="!newCase.name.trim() || !newShelves.every(measured)"
-          >Add the bookcase</KitButton
-        >
-      </template>
-    </Dialog>
-
-    <Dialog v-model:visible="caseOpen" modal header="Edit the bookcase" class="w-full max-w-lg">
-      <form
-        v-if="editingCase"
-        :id="`${id}-edit-case`"
-        class="flex flex-col gap-4"
-        @submit.prevent="saveCase"
+          <KitNumberField
+            :model-value="newCase.shelves"
+            v-bind="field"
+            :min="1"
+            :max="20"
+            @update:model-value="(v) => (newCase.shelves = v ?? 1)"
+          />
+        </KitFormField>
+      </div>
+      <ShelfFields v-model="newCase.shelf" :missing="!!caseMissing.errors.shelves" />
+      <KitFormField
+        v-if="newCase.shelves > 1"
+        :id="`${id}-apart`"
+        v-slot="field"
+        label="Some shelves are another height"
+        hint="A taller shelf at the bottom, say. The rest of each shelf is as measured above."
       >
-        <FormField label="Name" :for="`${id}-case-name`" required>
-          <InputText :id="`${id}-case-name`" v-model="editingCase.name" maxlength="100" required />
-        </FormField>
-        <FormField
+        <ToggleSwitch v-model="newCase.apart" :input-id="field.id" />
+      </KitFormField>
+      <PagePanel
+        v-if="newCase.apart && newCase.shelves > 1"
+        fieldset
+        title="Heights, from the top shelf down"
+      >
+        <div class="grid gap-4 sm:grid-cols-3">
+          <LengthField
+            v-for="(height, n) in newCase.heights"
+            :key="n"
+            :model-value="height"
+            :label="`Shelf ${n + 1}`"
+            :error="heightLacks(height)"
+            required
+            @update:model-value="newCase.heights[n] = $event"
+          />
+        </div>
+      </PagePanel>
+    </KitDialog>
+
+    <KitDialog
+      v-model:open="caseOpen"
+      title="Edit the bookcase"
+      submit-label="Save"
+      :busy="savingCase"
+      @submit="saveCase"
+    >
+      <template v-if="editingCase">
+        <KitFormField
+          :id="`${id}-case-name`"
+          v-slot="field"
+          label="Name"
+          :error="editMissing.errors.name"
+          required
+        >
+          <KitTextField v-model="editingCase.name" v-bind="field" maxlength="100" />
+        </KitFormField>
+        <KitFormField
+          :id="`${id}-case-position`"
+          v-slot="field"
           label="Place in the walk"
-          :for="`${id}-case-position`"
           :hint="`1 is the first bookcase the shelves run along, ${bookcases.length} the last.`"
         >
-          <InputNumber
-            v-model="editingCase.position"
-            :input-id="`${id}-case-position`"
+          <KitNumberField
+            :model-value="editingCase.position"
+            v-bind="field"
             :min="1"
             :max="bookcases.length"
-            show-buttons
-            button-layout="horizontal"
-            :allow-empty="false"
-            increment-button-aria-label="Later in the walk"
-            decrement-button-aria-label="Earlier in the walk"
+            @update:model-value="(v) => editingCase && (editingCase.position = v ?? 1)"
           />
-        </FormField>
-      </form>
-      <template #footer>
-        <KitButton @click="caseOpen = false">Cancel</KitButton>
-        <KitButton
-          variant="primary"
-          type="submit"
-          :form="`${id}-edit-case`"
-          :disabled="!editingCase?.name.trim()"
-          >Save</KitButton
-        >
+        </KitFormField>
       </template>
-    </Dialog>
+    </KitDialog>
 
-    <Dialog
-      v-model:visible="shelfOpen"
-      modal
-      :header="shelfEdit?.title ?? ''"
-      class="w-full max-w-2xl"
+    <KitDialog
+      v-model:open="shelfOpen"
+      :title="shelfEdit?.title ?? ''"
+      :submit-label="shelfEdit?.shelfId ? 'Save the shelf' : 'Add the shelf'"
+      :busy="savingShelf"
+      width="wide"
+      @submit="saveShelf"
     >
-      <form v-if="shelfEdit" :id="`${id}-shelf`" @submit.prevent="saveShelf">
-        <ShelfFields v-model="shelfEdit.shelf" />
-      </form>
-      <template #footer>
-        <KitButton @click="shelfOpen = false">Cancel</KitButton>
-        <KitButton
-          variant="primary"
-          type="submit"
-          :form="`${id}-shelf`"
-          :disabled="!shelfEdit || !measured(shelfEdit.shelf)"
-          >{{ shelfEdit?.shelfId ? 'Save the shelf' : 'Add the shelf' }}</KitButton
-        >
-      </template>
-    </Dialog>
+      <ShelfFields
+        v-if="shelfEdit"
+        v-model="shelfEdit.shelf"
+        :missing="!!shelfMissing.errors.shelf"
+      />
+    </KitDialog>
 
     <AreaDialog
       v-model:visible="areaOpen"
@@ -917,12 +937,7 @@ const whereItGoes = computed(() => (place.value ? placeLine(place.value, true) :
       @saved="savedAreas"
     />
 
-    <Dialog
-      v-model:visible="listOpen"
-      modal
-      :header="listing?.title ?? ''"
-      class="w-full max-w-2xl"
-    >
+    <KitDialog v-model:open="listOpen" :title="listing?.title ?? ''" width="wide">
       <DataTable
         v-if="listing"
         :ref="paged.table"
@@ -956,7 +971,7 @@ const whereItGoes = computed(() => (place.value ? placeLine(place.value, true) :
           </template>
         </Column>
       </DataTable>
-    </Dialog>
+    </KitDialog>
   </div>
 </template>
 

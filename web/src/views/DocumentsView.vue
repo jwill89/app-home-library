@@ -1,12 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { KitButton } from '@jwill89/shared-components-vue'
+import { KitButton, KitTextField } from '@jwill89/shared-components-vue'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
-import IconField from 'primevue/iconfield'
-import InputIcon from 'primevue/inputicon'
-import InputText from 'primevue/inputtext'
 import {
   faArrowsRotate,
   faMagnifyingGlass,
@@ -176,20 +173,18 @@ function open(r: DocumentRow) {
 
     <p v-if="progress" role="status" class="prose-text mb-4">{{ progress }}</p>
 
-    <IconField class="mb-4">
-      <InputIcon><FontAwesomeIcon :icon="faMagnifyingGlass" /></InputIcon>
-      <InputText
-        v-model="search"
-        type="search"
-        :placeholder="
-          session.isOwner
-            ? 'Title, author, journal, notes, or words in the files'
-            : 'Title, author, journal, subject, or abstract'
-        "
-        class="w-full"
-        aria-label="Search the papers"
-      />
-    </IconField>
+    <KitTextField
+      v-model="search"
+      type="search"
+      :placeholder="
+        session.isOwner
+          ? 'Title, author, journal, notes, or words in the files'
+          : 'Title, author, journal, subject, or abstract'
+      "
+      class="mb-4"
+      aria-label="Search the papers"
+      ><template #before><FontAwesomeIcon :icon="faMagnifyingGlass" /></template
+    ></KitTextField>
 
     <DataTable
       :ref="paged.table"

@@ -3,7 +3,6 @@ import { computed, onMounted, ref, useId } from 'vue'
 import { useRouter } from 'vue-router'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
-import InputText from 'primevue/inputtext'
 import SelectButton from 'primevue/selectbutton'
 import {
   faFileCode,
@@ -13,7 +12,7 @@ import {
 } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api, apiURL } from '@/api/client'
 import type { LogLevel, Passkey, SetupCode } from '@/types'
-import { confirm, KitButton } from '@jwill89/shared-components-vue'
+import { KitButton, KitFormField, KitTextField, confirm } from '@jwill89/shared-components-vue'
 import { day, logLevelLabel } from '@/app/format'
 import { librarySearch, librarySearchLink } from '@/app/libraryLink'
 import { logLevels, schemes } from '@/constants'
@@ -21,7 +20,6 @@ import { useLogLevel } from '@/composables/useLogLevel'
 import { useNotice } from '@/composables/useNotice'
 import { scheme } from '@/app/scheme'
 import { useSession } from '@/stores/session'
-import FormField from '@/components/FormField.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import PagePanel from '@/components/PagePanel.vue'
 import ShareLinks from '@/components/ShareLinks.vue'
@@ -124,10 +122,12 @@ const until = (s: string) =>
     </PageHeader>
 
     <PagePanel title="Appearance">
-      <FormField
+      <KitFormField
+        :id="`${id}-scheme`"
+        v-slot="field"
         label="Colors"
-        :for="`${id}-scheme`"
         hint="Kept on this device. Matching it follows its light or dark setting as that changes."
+        group
       >
         <SelectButton
           :id="`${id}-scheme`"
@@ -136,20 +136,21 @@ const until = (s: string) =>
           option-label="label"
           option-value="value"
           :allow-empty="false"
-          :aria-labelledby="`${id}-scheme-label`"
+          :aria-labelledby="field.labelledBy"
         />
-      </FormField>
+      </KitFormField>
     </PagePanel>
 
     <PagePanel title="Your library" class="mt-6">
-      <FormField
+      <KitFormField
+        :id="`${id}-library`"
+        v-slot="field"
         label="Library search"
-        :for="`${id}-library`"
         hint="Kept on this device. The page your library's databases open on, as EBSCO's does: research.ebsco.com/c/…/search. A paper's Find a copy searches it, and you sign in there with your card."
       >
-        <InputText
-          :id="`${id}-library`"
+        <KitTextField
           v-model="librarySearch"
+          v-bind="field"
           type="url"
           inputmode="url"
           autocomplete="off"
@@ -164,7 +165,7 @@ const until = (s: string) =>
         >
           {{ libraryProblem }}
         </p>
-      </FormField>
+      </KitFormField>
     </PagePanel>
 
     <PagePanel title="Passkeys" class="mt-6">
@@ -244,10 +245,12 @@ const until = (s: string) =>
     </PagePanel>
 
     <PagePanel title="Server log detail" class="mt-6">
-      <FormField
+      <KitFormField
+        :id="`${id}-log`"
+        v-slot="field"
         label="What the server writes to its log"
-        :for="`${id}-log`"
         hint="More detail helps find out what went wrong; it changes at once, for every device."
+        group
       >
         <SelectButton
           :id="`${id}-log`"
@@ -256,11 +259,11 @@ const until = (s: string) =>
           option-label="label"
           option-value="value"
           :allow-empty="false"
-          :aria-labelledby="`${id}-log-label`"
+          :aria-labelledby="field.labelledBy"
           class="flex-wrap"
           @update:model-value="chooseLogLevel"
         />
-      </FormField>
+      </KitFormField>
       <p v-if="logLevel.started.value" class="prose-text mt-2 text-sm text-ink-muted">
         A restart goes back to {{ logLevelLabel(logLevel.started.value).toLowerCase() }}, the detail
         the server started with.

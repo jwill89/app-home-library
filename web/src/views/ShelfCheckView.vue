@@ -1,18 +1,17 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useId } from 'vue'
-import { KitButton } from '@jwill89/shared-components-vue'
+import { KitButton, KitFormField, KitTextField } from '@jwill89/shared-components-vue'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
-import InputText from 'primevue/inputtext'
 import { api } from '@/api/client'
 import type { ShelfBook, ShelfPlan } from '@/types'
 import { scanNote, type ScanNote } from '@/app/barcodes'
 import { callNumberText, placeLine, today } from '@/app/format'
 import { messageOf } from '@/app/problem'
+import { useMissing } from '@/composables/useMissing'
 import { useNotice } from '@/composables/useNotice'
 import BarcodeScanner from '@/components/BarcodeScanner.vue'
 import CopyGoneDialog from '@/components/CopyGoneDialog.vue'
-import FormField from '@/components/FormField.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import PagePanel from '@/components/PagePanel.vue'
 
@@ -106,9 +105,17 @@ async function heard(code: string) {
 }
 
 const typed = ref('')
+const typedMissing = useMissing(() => ({
+  typed: typed.value.replace(/[\s-]/g, '') ? '' : 'Type a label or an ISBN first.',
+}))
 function submitTyped() {
+  if (!typedMissing.check()) {
+    return
+  }
   const code = typed.value.replace(/[\s-]/g, '')
   typed.value = ''
+  // Emptied for the next, with nothing missing to say.
+  typedMissing.clear()
   if (code) {
     void heard(code)
   }
@@ -152,19 +159,22 @@ const misplaced = (d: unknown) => d as Misplaced
         </p>
         <BarcodeScanner :note="note" @code="heard" />
         <form class="mt-4 flex max-w-lg flex-col gap-2" @submit.prevent="submitTyped">
-          <FormField label="Or type a label or an ISBN" :for="`${fid}-typed`">
+          <KitFormField
+            :id="`${fid}-typed`"
+            v-slot="field"
+            label="Or type a label or an ISBN"
+            :error="typedMissing.errors.typed"
+          >
             <div class="flex gap-2">
-              <InputText
-                :id="`${fid}-typed`"
+              <KitTextField
                 v-model="typed"
+                v-bind="field"
                 autocomplete="off"
                 class="min-w-0 flex-1 font-mono"
               />
-              <KitButton variant="primary" type="submit" :disabled="!typed.trim()"
-                >Check it</KitButton
-              >
+              <KitButton variant="primary" type="submit">Check it</KitButton>
             </div>
-          </FormField>
+          </KitFormField>
         </form>
         <p class="sr-only" role="status" aria-live="polite">{{ note?.text }}</p>
       </PagePanel>

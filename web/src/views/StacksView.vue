@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useId, watch } from 'vue'
 import { storeToRefs } from 'pinia'
-import { KitButton } from '@jwill89/shared-components-vue'
-import InputText from 'primevue/inputtext'
+import { KitButton, KitFormField, KitTextField } from '@jwill89/shared-components-vue'
 import Select from 'primevue/select'
 import { faMagnifyingGlassArrowRight } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api } from '@/api/client'
@@ -15,7 +14,6 @@ import { useFeed } from '@/composables/useFeed'
 import { useRemembered } from '@/composables/useRemembered'
 import { matching, useLibrary } from '@/stores/library'
 import { useSession } from '@/stores/session'
-import FormField from '@/components/FormField.vue'
 import LibraryTabs from '@/components/LibraryTabs.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import PulledBook from '@/components/PulledBook.vue'
@@ -74,18 +72,18 @@ const waiting = computed(
 )
 
 // Pulling a book off its shelf opens its details; putting it back stands it there again, with
-// the focus on it, where the reader was.
+// the focus on it, where the reader was: the dialog gives the focus back to what had it, and a
+// tap on a phone doesn't focus the spine it pulls.
 const pulledId = ref(0)
 const showing = ref(false)
 const pulled = computed(() => byId.value.get(pulledId.value) ?? null)
 function pull(bookId: number) {
+  document.getElementById(`spine-${String(bookId)}`)?.focus()
   pulledId.value = bookId
   showing.value = true
 }
 function putBack() {
-  const was = pulledId.value
   pulledId.value = 0
-  document.getElementById(`spine-${String(was)}`)?.focus()
 }
 
 // Finding a book on the shelves marks every one that matches, and Find next goes to each in
@@ -126,16 +124,16 @@ function next() {
     <PageHeader title="Stacks" :subtitle="loaded ? count(books.length, 'book') : ''" />
 
     <div class="mb-4 grid gap-3 md:grid-cols-[minmax(0,16rem)_minmax(0,1fr)] md:items-end">
-      <FormField label="Arrange by" :for="f('by')">
+      <KitFormField :id="f('by')" v-slot="field" label="Arrange by" group>
         <Select
           v-model="by"
-          :input-id="f('by')"
-          :aria-labelledby="`${f('by')}-label`"
+          :input-id="field.id"
+          :aria-labelledby="field.labelledBy"
           :options="choices"
           option-label="label"
           option-value="value"
         />
-      </FormField>
+      </KitFormField>
       <form
         v-if="by !== 'bookcases'"
         role="search"
@@ -144,15 +142,15 @@ function next() {
         @submit.prevent="next"
       >
         <div class="min-w-0 flex-1">
-          <FormField label="Find on the shelves" :for="f('find')">
-            <InputText
-              :id="f('find')"
+          <KitFormField :id="f('find')" v-slot="field" label="Find on the shelves">
+            <KitTextField
               v-model="query"
+              v-bind="field"
               type="search"
               class="w-full"
               placeholder="Title, author, subject, series, ISBN"
             />
-          </FormField>
+          </KitFormField>
         </div>
         <KitButton type="submit"
           ><template #icon><FontAwesomeIcon :icon="faMagnifyingGlassArrowRight" /></template>Find

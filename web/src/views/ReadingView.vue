@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useId } from 'vue'
+import { KitFormField } from '@jwill89/shared-components-vue'
 import { storeToRefs } from 'pinia'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
@@ -10,7 +11,6 @@ import { calendarDate, count } from '@/app/format'
 import { useLibrary } from '@/stores/library'
 import { useNotice } from '@/composables/useNotice'
 import BookCover from '@/components/BookCover.vue'
-import FormField from '@/components/FormField.vue'
 import LibraryTabs from '@/components/LibraryTabs.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import PagePanel from '@/components/PagePanel.vue'
@@ -91,16 +91,16 @@ const read = (d: unknown) => d as FinishedRead
       </PagePanel>
 
       <PagePanel v-if="years.length" title="Finished">
-        <FormField label="Year" :for="`${id}-year`" class="mb-4 max-w-xs">
+        <KitFormField :id="`${id}-year`" v-slot="field" label="Year" class="mb-4 max-w-xs" group>
           <Select
             v-model="year"
-            :input-id="`${id}-year`"
-            :aria-labelledby="`${id}-year-label`"
+            :input-id="field.id"
+            :aria-labelledby="field.labelledBy"
             :options="years"
             option-label="label"
             option-value="value"
           />
-        </FormField>
+        </KitFormField>
         <DataTable :value="inYear" :data-key="(r: FinishedRead) => `${r.bookId}-${r.finishedOn}`">
           <Column header="Book">
             <template #body="{ data }">

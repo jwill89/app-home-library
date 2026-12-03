@@ -165,7 +165,7 @@ function cancel() {
         </p>
       </PagePanel>
       <div class="flex flex-wrap gap-2">
-        <KitButton variant="primary" type="submit" :loading="busy" :disabled="!doc.title.trim()">{{
+        <KitButton variant="primary" type="submit" :loading="busy">{{
           id ? 'Save the paper' : 'Add the paper'
         }}</KitButton>
         <KitButton @click="cancel">Cancel</KitButton>

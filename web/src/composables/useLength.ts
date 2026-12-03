@@ -9,14 +9,14 @@ import { useUnits } from '@/stores/units'
 export function useLength(
   get: () => number,
   set: (mm: number) => void,
-): WritableComputedRef<number | null> {
+): WritableComputedRef<number | undefined> {
   const units = useUnits()
-  const typed = ref<number | null>(null)
+  const typed = ref<number>()
   return computed({
     get: () => {
       const mm = get()
       if (!mm) {
-        return null
+        return undefined
       }
       if (typed.value && fromUnit(typed.value, units.unit) === mm) {
         return typed.value

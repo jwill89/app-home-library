@@ -140,8 +140,12 @@ test('a link of one paper alone: the visitor has that paper, and no books', asyn
   await dialog.getByLabel(/^Who it is for/).fill('Reading group')
   await dialog.getByRole('group', { name: 'Books' }).getByRole('button', { name: 'None' }).click()
   await dialog.getByRole('group', { name: 'Papers' }).getByRole('button', { name: 'Some' }).click()
-  // Nothing chosen yet: the link waits, and says why.
-  await expect(dialog.getByRole('button', { name: 'Make the link' })).toBeDisabled()
+  // Nothing chosen yet: making the link says what it still needs, and makes none.
+  await dialog.getByRole('button', { name: 'Make the link' }).click()
+  await expect(dialog.getByRole('alert')).toHaveText(
+    'Choose a course or a paper to share, or share every paper or none.',
+  )
+  await expect(dialog.getByRole('textbox', { name: 'Link' })).toHaveCount(0)
   await dialog.getByLabel('And these papers').fill('Shared Alone')
   await page.getByRole('option', { name: /A Paper Shared Alone/ }).click()
   await expect(

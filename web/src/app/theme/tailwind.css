@@ -123,13 +123,10 @@
 
 @layer components {
   /* Every control is at least the target size, whatever points at it. */
-  .p-button,
   .p-inputtext,
   .p-select,
   .p-select-option,
-  .p-autocomplete-option,
   .p-togglebutton,
-  .p-inputnumber-button,
   .p-paginator-first,
   .p-paginator-prev,
   .p-paginator-page,
@@ -205,31 +202,12 @@
     height: var(--spacing-target);
   }
 
-  /* A number field is as wide as the field it is in: left alone its input keeps the width
-     of twenty characters and runs out of a narrow column. */
-  .p-inputnumber-input {
-    flex: 1 1 auto;
-    width: 1%;
-    min-width: 0;
-  }
+  /* PrimeVue's motion where the device asks for less. A list of choices comes and goes through
+     Vue's transitions, which wait for the animation to end, so it keeps a fade in place of
+     growing or sliding. Colors that change on hover, focus or choosing fade as they do, moving
+     nothing. */
 
-  /* PrimeVue's motion where the device asks for less. A dialog and a list of choices come and
-     go through Vue's transitions, which wait for the animation to end, so each keeps a fade in
-     place of growing or sliding. Colors that change on hover, focus or choosing fade as they
-     do, moving nothing. */
-
-  /* A dialog fades in and out without growing. */
-  @media (prefers-reduced-motion: reduce) {
-    .p-dialog-enter-active {
-      animation-name: fade-in;
-    }
-
-    .p-dialog-leave-active {
-      animation-name: fade-out;
-    }
-  }
-
-  /* A select's or a search's list of choices fades in and out without growing. */
+  /* A select's list of choices fades in and out without growing. */
   @media (prefers-reduced-motion: reduce) {
     .p-anchored-overlay-enter-active {
       animation-name: fade-in;

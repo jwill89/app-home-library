@@ -1,22 +1,21 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useId } from 'vue'
 import { useRouter } from 'vue-router'
-import InputText from 'primevue/inputtext'
 import { faPlus } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api, isOffline } from '@/api/client'
 import type { CopyInput, Scan } from '@/types'
 import { emptyCopy } from '@/app/book'
-import { confirm, KitButton } from '@jwill89/shared-components-vue'
+import { KitButton, KitFormField, KitTextField, confirm } from '@jwill89/shared-components-vue'
 import { scanNote, type ScanNote } from '@/app/barcodes'
 import { day, scanStatusLabel } from '@/app/format'
 import { useLibrary } from '@/stores/library'
 import { useFeed } from '@/composables/useFeed'
 import { messageOf } from '@/app/problem'
+import { useMissing } from '@/composables/useMissing'
 import { useNotice } from '@/composables/useNotice'
 import { lastSectionKey, recall, remember } from '@/composables/useRemembered'
 import BarcodeScanner from '@/components/BarcodeScanner.vue'
 import CopyFields from '@/components/CopyFields.vue'
-import FormField from '@/components/FormField.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import PagePanel from '@/components/PagePanel.vue'
 import ScanList from '@/components/ScanList.vue'
@@ -138,12 +137,17 @@ async function checkOffline(code: string) {
   tell(`In your library: ${row.title}${since}`, 'good')
 }
 
+const typedMissing = useMissing(() => ({
+  typed: typed.value.replace(/[\s-]/g, '') ? '' : 'Type an ISBN first.',
+}))
 function submitTyped() {
   const code = typed.value.replace(/[\s-]/g, '')
-  if (!code) {
+  if (!typedMissing.check()) {
     return
   }
   typed.value = ''
+  // Emptied for the next, with nothing missing to say.
+  typedMissing.clear()
   void heard(code)
 }
 
@@ -291,20 +295,23 @@ onMounted(async () => {
       <BarcodeScanner :note="note" @code="heard" />
       <p v-if="counts" class="mt-3 text-sm font-semibold">{{ counts }}</p>
       <form class="mt-4 flex max-w-lg flex-col gap-2" @submit.prevent="submitTyped">
-        <FormField label="Or type the ISBN" :for="`${id}-typed`">
+        <KitFormField
+          :id="`${id}-typed`"
+          v-slot="field"
+          label="Or type the ISBN"
+          :error="typedMissing.errors.typed"
+        >
           <div class="flex gap-2">
-            <InputText
-              :id="`${id}-typed`"
+            <KitTextField
               v-model="typed"
+              v-bind="field"
               inputmode="numeric"
               autocomplete="off"
               class="min-w-0 flex-1 font-mono"
             />
-            <KitButton variant="primary" type="submit" :disabled="!typed.trim()"
-              >Add to the list</KitButton
-            >
+            <KitButton variant="primary" type="submit">Add to the list</KitButton>
           </div>
-        </FormField>
+        </KitFormField>
       </form>
       <p class="sr-only" role="status" aria-live="polite">{{ note?.text }}</p>
     </PagePanel>

@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import { computed, useId } from 'vue'
-import InputNumber from 'primevue/inputnumber'
-import InputText from 'primevue/inputtext'
-import Select from 'primevue/select'
+import {
+  KitFormField,
+  KitNumberField,
+  KitSelect,
+  KitTextField,
+  KitTextarea,
+} from '@jwill89/shared-components-vue'
 import SelectButton from 'primevue/selectbutton'
-import Textarea from 'primevue/textarea'
 import ToggleSwitch from 'primevue/toggleswitch'
 import type { CopyInput } from '@/types'
 import { acquiredAs, conditions, dustJackets } from '@/constants'
-import FormField from './FormField.vue'
 
 // The one copy form: where this physical book came from and what shape it is in. Brief, it is
 // what a batch of copies shares: their section and whether they were bought new or used.
@@ -19,86 +21,83 @@ const id = useId()
 const f = (name: string) => `${id}-${name}`
 
 // The price is kept in cents, with -1 for not known; the field shows dollars or nothing.
-const dollars = computed<number | null>({
-  get: () => (copy.value.priceCents < 0 ? null : copy.value.priceCents / 100),
+const dollars = computed<number | undefined>({
+  get: () => (copy.value.priceCents < 0 ? undefined : copy.value.priceCents / 100),
   set: (v) => {
-    copy.value.priceCents = v === null ? -1 : Math.round(v * 100)
+    copy.value.priceCents = v === undefined ? -1 : Math.round(v * 100)
   },
 })
 </script>
 
 <template>
   <div class="grid gap-4 md:grid-cols-2">
-    <FormField
+    <KitFormField
+      :id="f('section')"
+      v-slot="field"
       label="Section"
-      :for="f('section')"
       :hint="
         brief
           ? 'Optional. The books added now go in this section.'
           : 'Where it is shelved: Fiction, Nonfiction, …'
       "
     >
-      <InputText :id="f('section')" v-model="copy.section" :list="f('sections')" />
+      <KitTextField v-model="copy.section" v-bind="field" :list="f('sections')" />
       <datalist :id="f('sections')">
         <option v-for="s in sections ?? []" :key="s" :value="s" />
       </datalist>
-    </FormField>
-    <FormField label="Bought" :for="f('as')">
+    </KitFormField>
+    <KitFormField :id="f('as')" v-slot="field" label="Bought" group>
       <SelectButton
-        :id="f('as')"
+        :id="field.id"
         v-model="copy.acquiredAs"
-        :aria-labelledby="`${f('as')}-label`"
+        :aria-labelledby="field.labelledBy"
         :options="acquiredAs"
         option-label="label"
         option-value="value"
         :allow-empty="false"
       />
-    </FormField>
+    </KitFormField>
     <template v-if="!brief">
-      <FormField label="Acquired on" :for="f('on')">
-        <InputText :id="f('on')" v-model="copy.acquiredOn" type="date" />
-      </FormField>
-      <FormField label="From" :for="f('from')" hint="A shop, a person, a course bookstore">
-        <InputText :id="f('from')" v-model="copy.acquiredFrom" />
-      </FormField>
-      <FormField label="Price paid" :for="f('price')">
-        <InputNumber
+      <KitFormField :id="f('on')" v-slot="field" label="Acquired on">
+        <KitTextField v-model="copy.acquiredOn" v-bind="field" type="date" />
+      </KitFormField>
+      <KitFormField
+        :id="f('from')"
+        v-slot="field"
+        label="From"
+        hint="A shop, a person, a course bookstore"
+      >
+        <KitTextField v-model="copy.acquiredFrom" v-bind="field" />
+      </KitFormField>
+      <KitFormField :id="f('price')" v-slot="field" label="Price paid">
+        <KitNumberField
           v-model="dollars"
-          :input-id="f('price')"
-          mode="currency"
-          currency="USD"
+          v-bind="field"
           :min="0"
+          :step="0.01"
+          :format-options="{ style: 'currency', currency: 'USD' }"
         />
-      </FormField>
-      <FormField label="Condition" :for="f('condition')">
-        <Select
-          v-model="copy.condition"
-          :input-id="f('condition')"
-          :aria-labelledby="`${f('condition')}-label`"
-          :options="conditions"
-          option-label="label"
-          option-value="value"
-        />
-      </FormField>
-      <FormField label="Dust jacket" :for="f('jacket')">
-        <Select
-          v-model="copy.dustJacket"
-          :input-id="f('jacket')"
-          :aria-labelledby="`${f('jacket')}-label`"
-          :options="dustJackets"
-          option-label="label"
-          option-value="value"
-        />
-      </FormField>
-      <FormField label="Signed" :for="f('signed')">
-        <ToggleSwitch v-model="copy.signed" :input-id="f('signed')" />
-      </FormField>
-      <FormField label="Location" :for="f('location')" hint="Room, bookcase, or shelf">
-        <InputText :id="f('location')" v-model="copy.location" />
-      </FormField>
-      <FormField label="Notes" :for="f('notes')" class="md:col-span-2">
-        <Textarea :id="f('notes')" v-model="copy.notes" rows="2" auto-resize />
-      </FormField>
+      </KitFormField>
+      <KitFormField :id="f('condition')" v-slot="field" label="Condition">
+        <KitSelect v-model="copy.condition" v-bind="field" :options="conditions" />
+      </KitFormField>
+      <KitFormField :id="f('jacket')" v-slot="field" label="Dust jacket">
+        <KitSelect v-model="copy.dustJacket" v-bind="field" :options="dustJackets" />
+      </KitFormField>
+      <KitFormField :id="f('signed')" v-slot="field" label="Signed">
+        <ToggleSwitch v-model="copy.signed" :input-id="field.id" />
+      </KitFormField>
+      <KitFormField
+        :id="f('location')"
+        v-slot="field"
+        label="Location"
+        hint="Room, bookcase, or shelf"
+      >
+        <KitTextField v-model="copy.location" v-bind="field" />
+      </KitFormField>
+      <KitFormField :id="f('notes')" v-slot="field" label="Notes" class="md:col-span-2">
+        <KitTextarea v-model="copy.notes" v-bind="field" :rows="2" grow />
+      </KitFormField>
     </template>
   </div>
 </template>

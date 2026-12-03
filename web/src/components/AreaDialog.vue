@@ -1,17 +1,20 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue'
-import { KitButton } from '@jwill89/shared-components-vue'
-import Dialog from 'primevue/dialog'
-import InputText from 'primevue/inputtext'
-import Select from 'primevue/select'
+import {
+  KitButton,
+  KitDialog,
+  KitFormField,
+  KitSelect,
+  KitTextField,
+} from '@jwill89/shared-components-vue'
 import SelectButton from 'primevue/selectbutton'
 import { api } from '@/api/client'
 import type { Area, AreaInput, Bookcase } from '@/types'
 import { areaKeyText, shelfNumbers } from '@/app/format'
 import { areaKeys, categories } from '@/constants'
+import { useMissing } from '@/composables/useMissing'
 import { useNotice } from '@/composables/useNotice'
 import { useStaleSave } from '@/composables/useStaleSave'
-import FormField from './FormField.vue'
 import LengthField from './LengthField.vue'
 import PagePanel from './PagePanel.vue'
 import TagInput from './TagInput.vue'
@@ -63,6 +66,7 @@ watch(open, async (now) => {
   if (!now) {
     return
   }
+  missing.clear()
   form.value = props.area ? areaForm(props.area) : blank()
   const { data } = await api.GET('/choices')
   authors.value = data?.authors ?? []
@@ -120,8 +124,13 @@ function elsewhere(b: Bookcase): string {
   return parts.length ? `Already: ${parts.join('; ')}.` : ''
 }
 
+const missing = useMissing(() => ({ name: form.value.name.trim() ? '' : 'Give the area a name.' }))
+
 const busy = ref(false)
 async function save() {
+  if (!missing.check()) {
+    return
+  }
   busy.value = true
   const a = props.area
   const { data, error } = a
@@ -155,16 +164,25 @@ async function save() {
 </script>
 
 <template>
-  <Dialog
-    v-model:visible="open"
-    modal
-    :header="area ? `Edit ${area.name}` : 'Add an area'"
-    class="w-full max-w-2xl"
+  <KitDialog
+    v-model:open="open"
+    :title="area ? `Edit ${area.name}` : 'Add an area'"
+    :submit-label="area ? 'Save the area' : 'Add the area'"
+    :busy="busy"
+    width="wide"
+    @submit="save"
   >
-    <form :id="`${id}-area`" class="flex flex-col gap-4" @submit.prevent="save">
-      <FormField label="Name" :for="`${id}-name`" hint="Nonfiction, Manga, Tall books" required>
-        <InputText :id="`${id}-name`" v-model="form.name" maxlength="100" required />
-      </FormField>
+    <div class="flex flex-col gap-4">
+      <KitFormField
+        :id="`${id}-name`"
+        v-slot="field"
+        label="Name"
+        hint="Nonfiction, Manga, Tall books"
+        :error="missing.errors.name"
+        required
+      >
+        <KitTextField v-model="form.name" v-bind="field" maxlength="100" />
+      </KitFormField>
 
       <PagePanel fieldset title="Which books it takes">
         <p class="prose-text mb-3 text-sm text-ink-muted">
@@ -172,53 +190,60 @@ async function save() {
           area with no rules takes whatever no area before it does.
         </p>
         <div class="flex flex-col gap-4">
-          <FormField label="Categories" :for="`${id}-categories`">
+          <KitFormField :id="`${id}-categories`" v-slot="field" label="Categories" group>
             <SelectButton
-              :id="`${id}-categories`"
+              :id="field.id"
               v-model="form.categories"
               :options="categoryOptions"
               option-label="label"
               option-value="value"
               multiple
-              :aria-labelledby="`${id}-categories-label`"
+              :aria-labelledby="field.labelledBy"
               class="flex-wrap"
             />
-          </FormField>
+          </KitFormField>
           <div class="grid gap-4 sm:grid-cols-2">
-            <FormField
+            <KitFormField
+              :id="`${id}-from`"
+              v-slot="field"
               label="Dewey from"
-              :for="`${id}-from`"
               hint="Like 500. A book without one is estimated from its LC class."
             >
-              <InputText :id="`${id}-from`" v-model="form.deweyFrom" inputmode="decimal" />
-            </FormField>
-            <FormField label="Dewey to" :for="`${id}-to`" hint="Like 599: takes 599.9 too.">
-              <InputText :id="`${id}-to`" v-model="form.deweyTo" inputmode="decimal" />
-            </FormField>
+              <KitTextField v-model="form.deweyFrom" v-bind="field" inputmode="decimal" />
+            </KitFormField>
+            <KitFormField
+              :id="`${id}-to`"
+              v-slot="field"
+              label="Dewey to"
+              hint="Like 599: takes 599.9 too."
+            >
+              <KitTextField v-model="form.deweyTo" v-bind="field" inputmode="decimal" />
+            </KitFormField>
           </div>
-          <FormField
+          <KitFormField
+            :id="`${id}-subject`"
+            v-slot="field"
             label="Subject heading has"
-            :for="`${id}-subject`"
             hint="Words in one of a book's subject headings, like World War"
           >
-            <InputText :id="`${id}-subject`" v-model="form.subject" maxlength="100" />
-          </FormField>
-          <FormField label="By these authors" :for="`${id}-authors`">
+            <KitTextField v-model="form.subject" v-bind="field" maxlength="100" />
+          </KitFormField>
+          <KitFormField :id="`${id}-authors`" v-slot="field" label="By these authors">
             <TagInput
               v-model="form.authors"
-              :input-id="`${id}-authors`"
+              v-bind="field"
               :suggestions="authors"
               placeholder="Type a name, then Enter"
             />
-          </FormField>
-          <FormField label="In these series" :for="`${id}-series`">
+          </KitFormField>
+          <KitFormField :id="`${id}-series`" v-slot="field" label="In these series">
             <TagInput
               v-model="form.series"
-              :input-id="`${id}-series`"
+              v-bind="field"
               :suggestions="seriesNames"
               placeholder="Type a series, then Enter"
             />
-          </FormField>
+          </KitFormField>
           <div class="grid gap-4 sm:grid-cols-2">
             <LengthField v-model="form.minHeightMm" label="At least this tall" />
             <LengthField v-model="form.maxHeightMm" label="No taller than" />
@@ -229,21 +254,19 @@ async function save() {
       <PagePanel fieldset title="Their order on the shelves">
         <ol class="flex flex-col gap-3">
           <li v-for="(k, i) in order" :key="k" class="flex flex-wrap items-end gap-x-2">
-            <FormField
+            <KitFormField
+              :id="`${id}-key-${i}`"
+              v-slot="field"
               :label="i ? 'Then by' : 'Order by'"
-              :for="`${id}-key-${i}`"
               class="w-full sm:w-auto sm:grow"
             >
-              <Select
+              <KitSelect
                 :model-value="k"
-                :input-id="`${id}-key-${i}`"
-                :aria-labelledby="`${id}-key-${i}-label`"
+                v-bind="field"
                 :options="unused(k)"
-                option-label="label"
-                option-value="value"
-                @update:model-value="setKey(i, $event)"
+                @update:model-value="(v) => v && setKey(i, v)"
               />
-            </FormField>
+            </KitFormField>
             <KitButton
               variant="quiet"
               :aria-label="`Move ${keyLabel(k)} up`"
@@ -277,38 +300,29 @@ async function save() {
           Add a bookcase first; its shelves can then be given to the area.
         </p>
         <div class="flex flex-col gap-4">
-          <FormField
+          <KitFormField
             v-for="b in bookcases"
+            :id="`${id}-case-${b.id}`"
+            v-slot="field"
             :key="b.id"
             :label="b.name"
-            :for="`${id}-case-${b.id}`"
             :hint="elsewhere(b) || 'Shelves numbered from the top.'"
+            group
           >
             <SelectButton
-              :id="`${id}-case-${b.id}`"
+              :id="field.id"
               :model-value="chosenIn(b)"
               :options="shelvesIn(b)"
               option-label="label"
               option-value="value"
               multiple
-              :aria-labelledby="`${id}-case-${b.id}-label`"
+              :aria-labelledby="field.labelledBy"
               class="flex-wrap"
               @update:model-value="choose(b, $event)"
             />
-          </FormField>
+          </KitFormField>
         </div>
       </PagePanel>
-    </form>
-    <template #footer>
-      <KitButton @click="open = false">Cancel</KitButton>
-      <KitButton
-        variant="primary"
-        type="submit"
-        :form="`${id}-area`"
-        :loading="busy"
-        :disabled="!form.name.trim()"
-        >{{ area ? 'Save the area' : 'Add the area' }}</KitButton
-      >
-    </template>
-  </Dialog>
+    </div>
+  </KitDialog>
 </template>

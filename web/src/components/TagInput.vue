@@ -1,11 +1,17 @@
 <script setup lang="ts">
 import { ref, useId } from 'vue'
-import InputText from 'primevue/inputtext'
+import { KitTextField } from '@jwill89/shared-components-vue'
 import { faXmark } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 
 // A list of names typed one at a time (Enter or a comma adds one), with the names already
-// in use offered as the owner types.
-const props = defineProps<{ suggestions?: string[]; placeholder?: string; inputId?: string }>()
+// in use offered as the owner types. It takes a field's binding as the kit's controls do.
+defineProps<{
+  suggestions?: string[]
+  placeholder?: string
+  id?: string
+  describedBy?: string
+  invalid?: boolean
+}>()
 const model = defineModel<string[] | null>({ required: true })
 
 const draft = ref('')
@@ -47,12 +53,13 @@ function key(e: KeyboardEvent) {
         </button>
       </li>
     </ul>
-    <InputText
-      :id="props.inputId"
+    <KitTextField
+      :id="id"
       v-model="draft"
+      :described-by="describedBy"
+      :invalid="invalid"
       :list="listId"
       :placeholder="placeholder"
-      class="w-full"
       @keydown="key"
       @blur="add"
     />

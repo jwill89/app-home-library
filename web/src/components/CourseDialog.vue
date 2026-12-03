@@ -1,17 +1,19 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue'
-import { KitButton } from '@jwill89/shared-components-vue'
-import Dialog from 'primevue/dialog'
-import InputNumber from 'primevue/inputnumber'
-import InputText from 'primevue/inputtext'
-import Select from 'primevue/select'
-import Textarea from 'primevue/textarea'
+import {
+  KitDialog,
+  KitFormField,
+  KitNumberField,
+  KitSelect,
+  KitTextField,
+  KitTextarea,
+} from '@jwill89/shared-components-vue'
 import { api } from '@/api/client'
 import type { Choices, Course, CourseDetail, CourseInput } from '@/types'
 import { levels, terms } from '@/constants'
+import { useMissing } from '@/composables/useMissing'
 import { useNotice } from '@/composables/useNotice'
 import { useStaleSave } from '@/composables/useStaleSave'
-import FormField from './FormField.vue'
 
 // The one course form, for a new course and for changing one.
 const props = defineProps<{ course?: Course | null }>()
@@ -53,21 +55,28 @@ watch(open, async (v) => {
   if (!v) {
     return
   }
+  missing.clear()
   input.value = props.course ? courseInput(props.course) : blank()
   const { data } = await api.GET('/choices')
   choices.value = data ?? null
 })
 
 // The year is kept as 0 when not known; the field shows nothing.
-const year = computed<number | null>({
-  get: () => input.value.year || null,
+const year = computed<number | undefined>({
+  get: () => input.value.year || undefined,
   set: (v) => {
     input.value.year = v ?? 0
   },
 })
-const ready = computed(() => input.value.title.trim() !== '' || input.value.number.trim() !== '')
+const missing = useMissing(() => ({
+  title:
+    input.value.title.trim() || input.value.number.trim() ? '' : 'Give it a title or a number.',
+}))
 
 async function save() {
+  if (!missing.check()) {
+    return
+  }
   busy.value = true
   const { data, error } = props.course
     ? await api.PUT('/courses/{id}', {
@@ -101,18 +110,20 @@ async function save() {
 </script>
 
 <template>
-  <Dialog
-    v-model:visible="open"
-    modal
-    :header="course ? 'Edit the course' : 'Add a course'"
-    class="w-full max-w-2xl"
+  <KitDialog
+    v-model:open="open"
+    :title="course ? 'Edit the course' : 'Add a course'"
+    :submit-label="course ? 'Save the course' : 'Add the course'"
+    :busy="busy"
+    width="wide"
+    @submit="save"
   >
-    <form :id="f('form')" class="grid gap-4 md:grid-cols-2" @submit.prevent="save">
+    <div class="grid gap-4 md:grid-cols-2">
       <div class="grid grid-cols-[1fr_1fr] gap-4">
-        <FormField label="Department" :for="f('dept')" hint="MATH, ENGL">
-          <InputText
-            :id="f('dept')"
+        <KitFormField :id="f('dept')" v-slot="field" label="Department" hint="MATH, ENGL">
+          <KitTextField
             v-model="input.department"
+            v-bind="field"
             :list="f('depts')"
             maxlength="40"
             autocapitalize="characters"
@@ -120,81 +131,58 @@ async function save() {
           <datalist :id="f('depts')">
             <option v-for="d in choices?.departments ?? []" :key="d" :value="d" />
           </datalist>
-        </FormField>
-        <FormField label="Number" :for="f('number')" hint="241, 101H">
-          <InputText :id="f('number')" v-model="input.number" maxlength="20" />
-        </FormField>
+        </KitFormField>
+        <KitFormField :id="f('number')" v-slot="field" label="Number" hint="241, 101H">
+          <KitTextField v-model="input.number" v-bind="field" maxlength="20" />
+        </KitFormField>
       </div>
-      <FormField
+      <KitFormField
+        :id="f('title')"
+        v-slot="field"
         label="Title"
-        :for="f('title')"
         hint="A course needs a title or a number."
+        :error="missing.errors.title"
         :required="!input.number.trim()"
       >
-        <InputText :id="f('title')" v-model="input.title" maxlength="300" />
-      </FormField>
+        <KitTextField v-model="input.title" v-bind="field" maxlength="300" />
+      </KitFormField>
       <div class="grid grid-cols-[1fr_1fr] gap-4">
-        <FormField label="Season" :for="f('term')">
-          <Select
-            v-model="input.term"
-            :input-id="f('term')"
-            :aria-labelledby="`${f('term')}-label`"
-            :options="terms"
-            option-label="label"
-            option-value="value"
-          />
-        </FormField>
-        <FormField label="Year" :for="f('year')">
-          <InputNumber
+        <KitFormField :id="f('term')" v-slot="field" label="Season">
+          <KitSelect v-model="input.term" v-bind="field" :options="terms" />
+        </KitFormField>
+        <KitFormField :id="f('year')" v-slot="field" label="Year">
+          <KitNumberField
             v-model="year"
-            :input-id="f('year')"
-            :use-grouping="false"
+            v-bind="field"
             :min="1900"
             :max="2100"
+            :format-options="{ useGrouping: false }"
           />
-        </FormField>
+        </KitFormField>
       </div>
-      <FormField label="Level" :for="f('level')">
-        <Select
-          v-model="input.level"
-          :input-id="f('level')"
-          :aria-labelledby="`${f('level')}-label`"
-          :options="levels"
-          option-label="label"
-          option-value="value"
-        />
-      </FormField>
-      <FormField label="School" :for="f('school')">
-        <InputText :id="f('school')" v-model="input.school" :list="f('schools')" maxlength="200" />
+      <KitFormField :id="f('level')" v-slot="field" label="Level">
+        <KitSelect v-model="input.level" v-bind="field" :options="levels" />
+      </KitFormField>
+      <KitFormField :id="f('school')" v-slot="field" label="School">
+        <KitTextField v-model="input.school" v-bind="field" :list="f('schools')" maxlength="200" />
         <datalist :id="f('schools')">
           <option v-for="s in choices?.schools ?? []" :key="s" :value="s" />
         </datalist>
-      </FormField>
-      <FormField label="Instructor" :for="f('instructor')">
-        <InputText
-          :id="f('instructor')"
+      </KitFormField>
+      <KitFormField :id="f('instructor')" v-slot="field" label="Instructor">
+        <KitTextField
           v-model="input.instructor"
+          v-bind="field"
           :list="f('instructors')"
           maxlength="200"
         />
         <datalist :id="f('instructors')">
           <option v-for="i in choices?.instructors ?? []" :key="i" :value="i" />
         </datalist>
-      </FormField>
-      <FormField label="Notes" :for="f('notes')" class="md:col-span-2">
-        <Textarea :id="f('notes')" v-model="input.notes" rows="2" maxlength="5000" auto-resize />
-      </FormField>
-    </form>
-    <template #footer>
-      <KitButton @click="open = false">Cancel</KitButton>
-      <KitButton
-        variant="primary"
-        type="submit"
-        :form="f('form')"
-        :loading="busy"
-        :disabled="!ready"
-        >{{ course ? 'Save the course' : 'Add the course' }}</KitButton
-      >
-    </template>
-  </Dialog>
+      </KitFormField>
+      <KitFormField :id="f('notes')" v-slot="field" label="Notes" class="md:col-span-2">
+        <KitTextarea v-model="input.notes" v-bind="field" :rows="2" maxlength="5000" grow />
+      </KitFormField>
+    </div>
+  </KitDialog>
 </template>

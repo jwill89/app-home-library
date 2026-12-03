@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { KitButton } from '@jwill89/shared-components-vue'
+import { KitButton, KitDialog } from '@jwill89/shared-components-vue'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
-import Dialog from 'primevue/dialog'
 import { api } from '@/api/client'
 import type { DocProposal } from '@/types'
 import { calendarDate, listed } from '@/app/format'
@@ -50,8 +49,8 @@ function choose(p: DocProposal) {
 </script>
 
 <template>
-  <Dialog v-model:visible="open" modal header="Find the DOI" class="w-full max-w-2xl">
-    <p class="prose-text mb-4">
+  <KitDialog v-model:open="open" title="Find the DOI" width="wide">
+    <p class="prose-text">
       The papers Crossref has closest to “{{ title }}”<template v-if="author">
         by {{ author }}</template
       >. Choose the one it is: its DOI fills in what the form still lacks.
@@ -97,5 +96,5 @@ function choose(p: DocProposal) {
     <template #footer>
       <KitButton @click="open = false">None of these</KitButton>
     </template>
-  </Dialog>
+  </KitDialog>
 </template>

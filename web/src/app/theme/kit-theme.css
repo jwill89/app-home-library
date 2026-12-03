@@ -26,7 +26,7 @@
   /* A toast starts below the app's bar. */
   --kit-toast-inset-top: var(--spacing-bar);
 
-  /* Over PrimeVue's dialogs, which start at 1100, until the last of them is the kit's. */
+  /* Over PrimeVue's lists of choices, which start at 1000, until the last of them is the kit's. */
   --kit-layer-dialog: 2050;
   --kit-layer-toast: 2060;
   --kit-layer-popup: 2070;

@@ -14,6 +14,9 @@ What changes in Home Library, release by release. The format is [Keep a Changelo
 - Buttons have a new look, with their words in bold. A button that removes something, such as a row's Remove, is drawn in the accent color like the other plain buttons; the question it asks first keeps the red.
 - The focus ring around a button, link or other control is thicker, 3 pixels instead of 2.
 - The label list's "Show only these" and the camera's light are filled in while they are on, like the Library's category buttons.
+- Fields and dialogs have a new look: a field's label is in bold, and a dialog's help sits under its title. The lists of choices in a dialog, such as a copy's condition or a course's season, open in the same look, and a course to put a book on, or to add to a share link, is found by typing in its field, as a book or a paper is.
+- A form's save button can be pressed before the form is filled in, where it was grayed out: it then says what is missing beside each field, such as "Say who has it." on a loan, and goes to the first field that needs something.
+- A number field, such as a book's pages or a shelf's width, has − and + buttons on either side. On a phone, a book's height, width and thickness stand one above another, to leave each number room between them.
 
 ### Fixed
 
