@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, useTemplateRef } from 'vue'
-import Button from 'primevue/button'
+import { KitButton } from '@jwill89/shared-components-vue'
 import {
   faCamera,
   faCircleCheck,
@@ -150,21 +150,16 @@ defineExpose({ start, stop })
       </p>
     </div>
     <div class="flex flex-wrap gap-2">
-      <Button v-if="!running" type="button" :loading="starting" @click="start">
-        <FontAwesomeIcon :icon="faCamera" /> Start the camera
-      </Button>
-      <Button v-else type="button" severity="secondary" @click="stop">
-        <FontAwesomeIcon :icon="faStop" /> Stop the camera
-      </Button>
-      <Button
-        v-if="running && torch !== null"
-        type="button"
-        severity="secondary"
-        :aria-pressed="torch"
-        @click="toggleTorch"
+      <KitButton v-if="!running" variant="primary" :loading="starting" @click="start"
+        ><template #icon><FontAwesomeIcon :icon="faCamera" /></template>Start the camera</KitButton
       >
-        <FontAwesomeIcon :icon="faFlashlight" /> {{ torch ? 'Light off' : 'Light on' }}
-      </Button>
+      <KitButton v-else @click="stop"
+        ><template #icon><FontAwesomeIcon :icon="faStop" /></template>Stop the camera</KitButton
+      >
+      <KitButton v-if="running && torch !== null" :pressed="torch" @click="toggleTorch"
+        ><template #icon><FontAwesomeIcon :icon="faFlashlight" /></template
+        >{{ torch ? 'Light off' : 'Light on' }}</KitButton
+      >
     </div>
     <p v-if="problem" class="text-status-danger" role="alert">{{ problem }}</p>
     <p v-if="running" class="text-sm text-ink-muted">

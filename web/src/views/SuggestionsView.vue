@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useId, watch } from 'vue'
-import Button from 'primevue/button'
+import { KitButton } from '@jwill89/shared-components-vue'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
 import Select from 'primevue/select'
@@ -125,13 +125,13 @@ watch(suggesting, (open) => {
         { label: 'Missing details', to: '/gaps' },
       ]"
     >
-      <Button
+      <KitButton
         v-if="shown.length"
-        type="button"
-        :label="reviewLabel"
+        variant="primary"
         :loading="opening === -1"
         @click="review(shown.slice(0, batch))"
-      />
+        >{{ reviewLabel }}</KitButton
+      >
     </PageHeader>
 
     <p class="prose-text mb-4">
@@ -196,14 +196,13 @@ watch(suggesting, (open) => {
       <Column header="Actions" header-class="column-unlabeled">
         <template #body="{ data }">
           <div class="flex justify-end">
-            <Button
-              type="button"
-              text
-              label="Review"
+            <KitButton
+              variant="quiet"
               :aria-label="`Review what the sources give for ${row(data).title}`"
               :loading="opening === row(data).bookId"
               @click="review([row(data)])"
-            />
+              >Review</KitButton
+            >
           </div>
         </template>
       </Column>

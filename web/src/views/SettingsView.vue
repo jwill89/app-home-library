@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useId } from 'vue'
 import { useRouter } from 'vue-router'
-import Button from 'primevue/button'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
 import InputText from 'primevue/inputtext'
@@ -14,7 +13,7 @@ import {
 } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api, apiURL } from '@/api/client'
 import type { LogLevel, Passkey, SetupCode } from '@/types'
-import { confirm } from '@jwill89/shared-components-vue'
+import { confirm, KitButton } from '@jwill89/shared-components-vue'
 import { day, logLevelLabel } from '@/app/format'
 import { librarySearch, librarySearchLink } from '@/app/libraryLink'
 import { logLevels, schemes } from '@/constants'
@@ -118,9 +117,10 @@ const until = (s: string) =>
 <template>
   <div class="mx-auto max-w-record">
     <PageHeader title="Settings">
-      <Button type="button" severity="secondary" @click="signOut">
-        <FontAwesomeIcon :icon="faRightFromBracket" /> Sign out
-      </Button>
+      <KitButton @click="signOut"
+        ><template #icon><FontAwesomeIcon :icon="faRightFromBracket" /></template>Sign
+        out</KitButton
+      >
     </PageHeader>
 
     <PagePanel title="Appearance">
@@ -196,27 +196,21 @@ const until = (s: string) =>
         </Column>
         <Column header="Remove" header-class="column-unlabeled">
           <template #body="{ data }">
-            <Button
-              type="button"
-              text
-              severity="danger"
-              label="Remove"
+            <KitButton
+              variant="quiet"
               :aria-label="`Remove the passkey ${(data as Passkey).name} on ${(data as Passkey).site}`"
               @click="remove(data as Passkey)"
-            />
+              >Remove</KitButton
+            >
           </template>
         </Column>
       </DataTable>
       <div class="flex flex-wrap gap-2">
-        <Button type="button" @click="addHere"
-          ><FontAwesomeIcon :icon="faKey" /> Add a passkey on this device</Button
+        <KitButton variant="primary" @click="addHere"
+          ><template #icon><FontAwesomeIcon :icon="faKey" /></template>Add a passkey on this
+          device</KitButton
         >
-        <Button
-          type="button"
-          severity="secondary"
-          label="Set up another device or address"
-          @click="makeCode"
-        />
+        <KitButton @click="makeCode">Set up another device or address</KitButton>
       </div>
       <div v-if="code" class="mt-4" role="status">
         <p class="prose-text text-sm">
@@ -238,11 +232,13 @@ const until = (s: string) =>
         backups keep them.
       </p>
       <div class="flex flex-wrap gap-2">
-        <Button as="a" :href="apiURL('/export/books.csv')" download
-          ><FontAwesomeIcon :icon="faFileCsv" /> Download the CSV</Button
+        <KitButton variant="primary" :href="apiURL('/export/books.csv')" download
+          ><template #icon><FontAwesomeIcon :icon="faFileCsv" /></template>Download the
+          CSV</KitButton
         >
-        <Button as="a" severity="secondary" :href="apiURL('/export/library.json')" download
-          ><FontAwesomeIcon :icon="faFileCode" /> Download the JSON</Button
+        <KitButton :href="apiURL('/export/library.json')" download
+          ><template #icon><FontAwesomeIcon :icon="faFileCode" /></template>Download the
+          JSON</KitButton
         >
       </div>
     </PagePanel>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Button from 'primevue/button'
+import { KitButton } from '@jwill89/shared-components-vue'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
 import type { Scan } from '@/types'
@@ -57,67 +57,58 @@ const row = (data: unknown) => data as Scan
     <Column header="Actions" header-class="column-unlabeled">
       <template #body="{ data }">
         <div class="flex flex-col items-end gap-1 md:flex-row md:justify-end">
-          <Button
+          <KitButton
             v-if="row(data).status === 'found'"
-            type="button"
-            severity="secondary"
-            label="Add"
             :aria-label="`Add ${name(row(data))}`"
             @click="emit('add', row(data))"
-          />
-          <Button
+            >Add</KitButton
+          >
+          <KitButton
             v-if="row(data).status === 'found'"
-            type="button"
-            text
-            label="Want it"
+            variant="quiet"
             :aria-label="`Want it: put ${name(row(data))} on the wishlist`"
             @click="emit('want', row(data))"
-          />
-          <Button
+            >Want it</KitButton
+          >
+          <KitButton
             v-if="row(data).status === 'owned'"
-            type="button"
-            text
-            :label="row(data).wantedOn ? 'Got it' : 'Add a copy'"
+            variant="quiet"
             :aria-label="
               row(data).wantedOn
                 ? `Got it: put ${name(row(data))} in the library`
                 : `Add a copy of ${name(row(data))}`
             "
             @click="emit('copy', row(data))"
-          />
-          <Button
+            >{{ row(data).wantedOn ? 'Got it' : 'Add a copy' }}</KitButton
+          >
+          <KitButton
             v-if="row(data).status === 'not_found' || row(data).status === 'failed'"
-            type="button"
-            text
-            label="Add by hand"
+            variant="quiet"
             :aria-label="`Add by hand: ${row(data).isbn13}`"
             @click="emit('byHand', row(data))"
-          />
-          <Button
+            >Add by hand</KitButton
+          >
+          <KitButton
             v-if="row(data).status === 'added'"
-            type="button"
-            text
-            severity="danger"
-            label="Undo"
+            variant="quiet"
             :aria-label="`Undo: remove ${name(row(data))} from the library`"
             @click="emit('undo', row(data))"
-          />
-          <Button
+            >Undo</KitButton
+          >
+          <KitButton
             v-if="row(data).status === 'found' || row(data).status === 'pending'"
-            type="button"
-            text
-            label="Remove"
+            variant="quiet"
             :aria-label="`Remove ${name(row(data))} from the list`"
             @click="emit('remove', row(data))"
-          />
-          <Button
+            >Remove</KitButton
+          >
+          <KitButton
             v-else-if="row(data).status !== 'adding'"
-            type="button"
-            text
-            label="Done"
+            variant="quiet"
             :aria-label="`Done with ${name(row(data))}`"
             @click="emit('done', row(data))"
-          />
+            >Done</KitButton
+          >
         </div>
       </template>
     </Column>

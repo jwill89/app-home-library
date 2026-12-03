@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import Button from 'primevue/button'
+import { KitButton } from '@jwill89/shared-components-vue'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
 import { faPrint } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
@@ -93,25 +93,24 @@ async function done() {
     </p>
     <p class="mb-3 font-semibold" role="status">{{ status }}</p>
     <div class="mb-4 flex flex-wrap gap-2">
-      <Button
+      <KitButton
         v-if="full"
-        as="a"
+        variant="primary"
         :href="apiURL(`/labels/${sheet.kind}/sheets`, fullCopies)"
         target="_blank"
         rel="noopener"
         @click="printed = fullCopies"
-        ><FontAwesomeIcon :icon="faPrint" /> Print {{ count(full, 'full sheet') }}</Button
+        ><template #icon><FontAwesomeIcon :icon="faPrint" /></template>Print
+        {{ count(full, 'full sheet') }}</KitButton
       >
-      <Button
+      <KitButton
         v-if="rest"
-        as="a"
-        severity="secondary"
         :href="apiURL(`/labels/${sheet.kind}/sheets`, allCopies)"
         target="_blank"
         rel="noopener"
         @click="printed = allCopies"
-        ><FontAwesomeIcon :icon="faPrint" />
-        {{ full ? `Print all ${labels.length}` : `Print these ${labels.length} now` }}</Button
+        ><template #icon><FontAwesomeIcon :icon="faPrint" /></template
+        >{{ full ? `Print all ${labels.length}` : `Print these ${labels.length} now` }}</KitButton
       >
     </div>
     <p v-if="rest && labels.length" class="prose-text -mt-2 mb-4 text-sm text-ink-muted">
@@ -126,8 +125,8 @@ async function done() {
         again.
       </p>
       <div class="mt-3 flex flex-wrap gap-2">
-        <Button type="button" label="They printed well: take them off" @click="done" />
-        <Button type="button" severity="secondary" label="Keep them" @click="printed = []" />
+        <KitButton variant="primary" @click="done">They printed well: take them off</KitButton>
+        <KitButton @click="printed = []">Keep them</KitButton>
       </div>
     </div>
 
@@ -136,13 +135,9 @@ async function done() {
         Of these, {{ gaps }}. Fill them in on each book's Edit page before printing, or the labels
         print without them.
       </p>
-      <Button
-        type="button"
-        text
-        :aria-pressed="onlyMissing"
-        :label="onlyMissing ? 'Show every label' : 'Show only these'"
-        @click="onlyMissing = !onlyMissing"
-      />
+      <KitButton variant="quiet" :pressed="onlyMissing" @click="onlyMissing = !onlyMissing">{{
+        onlyMissing ? 'Show every label' : 'Show only these'
+      }}</KitButton>
     </div>
 
     <DataTable
@@ -192,14 +187,13 @@ async function done() {
       </Column>
       <Column header="Take off" header-class="column-unlabeled">
         <template #body="{ data }">
-          <Button
-            type="button"
-            text
+          <KitButton
+            variant="quiet"
             class="whitespace-nowrap"
-            label="Skip"
             :aria-label="`Skip the ${sheet.kind} label for ${(data as QueuedLabel).barcode}: take it off the list without printing it`"
             @click="takeOff([(data as QueuedLabel).copyId])"
-          />
+            >Skip</KitButton
+          >
         </template>
       </Column>
     </DataTable>

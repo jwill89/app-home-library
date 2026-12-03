@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, useId } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import Button from 'primevue/button'
+import { KitButton } from '@jwill89/shared-components-vue'
 import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
 import SelectButton from 'primevue/selectbutton'
@@ -241,24 +241,20 @@ function again() {
       title="Add a book"
       :subtitle="reviewing ? 'Check what the sources found, then save.' : ''"
     >
-      <Button
-        v-if="reviewing"
-        type="button"
-        severity="secondary"
-        label="Start over"
-        @click="again"
-      />
+      <KitButton v-if="reviewing" @click="again">Start over</KitButton>
       <!-- Importing is adding many at once, and a paper is the other thing a library holds,
            so both start here rather than in the navigation. -->
       <template v-else>
         <RouterLink v-slot="{ navigate }" to="/papers/new" custom>
-          <Button type="button" severity="secondary" @click="navigate"
-            ><FontAwesomeIcon :icon="faFileLines" /> Add a paper</Button
+          <KitButton @click="navigate"
+            ><template #icon><FontAwesomeIcon :icon="faFileLines" /></template>Add a
+            paper</KitButton
           >
         </RouterLink>
         <RouterLink v-slot="{ navigate }" to="/import" custom>
-          <Button type="button" severity="secondary" @click="navigate"
-            ><FontAwesomeIcon :icon="faFileImport" /> Import from another app</Button
+          <KitButton @click="navigate"
+            ><template #icon><FontAwesomeIcon :icon="faFileImport" /></template>Import from another
+            app</KitButton
           >
         </RouterLink>
       </template>
@@ -290,15 +286,17 @@ function again() {
               placeholder="978…"
               class="min-w-0 flex-1 font-mono"
             />
-            <Button type="submit" :loading="finding" :disabled="!isbn.trim()">
-              <FontAwesomeIcon :icon="faMagnifyingGlass" /> Look up
-            </Button>
+            <KitButton variant="primary" type="submit" :loading="finding" :disabled="!isbn.trim()"
+              ><template #icon><FontAwesomeIcon :icon="faMagnifyingGlass" /></template>Look
+              up</KitButton
+            >
           </div>
         </FormField>
         <div>
-          <Button type="button" severity="secondary" @click="scanning = true">
-            <FontAwesomeIcon :icon="faBarcode" /> Scan the barcode
-          </Button>
+          <KitButton @click="scanning = true"
+            ><template #icon><FontAwesomeIcon :icon="faBarcode" /></template>Scan the
+            barcode</KitButton
+          >
         </div>
       </form>
 
@@ -311,9 +309,14 @@ function again() {
               class="min-w-0 flex-1"
               placeholder="blood song ryan"
             />
-            <Button type="submit" :loading="finding" :disabled="query.trim().length < 2">
-              <FontAwesomeIcon :icon="faMagnifyingGlass" /> Search
-            </Button>
+            <KitButton
+              variant="primary"
+              type="submit"
+              :loading="finding"
+              :disabled="query.trim().length < 2"
+              ><template #icon><FontAwesomeIcon :icon="faMagnifyingGlass" /></template
+              >Search</KitButton
+            >
           </div>
         </FormField>
         <ul v-if="results.length" class="flex flex-col gap-2" aria-label="Search results">
@@ -338,7 +341,7 @@ function again() {
         <p class="prose-text">
           For a book without an ISBN, or one no source knows: fill in what the book says.
         </p>
-        <Button type="button" label="Start the form" @click="manual" />
+        <KitButton variant="primary" @click="manual">Start the form</KitButton>
       </div>
 
       <Dialog
@@ -353,18 +356,11 @@ function again() {
         <p class="sr-only" role="alert">{{ scanResult?.text }}</p>
       </Dialog>
       <p v-if="problem" class="mt-4 text-status-danger" role="alert">{{ problem }}</p>
-      <Button
-        v-if="unknownISBN"
-        type="button"
-        severity="secondary"
-        class="mt-2"
-        label="Add it by hand"
-        @click="manual"
-      />
+      <KitButton v-if="unknownISBN" class="mt-2" @click="manual">Add it by hand</KitButton>
       <PagePanel v-if="existing" class="mt-4" title="Already in your library">
         <p class="text-sm">Open the book to add another copy of it.</p>
         <RouterLink v-slot="{ navigate }" :to="`/books/${existing}`" custom>
-          <Button type="button" class="mt-3" label="Open the book" @click="navigate" />
+          <KitButton variant="primary" class="mt-3" @click="navigate">Open the book</KitButton>
         </RouterLink>
       </PagePanel>
     </template>
@@ -410,12 +406,10 @@ function again() {
       </PagePanel>
 
       <div class="flex flex-wrap gap-2">
-        <Button
-          type="submit"
-          :label="wanted ? 'Put it on the wishlist' : 'Save the book'"
-          :loading="saving"
-        />
-        <Button type="button" severity="secondary" label="Start over" @click="again" />
+        <KitButton variant="primary" type="submit" :loading="saving">{{
+          wanted ? 'Put it on the wishlist' : 'Save the book'
+        }}</KitButton>
+        <KitButton @click="again">Start over</KitButton>
       </div>
     </form>
   </div>

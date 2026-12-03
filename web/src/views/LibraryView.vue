@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useRouter } from 'vue-router'
-import Button from 'primevue/button'
+import { KitButton } from '@jwill89/shared-components-vue'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
 import IconField from 'primevue/iconfield'
@@ -117,25 +117,28 @@ function open(row: BookRow) {
     <LibraryTabs />
     <PageHeader title="Library" :subtitle="loaded ? summary : ''">
       <RouterLink v-if="session.isOwner" v-slot="{ navigate }" to="/shelves" custom>
-        <Button type="button" severity="secondary" @click="navigate"
-          ><FontAwesomeIcon :icon="faShelves" /> Shelves</Button
+        <KitButton @click="navigate"
+          ><template #icon><FontAwesomeIcon :icon="faShelves" /></template>Shelves</KitButton
         >
       </RouterLink>
       <RouterLink v-if="session.isOwner" v-slot="{ navigate }" to="/gaps" custom>
-        <Button type="button" severity="secondary" @click="navigate"
-          ><FontAwesomeIcon :icon="faListCheck" /> Missing details</Button
+        <KitButton @click="navigate"
+          ><template #icon><FontAwesomeIcon :icon="faListCheck" /></template>Missing
+          details</KitButton
         >
       </RouterLink>
       <RouterLink v-if="session.isOwner" v-slot="{ navigate }" to="/labels" custom>
-        <Button type="button" severity="secondary" @click="navigate"
-          ><FontAwesomeIcon :icon="faTags" /> Labels<template v-if="readySheets">
+        <KitButton @click="navigate"
+          ><template #icon><FontAwesomeIcon :icon="faTags" /></template>Labels<template
+            v-if="readySheets"
+          >
             ({{ count(readySheets, 'sheet') }} ready)</template
-          ></Button
+          ></KitButton
         >
       </RouterLink>
       <RouterLink v-if="session.isOwner" v-slot="{ navigate }" to="/add" custom>
-        <Button type="button" @click="navigate"
-          ><FontAwesomeIcon :icon="faPlus" /> Add a book</Button
+        <KitButton variant="primary" @click="navigate"
+          ><template #icon><FontAwesomeIcon :icon="faPlus" /></template>Add a book</KitButton
         >
       </RouterLink>
     </PageHeader>
@@ -144,7 +147,7 @@ function open(row: BookRow) {
       <p class="prose-text font-semibold text-status-danger">
         The library could not be read: {{ failed }}
       </p>
-      <Button type="button" severity="secondary" label="Try again" @click="library.load()" />
+      <KitButton @click="library.load()">Try again</KitButton>
     </div>
 
     <p v-if="offlineSince" class="prose-text mb-4 font-semibold" role="status">
@@ -157,15 +160,13 @@ function open(row: BookRow) {
 
     <!-- One list of books, by kind: each category the library has, with how many. -->
     <div role="group" aria-label="Category" class="mb-4 flex flex-wrap gap-2">
-      <Button
+      <KitButton
         v-for="c in categoryTabs"
         :key="c.value"
-        type="button"
-        :severity="category === c.value ? undefined : 'secondary'"
-        :text="category !== c.value"
-        :aria-pressed="category === c.value"
+        variant="plain"
+        :pressed="category === c.value"
         @click="category = c.value"
-        >{{ c.label }} <span class="tabular">{{ c.count }}</span></Button
+        >{{ c.label }} <span class="tabular">{{ c.count }}</span></KitButton
       >
     </div>
 

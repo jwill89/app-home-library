@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef, watch } from 'vue'
-import Button from 'primevue/button'
+import { KitButton } from '@jwill89/shared-components-vue'
 import Dialog from 'primevue/dialog'
 import { faArrowsRotate, faRotateRight } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { detectCover } from '@/app/detect'
@@ -317,22 +317,18 @@ async function finish() {
     <template #footer>
       <div class="flex w-full flex-wrap justify-between gap-2">
         <span class="flex gap-2">
-          <Button type="button" severity="secondary" @click="rotate"
-            ><FontAwesomeIcon :icon="faRotateRight" /> Turn</Button
+          <KitButton @click="rotate"
+            ><template #icon><FontAwesomeIcon :icon="faRotateRight" /></template>Turn</KitButton
           >
-          <Button type="button" severity="secondary" @click="reset"
-            ><FontAwesomeIcon :icon="faArrowsRotate" /> Reset</Button
+          <KitButton @click="reset"
+            ><template #icon><FontAwesomeIcon :icon="faArrowsRotate" /></template>Reset</KitButton
           >
         </span>
         <span class="flex gap-2">
-          <Button type="button" severity="secondary" label="Cancel" @click="visible = false" />
-          <Button
-            type="button"
-            :label="`Use this ${subject}`"
-            :loading="busy"
-            :disabled="!source"
-            @click="finish"
-          />
+          <KitButton @click="visible = false">Cancel</KitButton>
+          <KitButton variant="primary" :loading="busy" :disabled="!source" @click="finish"
+            >Use this {{ subject }}</KitButton
+          >
         </span>
       </div>
     </template>

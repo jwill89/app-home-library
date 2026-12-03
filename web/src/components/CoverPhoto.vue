@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, useTemplateRef } from 'vue'
-import Button from 'primevue/button'
+import { KitButton } from '@jwill89/shared-components-vue'
 import { faCamera, faImage } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import CropDialog from './CropDialog.vue'
 
@@ -32,12 +32,12 @@ function chosen(e: Event) {
 
 <template>
   <div class="flex flex-wrap gap-2">
-    <Button type="button" severity="secondary" @click="camera?.click()">
-      <FontAwesomeIcon :icon="faCamera" /> Take a photo
-    </Button>
-    <Button type="button" severity="secondary" @click="chooser?.click()">
-      <FontAwesomeIcon :icon="faImage" /> Choose an image
-    </Button>
+    <KitButton @click="camera?.click()"
+      ><template #icon><FontAwesomeIcon :icon="faCamera" /></template>Take a photo</KitButton
+    >
+    <KitButton @click="chooser?.click()"
+      ><template #icon><FontAwesomeIcon :icon="faImage" /></template>Choose an image</KitButton
+    >
     <input
       ref="camera"
       type="file"

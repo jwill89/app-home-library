@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import Button from 'primevue/button'
+import { KitButton } from '@jwill89/shared-components-vue'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
 import IconField from 'primevue/iconfield'
@@ -160,25 +160,17 @@ function open(r: DocumentRow) {
     <PageHeader title="Papers" :subtitle="summary">
       <template v-if="session.isOwner">
         <RouterLink v-slot="{ navigate }" to="/papers/new" custom>
-          <Button type="button" @click="navigate"
-            ><FontAwesomeIcon :icon="faPlus" /> Add a paper</Button
+          <KitButton variant="primary" @click="navigate"
+            ><template #icon><FontAwesomeIcon :icon="faPlus" /></template>Add a paper</KitButton
           >
         </RouterLink>
-        <Button
-          v-if="!looking && lookable.length"
-          type="button"
-          severity="secondary"
-          @click="lookUpAll"
-          ><FontAwesomeIcon :icon="faArrowsRotate" /> Look them up again</Button
+        <KitButton v-if="!looking && lookable.length" @click="lookUpAll"
+          ><template #icon><FontAwesomeIcon :icon="faArrowsRotate" /></template>Look them up
+          again</KitButton
         >
-        <Button
-          v-if="looking"
-          type="button"
-          severity="secondary"
-          label="Stop looking up"
-          :disabled="stopping"
-          @click="stopping = true"
-        />
+        <KitButton v-if="looking" :disabled="stopping" @click="stopping = true"
+          >Stop looking up</KitButton
+        >
       </template>
     </PageHeader>
 

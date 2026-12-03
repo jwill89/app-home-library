@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useId } from 'vue'
 import { useRouter } from 'vue-router'
-import Button from 'primevue/button'
 import InputText from 'primevue/inputtext'
 import { faPlus } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api, isOffline } from '@/api/client'
 import type { CopyInput, Scan } from '@/types'
 import { emptyCopy } from '@/app/book'
-import { confirm } from '@jwill89/shared-components-vue'
+import { confirm, KitButton } from '@jwill89/shared-components-vue'
 import { scanNote, type ScanNote } from '@/app/barcodes'
 import { day, scanStatusLabel } from '@/app/format'
 import { useLibrary } from '@/stores/library'
@@ -301,7 +300,9 @@ onMounted(async () => {
               autocomplete="off"
               class="min-w-0 flex-1 font-mono"
             />
-            <Button type="submit" label="Add to the list" :disabled="!typed.trim()" />
+            <KitButton variant="primary" type="submit" :disabled="!typed.trim()"
+              >Add to the list</KitButton
+            >
           </div>
         </FormField>
       </form>
@@ -310,13 +311,7 @@ onMounted(async () => {
 
     <PagePanel v-if="scans.length" title="Scanned">
       <template #actions>
-        <Button
-          type="button"
-          severity="secondary"
-          label="Clear the list"
-          :disabled="scans.length === pending"
-          @click="clear"
-        />
+        <KitButton :disabled="scans.length === pending" @click="clear">Clear the list</KitButton>
       </template>
       <form
         v-if="found.length"
@@ -325,10 +320,10 @@ onMounted(async () => {
       >
         <CopyFields v-model="shared" :sections="sections" brief />
         <div>
-          <Button type="submit">
-            <FontAwesomeIcon :icon="faPlus" />
-            {{ found.length === 1 ? 'Add the book' : `Add all ${found.length} books` }}
-          </Button>
+          <KitButton variant="primary" type="submit"
+            ><template #icon><FontAwesomeIcon :icon="faPlus" /></template
+            >{{ found.length === 1 ? 'Add the book' : `Add all ${found.length} books` }}</KitButton
+          >
         </div>
       </form>
       <ScanList

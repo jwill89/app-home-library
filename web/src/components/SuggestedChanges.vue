@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue'
 import { storeToRefs } from 'pinia'
-import Button from 'primevue/button'
+import { KitButton } from '@jwill89/shared-components-vue'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
 import Dialog from 'primevue/dialog'
@@ -387,20 +387,12 @@ async function save() {
       </Column>
     </DataTable>
     <template #footer>
-      <Button
-        type="button"
-        severity="secondary"
-        :label="remembers ? 'Decide later' : 'Close'"
-        :disabled="busy"
-        @click="open = false"
-      />
-      <Button
-        type="button"
-        :label="saveLabel"
-        :disabled="!decided.size"
-        :loading="busy"
-        @click="save"
-      />
+      <KitButton :disabled="busy" @click="open = false">{{
+        remembers ? 'Decide later' : 'Close'
+      }}</KitButton>
+      <KitButton variant="primary" :disabled="!decided.size" :loading="busy" @click="save">{{
+        saveLabel
+      }}</KitButton>
     </template>
   </Dialog>
 </template>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, useId } from 'vue'
-import Button from 'primevue/button'
+import { KitButton } from '@jwill89/shared-components-vue'
 import SelectButton from 'primevue/selectbutton'
 import { faCopy } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { cite, html, plainText, type CiteStyle, type CiteWork } from '@/app/cite'
@@ -50,8 +50,8 @@ async function copy() {
       >
     </p>
     <div>
-      <Button type="button" severity="secondary" @click="copy"
-        ><FontAwesomeIcon :icon="faCopy" /> Copy the citation</Button
+      <KitButton @click="copy"
+        ><template #icon><FontAwesomeIcon :icon="faCopy" /></template>Copy the citation</KitButton
       >
     </div>
   </div>

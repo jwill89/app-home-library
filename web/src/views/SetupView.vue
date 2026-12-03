@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, useId } from 'vue'
 import { useRouter } from 'vue-router'
-import Button from 'primevue/button'
+import { KitButton } from '@jwill89/shared-components-vue'
 import InputText from 'primevue/inputtext'
 import { messageOf } from '@/app/problem'
 import { deviceName, useSession } from '@/stores/session'
@@ -61,12 +61,9 @@ async function setUp() {
       >
         <InputText :id="`${id}-name`" v-model="label" maxlength="60" />
       </FormField>
-      <Button
-        type="submit"
-        label="Make a passkey"
-        :loading="busy"
-        :disabled="code.trim().length < 8"
-      />
+      <KitButton variant="primary" type="submit" :loading="busy" :disabled="code.trim().length < 8"
+        >Make a passkey</KitButton
+      >
     </form>
     <p v-if="problem" class="text-status-danger" role="alert">{{ problem }}</p>
     <RouterLink to="/sign-in" class="link-target self-start text-sm text-accent"

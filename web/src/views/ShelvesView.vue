@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useId, watch } from 'vue'
 import { storeToRefs } from 'pinia'
-import Button from 'primevue/button'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
 import Dialog from 'primevue/dialog'
@@ -20,7 +19,7 @@ import type {
   ShelfPlace,
   ShelfPlan,
 } from '@/types'
-import { confirm } from '@jwill89/shared-components-vue'
+import { confirm, KitButton } from '@jwill89/shared-components-vue'
 import {
   areaOrderText,
   areaRulesText,
@@ -481,11 +480,11 @@ const whereItGoes = computed(() => (place.value ? placeLine(place.value, true) :
 <template>
   <div class="mx-auto max-w-page">
     <PageHeader title="Shelves" :subtitle="summary" :trail="[{ label: 'Library', to: '/' }]">
-      <Button type="button" @click="openNewCase"
-        ><FontAwesomeIcon :icon="faPlus" /> Add a bookcase</Button
+      <KitButton variant="primary" @click="openNewCase"
+        ><template #icon><FontAwesomeIcon :icon="faPlus" /></template>Add a bookcase</KitButton
       >
-      <Button type="button" severity="secondary" @click="openArea(null)"
-        ><FontAwesomeIcon :icon="faPlus" /> Add an area</Button
+      <KitButton @click="openArea(null)"
+        ><template #icon><FontAwesomeIcon :icon="faPlus" /></template>Add an area</KitButton
       >
     </PageHeader>
 
@@ -515,39 +514,27 @@ const whereItGoes = computed(() => (place.value ? placeLine(place.value, true) :
         </template>
       </p>
       <div class="mb-4 flex flex-wrap gap-2">
-        <Button
+        <KitButton
           v-if="!layout.suggested"
-          type="button"
-          :severity="layout.inUse ? 'secondary' : undefined"
-          :label="layout.inUse ? 'Suggest again' : 'Suggest a layout'"
+          :variant="layout.inUse ? 'secondary' : 'primary'"
           @click="suggesting = true"
-        />
+          >{{ layout.inUse ? 'Suggest again' : 'Suggest a layout' }}</KitButton
+        >
         <template v-else>
-          <Button type="button" label="Put it to use" @click="useLayout" />
-          <Button
-            type="button"
-            severity="secondary"
-            label="Close the suggestion"
-            @click="suggesting = false"
-          />
+          <KitButton variant="primary" @click="useLayout">Put it to use</KitButton>
+          <KitButton @click="suggesting = false">Close the suggestion</KitButton>
         </template>
-        <Button
+        <KitButton
           v-if="layout.inUse && !layout.suggested"
-          as="a"
-          severity="secondary"
           :href="apiURL('/layout/labels')"
           target="_blank"
           rel="noopener"
-          ><FontAwesomeIcon :icon="faTags" /> Print shelf labels</Button
+          ><template #icon><FontAwesomeIcon :icon="faTags" /></template>Print shelf
+          labels</KitButton
         >
-        <Button
-          v-if="layout.inUse && !layout.suggested"
-          type="button"
-          text
-          severity="danger"
-          label="Stop using it"
-          @click="stopLayout"
-        />
+        <KitButton v-if="layout.inUse && !layout.suggested" variant="quiet" @click="stopLayout"
+          >Stop using it</KitButton
+        >
       </div>
       <div class="mb-4 flex flex-wrap items-end gap-3">
         <form class="flex flex-wrap items-end gap-3" @submit.prevent="saveFill">
@@ -569,7 +556,7 @@ const whereItGoes = computed(() => (place.value ? placeLine(place.value, true) :
               decrement-button-aria-label="Five percent emptier"
             />
           </FormField>
-          <Button type="submit" severity="secondary" label="Save" />
+          <KitButton type="submit">Save</KitButton>
         </form>
         <!-- Its own row on a phone, so the fill's Save never reads as saving the unit. -->
         <UnitChoice class="w-full sm:ml-auto sm:w-auto" />
@@ -582,12 +569,9 @@ const whereItGoes = computed(() => (place.value ? placeLine(place.value, true) :
           <span class="text-sm text-ink-muted"
             >Widen an area's rules, or add one with none to take the rest.</span
           >
-          <Button
-            type="button"
-            text
-            label="Show them"
-            @click="list('Books in no area', layout.noArea)"
-          />
+          <KitButton variant="quiet" @click="list('Books in no area', layout.noArea)"
+            >Show them</KitButton
+          >
         </li>
         <li v-if="layout.unplaced?.length" class="flex flex-wrap items-center gap-x-3">
           <span class="font-semibold"
@@ -597,12 +581,9 @@ const whereItGoes = computed(() => (place.value ? placeLine(place.value, true) :
           <span class="text-sm text-ink-muted"
             >Give the area more shelves, or plan them fuller.</span
           >
-          <Button
-            type="button"
-            text
-            label="Show them"
-            @click="list('Books with no room', layout.unplaced)"
-          />
+          <KitButton variant="quiet" @click="list('Books with no room', layout.unplaced)"
+            >Show them</KitButton
+          >
         </li>
         <li v-if="layout.tooTall?.length" class="flex flex-wrap items-center gap-x-3">
           <span class="font-semibold"
@@ -612,12 +593,9 @@ const whereItGoes = computed(() => (place.value ? placeLine(place.value, true) :
           <span class="text-sm text-ink-muted"
             >Add an area for tall books, on taller shelves, above the others.</span
           >
-          <Button
-            type="button"
-            text
-            label="Show them"
-            @click="list('Books too tall', layout.tooTall)"
-          />
+          <KitButton variant="quiet" @click="list('Books too tall', layout.tooTall)"
+            >Show them</KitButton
+          >
         </li>
         <li v-if="layout.estimated" class="prose-text text-sm text-ink-muted">
           {{ layout.estimated }} books' sizes are worked out from their format and pages. Their
@@ -628,8 +606,8 @@ const whereItGoes = computed(() => (place.value ? placeLine(place.value, true) :
 
     <PagePanel v-if="loaded" title="Areas" class="mt-6">
       <template #actions>
-        <Button type="button" severity="secondary" @click="openArea(null)"
-          ><FontAwesomeIcon :icon="faPlus" /> Add an area</Button
+        <KitButton @click="openArea(null)"
+          ><template #icon><FontAwesomeIcon :icon="faPlus" /></template>Add an area</KitButton
         >
       </template>
       <p class="prose-text mb-4 text-sm text-ink-muted">
@@ -656,37 +634,32 @@ const whereItGoes = computed(() => (place.value ? placeLine(place.value, true) :
         <Column header="Actions" header-class="column-unlabeled">
           <template #body="{ data, index }">
             <div class="flex flex-col items-end gap-1 md:flex-row md:justify-end">
-              <Button
-                type="button"
-                text
-                label="Up"
+              <KitButton
+                variant="quiet"
                 :aria-label="`Up: try ${(data as Area).name} earlier`"
                 :disabled="index === 0"
                 @click="moveArea(data as Area, -1)"
-              />
-              <Button
-                type="button"
-                text
-                label="Down"
+                >Up</KitButton
+              >
+              <KitButton
+                variant="quiet"
                 :aria-label="`Down: try ${(data as Area).name} later`"
                 :disabled="index === areas.length - 1"
                 @click="moveArea(data as Area, 1)"
-              />
-              <Button
-                type="button"
-                text
-                label="Edit"
+                >Down</KitButton
+              >
+              <KitButton
+                variant="quiet"
                 :aria-label="`Edit ${(data as Area).name}`"
                 @click="openArea(data as Area)"
-              />
-              <Button
-                type="button"
-                text
-                severity="danger"
-                label="Remove"
+                >Edit</KitButton
+              >
+              <KitButton
+                variant="quiet"
                 :aria-label="`Remove ${(data as Area).name}`"
                 @click="removeArea(data as Area)"
-              />
+                >Remove</KitButton
+              >
             </div>
           </template>
         </Column>
@@ -700,24 +673,15 @@ const whereItGoes = computed(() => (place.value ? placeLine(place.value, true) :
 
     <PagePanel v-for="b in bookcases" :key="b.id" :title="b.name" class="mt-6">
       <template #actions>
-        <Button type="button" severity="secondary" @click="addShelf(b)"
-          ><FontAwesomeIcon :icon="faPlus" /> Add a shelf</Button
+        <KitButton @click="addShelf(b)"
+          ><template #icon><FontAwesomeIcon :icon="faPlus" /></template>Add a shelf</KitButton
         >
-        <Button
-          type="button"
-          text
-          label="Edit"
-          :aria-label="`Edit ${b.name}`"
-          @click="editCase(b)"
-        />
-        <Button
-          type="button"
-          text
-          severity="danger"
-          label="Remove"
-          :aria-label="`Remove ${b.name}`"
-          @click="removeCase(b)"
-        />
+        <KitButton variant="quiet" :aria-label="`Edit ${b.name}`" @click="editCase(b)"
+          >Edit</KitButton
+        >
+        <KitButton variant="quiet" :aria-label="`Remove ${b.name}`" @click="removeCase(b)"
+          >Remove</KitButton
+        >
       </template>
       <DataTable :value="plansOf(b)" data-key="id">
         <template #empty><p class="text-ink-muted">No shelves yet.</p></template>
@@ -777,11 +741,9 @@ const whereItGoes = computed(() => (place.value ? placeLine(place.value, true) :
         <Column header="Actions" header-class="column-unlabeled">
           <template #body="{ data }">
             <div class="flex flex-col items-end gap-1 md:flex-row md:justify-end">
-              <Button
+              <KitButton
                 v-if="showsBooks"
-                type="button"
-                text
-                label="Books"
+                variant="quiet"
                 :aria-label="`The books on shelf ${(data as ShelfPlan).position}`"
                 :disabled="!(data as ShelfPlan).books?.length"
                 @click="
@@ -790,36 +752,33 @@ const whereItGoes = computed(() => (place.value ? placeLine(place.value, true) :
                     (data as ShelfPlan).books,
                   )
                 "
-              />
+                >Books</KitButton
+              >
               <RouterLink
                 v-if="layout?.inUse && !layout.suggested && (data as ShelfPlan).books?.length"
                 v-slot="{ navigate }"
                 :to="`/shelves/${(data as ShelfPlan).id}/check`"
                 custom
               >
-                <Button
-                  type="button"
-                  text
-                  label="Check"
+                <KitButton
+                  variant="quiet"
                   :aria-label="`Check shelf ${(data as ShelfPlan).position}: scan its books`"
                   @click="navigate"
-                />
+                  >Check</KitButton
+                >
               </RouterLink>
-              <Button
-                type="button"
-                text
-                label="Edit"
+              <KitButton
+                variant="quiet"
                 :aria-label="`Edit shelf ${(data as ShelfPlan).position}`"
                 @click="editShelf(data as ShelfPlan)"
-              />
-              <Button
-                type="button"
-                text
-                severity="danger"
-                label="Remove"
+                >Edit</KitButton
+              >
+              <KitButton
+                variant="quiet"
                 :aria-label="`Remove shelf ${(data as ShelfPlan).position}`"
                 @click="removeShelf(data as ShelfPlan)"
-              />
+                >Remove</KitButton
+              >
             </div>
           </template>
         </Column>
@@ -878,13 +837,14 @@ const whereItGoes = computed(() => (place.value ? placeLine(place.value, true) :
         </PagePanel>
       </form>
       <template #footer>
-        <Button type="button" severity="secondary" label="Cancel" @click="newCaseOpen = false" />
-        <Button
+        <KitButton @click="newCaseOpen = false">Cancel</KitButton>
+        <KitButton
+          variant="primary"
           type="submit"
           :form="`${id}-case`"
-          label="Add the bookcase"
           :disabled="!newCase.name.trim() || !newShelves.every(measured)"
-        />
+          >Add the bookcase</KitButton
+        >
       </template>
     </Dialog>
 
@@ -917,13 +877,14 @@ const whereItGoes = computed(() => (place.value ? placeLine(place.value, true) :
         </FormField>
       </form>
       <template #footer>
-        <Button type="button" severity="secondary" label="Cancel" @click="caseOpen = false" />
-        <Button
+        <KitButton @click="caseOpen = false">Cancel</KitButton>
+        <KitButton
+          variant="primary"
           type="submit"
           :form="`${id}-edit-case`"
-          label="Save"
           :disabled="!editingCase?.name.trim()"
-        />
+          >Save</KitButton
+        >
       </template>
     </Dialog>
 
@@ -937,13 +898,14 @@ const whereItGoes = computed(() => (place.value ? placeLine(place.value, true) :
         <ShelfFields v-model="shelfEdit.shelf" />
       </form>
       <template #footer>
-        <Button type="button" severity="secondary" label="Cancel" @click="shelfOpen = false" />
-        <Button
+        <KitButton @click="shelfOpen = false">Cancel</KitButton>
+        <KitButton
+          variant="primary"
           type="submit"
           :form="`${id}-shelf`"
-          :label="shelfEdit?.shelfId ? 'Save the shelf' : 'Add the shelf'"
           :disabled="!shelfEdit || !measured(shelfEdit.shelf)"
-        />
+          >{{ shelfEdit?.shelfId ? 'Save the shelf' : 'Add the shelf' }}</KitButton
+        >
       </template>
     </Dialog>
 

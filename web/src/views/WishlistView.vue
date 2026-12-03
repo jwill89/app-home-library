@@ -2,14 +2,13 @@
 import { computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
-import Button from 'primevue/button'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
 import { faPlus, faTrash } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api } from '@/api/client'
 import type { BookRow } from '@/types'
 import { emptyCopy } from '@/app/book'
-import { confirm } from '@jwill89/shared-components-vue'
+import { confirm, KitButton } from '@jwill89/shared-components-vue'
 import { calendarDate, count } from '@/app/format'
 import { useLibrary } from '@/stores/library'
 import { useNotice } from '@/composables/useNotice'
@@ -88,17 +87,18 @@ async function gotIt(r: BookRow) {
     <PageHeader title="Wishlist" :subtitle="summary">
       <template v-if="session.isOwner">
         <RouterLink v-slot="{ navigate }" to="/add?wishlist=1" custom>
-          <Button type="button" @click="navigate"
-            ><FontAwesomeIcon :icon="faPlus" /> Add a book you want</Button
+          <KitButton variant="primary" @click="navigate"
+            ><template #icon><FontAwesomeIcon :icon="faPlus" /></template>Add a book you
+            want</KitButton
           >
         </RouterLink>
-        <Button v-if="hadAlready.length" type="button" severity="danger" text @click="removeHad"
-          ><FontAwesomeIcon :icon="faTrash" />
-          {{
+        <KitButton v-if="hadAlready.length" variant="quiet" @click="removeHad"
+          ><template #icon><FontAwesomeIcon :icon="faTrash" /></template
+          >{{
             hadAlready.length === 1
               ? 'Remove the one you have'
               : `Remove the ${hadAlready.length} you have`
-          }}</Button
+          }}</KitButton
         >
       </template>
     </PageHeader>
@@ -143,13 +143,11 @@ async function gotIt(r: BookRow) {
       <Column v-if="session.isOwner" header="Actions" header-class="column-unlabeled">
         <template #body="{ data }">
           <div class="flex justify-end">
-            <Button
-              type="button"
-              severity="secondary"
-              label="Got it"
+            <KitButton
               :aria-label="`Got it: put ${row(data).title} in the library`"
               @click.stop="gotIt(row(data))"
-            />
+              >Got it</KitButton
+            >
           </div>
         </template>
       </Column>

@@ -108,48 +108,19 @@ function semantic(surface: Record<number, string>) {
 
 // PrimeVue's components draw some of their own colors from mid-gray steps of the surface,
 // which fall short of AAA on these surfaces; each is pointed at a scheme color instead.
+// The app's buttons are the kit's; PrimeVue's own Dialog still draws its close button as a
+// secondary text button, so only that one's colors are set.
 const buttons = {
   root: {
     secondary: {
-      background: 'var(--raised)',
-      hoverBackground: 'var(--hairline)',
-      activeBackground: 'var(--hairline)',
-      borderColor: 'var(--outline)',
-      hoverBorderColor: 'var(--ink-muted)',
-      activeBorderColor: 'var(--ink-muted)',
-      color: 'var(--ink)',
-      hoverColor: 'var(--ink)',
-      activeColor: 'var(--ink)',
       focusRing: { color: 'var(--accent)', shadow: 'none' },
-    },
-    danger: {
-      background: 'var(--danger)',
-      hoverBackground: 'var(--danger-hover)',
-      activeBackground: 'var(--danger-hover)',
-      borderColor: 'var(--danger)',
-      hoverBorderColor: 'var(--danger-hover)',
-      activeBorderColor: 'var(--danger-hover)',
-      color: 'var(--danger-contrast)',
-      hoverColor: 'var(--danger-contrast)',
-      activeColor: 'var(--danger-contrast)',
-      focusRing: { color: 'var(--danger)', shadow: 'none' },
     },
   },
   text: {
-    primary: {
-      hoverBackground: 'var(--raised)',
-      activeBackground: 'var(--raised)',
-      color: 'var(--accent)',
-    },
     secondary: {
       hoverBackground: 'var(--raised)',
       activeBackground: 'var(--raised)',
       color: 'var(--ink-muted)',
-    },
-    danger: {
-      hoverBackground: 'var(--raised)',
-      activeBackground: 'var(--raised)',
-      color: 'var(--danger)',
     },
   },
 }
@@ -195,7 +166,7 @@ export const preset = definePreset(Aura, {
   semantic: {
     primary: cloth,
     focusRing: {
-      width: '2px',
+      width: '3px',
       style: 'solid',
       color: '{primary.color}',
       offset: '2px',

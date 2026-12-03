@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import Button from 'primevue/button'
+import { KitButton } from '@jwill89/shared-components-vue'
 import { api } from '@/api/client'
 import type { Book, BookInput, Choices } from '@/types'
 import { bookToInput, bookTrail, prepare } from '@/app/book'
@@ -83,13 +83,8 @@ async function save() {
     <form v-if="book" class="flex flex-col gap-6" @submit.prevent="save">
       <BookForm v-model="book" :choices="choices" />
       <div class="flex gap-2">
-        <Button type="submit" label="Save" :loading="saving" />
-        <Button
-          type="button"
-          severity="secondary"
-          label="Cancel"
-          @click="returnTo(router, `/books/${id}`)"
-        />
+        <KitButton variant="primary" type="submit" :loading="saving">Save</KitButton>
+        <KitButton @click="returnTo(router, `/books/${id}`)">Cancel</KitButton>
       </div>
     </form>
   </div>

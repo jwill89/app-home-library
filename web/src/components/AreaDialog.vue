@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue'
-import Button from 'primevue/button'
+import { KitButton } from '@jwill89/shared-components-vue'
 import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
 import Select from 'primevue/select'
@@ -244,41 +244,32 @@ async function save() {
                 @update:model-value="setKey(i, $event)"
               />
             </FormField>
-            <Button
-              type="button"
-              text
-              label="Up"
+            <KitButton
+              variant="quiet"
               :aria-label="`Move ${keyLabel(k)} up`"
               :disabled="i === 0"
               @click="moveKey(i, -1)"
-            />
-            <Button
-              type="button"
-              text
-              label="Down"
+              >Up</KitButton
+            >
+            <KitButton
+              variant="quiet"
               :aria-label="`Move ${keyLabel(k)} down`"
               :disabled="i === order.length - 1"
               @click="moveKey(i, 1)"
-            />
-            <Button
-              type="button"
-              text
-              severity="danger"
-              label="Remove"
+              >Down</KitButton
+            >
+            <KitButton
+              variant="quiet"
               :aria-label="`Remove ${keyLabel(k)} from the order`"
               :disabled="order.length === 1"
               @click="removeKey(i)"
-            />
+              >Remove</KitButton
+            >
           </li>
         </ol>
-        <Button
-          type="button"
-          severity="secondary"
-          label="Then by another"
-          class="mt-3"
-          :disabled="order.length >= areaKeys.length"
-          @click="addKey"
-        />
+        <KitButton class="mt-3" :disabled="order.length >= areaKeys.length" @click="addKey"
+          >Then by another</KitButton
+        >
       </PagePanel>
 
       <PagePanel fieldset title="Its shelves">
@@ -309,14 +300,15 @@ async function save() {
       </PagePanel>
     </form>
     <template #footer>
-      <Button type="button" severity="secondary" label="Cancel" @click="open = false" />
-      <Button
+      <KitButton @click="open = false">Cancel</KitButton>
+      <KitButton
+        variant="primary"
         type="submit"
         :form="`${id}-area`"
-        :label="area ? 'Save the area' : 'Add the area'"
         :loading="busy"
         :disabled="!form.name.trim()"
-      />
+        >{{ area ? 'Save the area' : 'Add the area' }}</KitButton
+      >
     </template>
   </Dialog>
 </template>

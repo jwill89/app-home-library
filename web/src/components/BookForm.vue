@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, useId } from 'vue'
-import Button from 'primevue/button'
+import { KitButton, KitIconButton } from '@jwill89/shared-components-vue'
 import InputNumber from 'primevue/inputnumber'
 import InputText from 'primevue/inputtext'
 import Rating from 'primevue/rating'
@@ -79,19 +79,13 @@ function removePerson(i: number) {
             class="w-36"
             :aria-label="`Role of person ${i + 1}`"
           />
-          <Button
-            type="button"
-            text
-            severity="secondary"
-            :aria-label="`Remove person ${i + 1}`"
-            @click="removePerson(i)"
-          >
-            <FontAwesomeIcon :icon="faXmark" />
-          </Button>
+          <KitIconButton variant="plain" :label="`Remove person ${i + 1}`" @click="removePerson(i)"
+            ><FontAwesomeIcon :icon="faXmark"
+          /></KitIconButton>
         </div>
         <div>
-          <Button type="button" text size="small" @click="addPerson"
-            ><FontAwesomeIcon :icon="faPlus" /> Add a person</Button
+          <KitButton variant="quiet" size="small" @click="addPerson"
+            ><template #icon><FontAwesomeIcon :icon="faPlus" /></template>Add a person</KitButton
           >
         </div>
         <small v-if="from('contributors')" class="text-ink-muted">{{ from('contributors') }}</small>

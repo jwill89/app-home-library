@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, useId, watch } from 'vue'
 import AutoComplete from 'primevue/autocomplete'
-import Button from 'primevue/button'
+import { KitButton } from '@jwill89/shared-components-vue'
 import Select from 'primevue/select'
 import { faBarcodeRead } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api } from '@/api/client'
@@ -167,9 +167,9 @@ async function scanned(code: string) {
       </AutoComplete>
     </FormField>
     <div>
-      <Button type="button" severity="secondary" @click="scanning = !scanning"
-        ><FontAwesomeIcon :icon="faBarcodeRead" />
-        {{ scanning ? 'Stop scanning' : 'Scan its label or ISBN' }}</Button
+      <KitButton @click="scanning = !scanning"
+        ><template #icon><FontAwesomeIcon :icon="faBarcodeRead" /></template
+        >{{ scanning ? 'Stop scanning' : 'Scan its label or ISBN' }}</KitButton
       >
     </div>
     <BarcodeScanner v-if="scanning" :note="said" @code="scanned" />

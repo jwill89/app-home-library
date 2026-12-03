@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import Button from 'primevue/button'
+import { KitButton } from '@jwill89/shared-components-vue'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
 import Dialog from 'primevue/dialog'
@@ -84,18 +84,18 @@ function choose(p: DocProposal) {
       <Column header="Actions" header-class="column-unlabeled">
         <template #body="{ data }">
           <div class="flex justify-end">
-            <Button
-              type="button"
-              label="This one"
+            <KitButton
+              variant="primary"
               :aria-label="`This one: ${paper(data).title}, ${paper(data).doi}`"
               @click="choose(paper(data))"
-            />
+              >This one</KitButton
+            >
           </div>
         </template>
       </Column>
     </DataTable>
     <template #footer>
-      <Button type="button" severity="secondary" label="None of these" @click="open = false" />
+      <KitButton @click="open = false">None of these</KitButton>
     </template>
   </Dialog>
 </template>

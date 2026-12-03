@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, useId, watch } from 'vue'
-import Button from 'primevue/button'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
 import Dialog from 'primevue/dialog'
@@ -16,7 +15,7 @@ import {
 } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api } from '@/api/client'
 import type { BookRow, Course, DocumentRow, ShareLink, ShareScope } from '@/types'
-import { confirm } from '@jwill89/shared-components-vue'
+import { confirm, KitButton } from '@jwill89/shared-components-vue'
 import { addDays, count, courseLabel, day, endOf, lastDay, listed, today } from '@/app/format'
 import { categories } from '@/constants'
 import { useLibrary } from '@/stores/library'
@@ -385,27 +384,24 @@ const link = (d: unknown) => d as ShareLink
       <Column header="Actions" header-class="column-unlabeled">
         <template #body="{ data }">
           <div class="flex flex-wrap justify-end gap-1">
-            <Button
-              type="button"
-              text
+            <KitButton
+              variant="quiet"
               :aria-label="`Change the link for ${link(data).name}`"
               @click="change(link(data))"
-              ><FontAwesomeIcon :icon="faPen" /> Change</Button
+              ><template #icon><FontAwesomeIcon :icon="faPen" /></template>Change</KitButton
             >
-            <Button
-              type="button"
-              text
-              severity="danger"
-              label="Revoke"
+            <KitButton
+              variant="quiet"
               :aria-label="`Revoke the link for ${link(data).name}`"
               @click="revoke(link(data))"
-            />
+              >Revoke</KitButton
+            >
           </div>
         </template>
       </Column>
     </DataTable>
-    <Button type="button" @click="start"
-      ><FontAwesomeIcon :icon="faLink" /> Make a share link</Button
+    <KitButton variant="primary" @click="start"
+      ><template #icon><FontAwesomeIcon :icon="faLink" /></template>Make a share link</KitButton
     >
 
     <Dialog v-model:visible="open" modal :header="header" class="w-full max-w-2xl">
@@ -468,13 +464,12 @@ const link = (d: unknown) => d as ShareLink
                 <Column header="Remove" header-class="column-unlabeled">
                   <template #body="{ data }">
                     <div class="flex justify-end">
-                      <Button
-                        type="button"
-                        text
-                        label="Remove"
+                      <KitButton
+                        variant="quiet"
                         :aria-label="`Remove ${(data as BookRow).title}`"
                         @click="removeBook((data as BookRow).id)"
-                      />
+                        >Remove</KitButton
+                      >
                     </div>
                   </template>
                 </Column>
@@ -533,13 +528,12 @@ const link = (d: unknown) => d as ShareLink
                 <Column header="Remove" header-class="column-unlabeled">
                   <template #body="{ data }">
                     <div class="flex justify-end">
-                      <Button
-                        type="button"
-                        text
-                        label="Remove"
+                      <KitButton
+                        variant="quiet"
                         :aria-label="`Remove ${choice(data).label}`"
                         @click="removePaper(choice(data))"
-                      />
+                        >Remove</KitButton
+                      >
                     </div>
                   </template>
                 </Column>
@@ -564,26 +558,27 @@ const link = (d: unknown) => d as ShareLink
           />
         </FormField>
         <div class="flex flex-wrap gap-2">
-          <Button type="button" @click="copy"
-            ><FontAwesomeIcon :icon="faCopy" /> Copy the link</Button
+          <KitButton variant="primary" @click="copy"
+            ><template #icon><FontAwesomeIcon :icon="faCopy" /></template>Copy the link</KitButton
           >
-          <Button v-if="canShare" type="button" severity="secondary" @click="share"
-            ><FontAwesomeIcon :icon="faShareNodes" /> Send it…</Button
+          <KitButton v-if="canShare" @click="share"
+            ><template #icon><FontAwesomeIcon :icon="faShareNodes" /></template>Send it…</KitButton
           >
         </div>
       </div>
       <template #footer>
         <template v-if="!made">
-          <Button type="button" severity="secondary" label="Cancel" @click="open = false" />
-          <Button
+          <KitButton @click="open = false">Cancel</KitButton>
+          <KitButton
+            variant="primary"
             type="submit"
             :form="`${id}-form`"
-            :label="editing ? 'Save the changes' : 'Make the link'"
             :loading="busy"
             :disabled="!name.trim() || !!lacks"
-          />
+            >{{ editing ? 'Save the changes' : 'Make the link' }}</KitButton
+          >
         </template>
-        <Button v-else type="button" label="Done" @click="open = false" />
+        <KitButton v-else variant="primary" @click="open = false">Done</KitButton>
       </template>
     </Dialog>
   </PagePanel>

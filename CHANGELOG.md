@@ -11,6 +11,9 @@ What changes in Home Library, release by release. The format is [Keep a Changelo
 - An information message, such as a scanned book already in the library, is drawn in blue.
 - A question before an action has a new look and opens with the focus on the button that leaves things as they are.
 - The "Changed since you opened it" question has a Cancel button that leaves the form as it is, unsaved.
+- Buttons have a new look, with their words in bold. A button that removes something, such as a row's Remove, is drawn in the accent color like the other plain buttons; the question it asks first keeps the red.
+- The focus ring around a button, link or other control is thicker, 3 pixels instead of 2.
+- The label list's "Show only these" and the camera's light are filled in while they are on, like the Library's category buttons.
 
 ### Fixed
 

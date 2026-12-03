@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue'
-import Button from 'primevue/button'
+import { KitButton } from '@jwill89/shared-components-vue'
 import Dialog from 'primevue/dialog'
 import InputNumber from 'primevue/inputnumber'
 import InputText from 'primevue/inputtext'
@@ -186,14 +186,15 @@ async function save() {
       </FormField>
     </form>
     <template #footer>
-      <Button type="button" severity="secondary" label="Cancel" @click="open = false" />
-      <Button
+      <KitButton @click="open = false">Cancel</KitButton>
+      <KitButton
+        variant="primary"
         type="submit"
         :form="f('form')"
-        :label="course ? 'Save the course' : 'Add the course'"
         :loading="busy"
         :disabled="!ready"
-      />
+        >{{ course ? 'Save the course' : 'Add the course' }}</KitButton
+      >
     </template>
   </Dialog>
 </template>

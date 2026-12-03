@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, useId, useTemplateRef } from 'vue'
-import Button from 'primevue/button'
+import { KitButton } from '@jwill89/shared-components-vue'
 import InputText from 'primevue/inputtext'
 import Select from 'primevue/select'
 import Textarea from 'primevue/textarea'
@@ -129,30 +129,26 @@ function took(fill: DocumentFill, from: string) {
           >
             <div class="flex gap-2">
               <InputText :id="f('doi')" v-model="doc.doi" class="min-w-0 flex-1" maxlength="200" />
-              <Button
-                type="button"
-                severity="secondary"
+              <KitButton
                 :loading="looking"
                 :disabled="doc.doi.trim().length < 5"
                 aria-label="Fill in from the DOI"
                 @click="fillFromDOI"
-                ><FontAwesomeIcon :icon="faMagnifyingGlass" /> Fill in</Button
+                ><template #icon><FontAwesomeIcon :icon="faMagnifyingGlass" /></template>Fill
+                in</KitButton
               >
             </div>
           </FormField>
-          <Button
-            v-if="!doc.doi.trim()"
-            type="button"
-            severity="secondary"
-            text
-            @click="searchingDOI = true"
-            ><FontAwesomeIcon :icon="faMagnifyingGlass" /> Search for its DOI</Button
+          <KitButton v-if="!doc.doi.trim()" variant="plain" @click="searchingDOI = true"
+            ><template #icon><FontAwesomeIcon :icon="faMagnifyingGlass" /></template>Search for its
+            DOI</KitButton
           >
         </div>
       </div>
       <div class="mt-3">
-        <Button type="button" severity="secondary" text :loading="reading" @click="exports?.click()"
-          ><FontAwesomeIcon :icon="faFileImport" /> Fill in from a library export</Button
+        <KitButton variant="plain" :loading="reading" @click="exports?.click()"
+          ><template #icon><FontAwesomeIcon :icon="faFileImport" /></template>Fill in from a library
+          export</KitButton
         >
         <input
           ref="exports"

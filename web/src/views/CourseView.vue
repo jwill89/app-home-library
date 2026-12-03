@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import Button from 'primevue/button'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
 import ToggleSwitch from 'primevue/toggleswitch'
 import { faPen, faPlus, faTrash } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api } from '@/api/client'
 import type { CourseBook, CourseDetail, DocumentRow } from '@/types'
-import { confirm } from '@jwill89/shared-components-vue'
+import { confirm, KitButton } from '@jwill89/shared-components-vue'
 import { calendarDate, courseName, documentKindLabel, levelLabel, termLabel } from '@/app/format'
 import { goBack } from '@/app/navigation'
 import { useNotice } from '@/composables/useNotice'
@@ -113,11 +112,11 @@ async function takeOff(b: CourseBook) {
 <template>
   <div v-if="course" class="mx-auto max-w-record">
     <PageHeader :title="name" :trail="[{ label: 'Courses', to: '/courses' }]">
-      <Button type="button" severity="secondary" @click="editing = true"
-        ><FontAwesomeIcon :icon="faPen" /> Edit</Button
+      <KitButton @click="editing = true"
+        ><template #icon><FontAwesomeIcon :icon="faPen" /></template>Edit</KitButton
       >
-      <Button type="button" severity="danger" text @click="remove"
-        ><FontAwesomeIcon :icon="faTrash" /> Remove the course</Button
+      <KitButton variant="quiet" @click="remove"
+        ><template #icon><FontAwesomeIcon :icon="faTrash" /></template>Remove the course</KitButton
       >
     </PageHeader>
 
@@ -131,8 +130,8 @@ async function takeOff(b: CourseBook) {
 
     <PagePanel title="Books" class="mt-6">
       <template #actions>
-        <Button type="button" severity="secondary" @click="adding = true"
-          ><FontAwesomeIcon :icon="faPlus" /> Add a book</Button
+        <KitButton @click="adding = true"
+          ><template #icon><FontAwesomeIcon :icon="faPlus" /></template>Add a book</KitButton
         >
       </template>
       <DataTable :value="course.books ?? []" data-key="copyId">
@@ -172,15 +171,13 @@ async function takeOff(b: CourseBook) {
         </Column>
         <Column header="Take off" header-class="column-unlabeled">
           <template #body="{ data }">
-            <Button
-              type="button"
-              text
-              severity="danger"
+            <KitButton
+              variant="quiet"
               class="whitespace-nowrap"
-              label="Take off"
               :aria-label="`Take off the course: ${(data as CourseBook).title}`"
               @click="takeOff(data as CourseBook)"
-            />
+              >Take off</KitButton
+            >
           </template>
         </Column>
       </DataTable>
@@ -189,8 +186,8 @@ async function takeOff(b: CourseBook) {
     <PagePanel title="Papers" class="mt-6">
       <template #actions>
         <RouterLink v-slot="{ navigate }" :to="`/papers/new?course=${course.id}`" custom>
-          <Button type="button" severity="secondary" @click="navigate"
-            ><FontAwesomeIcon :icon="faPlus" /> Add a paper</Button
+          <KitButton @click="navigate"
+            ><template #icon><FontAwesomeIcon :icon="faPlus" /></template>Add a paper</KitButton
           >
         </RouterLink>
       </template>

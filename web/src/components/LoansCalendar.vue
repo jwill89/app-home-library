@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import Button from 'primevue/button'
 import { faCalendarPlus, faCopy } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api } from '@/api/client'
 import type { CalendarLink } from '@/types'
 import { copyText } from '@/app/clipboard'
-import { confirm } from '@jwill89/shared-components-vue'
+import { confirm, KitButton } from '@jwill89/shared-components-vue'
 import { day } from '@/app/format'
 import { useNotice } from '@/composables/useNotice'
 import PagePanel from './PagePanel.vue'
@@ -94,8 +93,8 @@ async function copy() {
         Your calendar link, shown this once: copy it into your calendar now.
       </p>
       <p class="mt-2 font-mono text-sm break-all">{{ made }}</p>
-      <Button type="button" class="mt-2" @click="copy"
-        ><FontAwesomeIcon :icon="faCopy" /> Copy the link</Button
+      <KitButton variant="primary" class="mt-2" @click="copy"
+        ><template #icon><FontAwesomeIcon :icon="faCopy" /></template>Copy the link</KitButton
       >
     </div>
     <p v-else-if="link?.made" class="mb-4 text-sm">
@@ -103,12 +102,13 @@ async function copy() {
       {{ day(link.lastUsedAt).toLowerCase() }}.
     </p>
     <div class="flex flex-wrap gap-2">
-      <Button v-if="!link?.made" type="button" @click="make"
-        ><FontAwesomeIcon :icon="faCalendarPlus" /> Make a calendar link</Button
+      <KitButton v-if="!link?.made" variant="primary" @click="make"
+        ><template #icon><FontAwesomeIcon :icon="faCalendarPlus" /></template>Make a calendar
+        link</KitButton
       >
       <template v-else>
-        <Button type="button" severity="secondary" label="Make a new link" @click="replace" />
-        <Button type="button" text severity="danger" label="Turn it off" @click="turnOff" />
+        <KitButton @click="replace">Make a new link</KitButton>
+        <KitButton variant="quiet" @click="turnOff">Turn it off</KitButton>
       </template>
     </div>
   </PagePanel>

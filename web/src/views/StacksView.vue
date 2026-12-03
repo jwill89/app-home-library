@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useId, watch } from 'vue'
 import { storeToRefs } from 'pinia'
-import Button from 'primevue/button'
+import { KitButton } from '@jwill89/shared-components-vue'
 import InputText from 'primevue/inputtext'
 import Select from 'primevue/select'
 import { faMagnifyingGlassArrowRight } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
@@ -154,8 +154,9 @@ function next() {
             />
           </FormField>
         </div>
-        <Button type="submit" severity="secondary"
-          ><FontAwesomeIcon :icon="faMagnifyingGlassArrowRight" /> Find next</Button
+        <KitButton type="submit"
+          ><template #icon><FontAwesomeIcon :icon="faMagnifyingGlassArrowRight" /></template>Find
+          next</KitButton
         >
       </form>
     </div>
@@ -169,12 +170,7 @@ function next() {
       <p class="prose-text font-semibold text-status-danger">
         Couldn't load the {{ failed ? 'library' : 'areas' }}: {{ failed || areasFailed }}
       </p>
-      <Button
-        type="button"
-        severity="secondary"
-        label="Try again"
-        @click="failed ? library.load() : loadAreas()"
-      />
+      <KitButton @click="failed ? library.load() : loadAreas()">Try again</KitButton>
     </div>
     <p v-else-if="waiting" class="text-ink-muted" role="status">
       Standing the books on the shelves…

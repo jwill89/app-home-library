@@ -4,7 +4,7 @@ import {
   faArrowUpRightFromSquare,
   faFileArrowDown,
 } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
-import Button from 'primevue/button'
+import { KitButton } from '@jwill89/shared-components-vue'
 import Dialog from 'primevue/dialog'
 import { api } from '@/api/client'
 import type { Document, OpenCopy } from '@/types'
@@ -102,8 +102,9 @@ async function add() {
       <template v-else-if="copy">
         <p class="prose-text">{{ said }}</p>
         <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-          <Button v-if="copy.pdfUrl" type="button" :loading="adding" @click="add"
-            ><FontAwesomeIcon :icon="faFileArrowDown" /> Add it to the files</Button
+          <KitButton v-if="copy.pdfUrl" variant="primary" :loading="adding" @click="add"
+            ><template #icon><FontAwesomeIcon :icon="faFileArrowDown" /></template>Add it to the
+            files</KitButton
           >
           <a
             :href="copy.pdfUrl || copy.pageUrl"
@@ -154,7 +155,7 @@ async function add() {
     </section>
 
     <template #footer>
-      <Button type="button" severity="secondary" label="Done" @click="open = false" />
+      <KitButton @click="open = false">Done</KitButton>
     </template>
   </Dialog>
 </template>

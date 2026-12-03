@@ -2,7 +2,7 @@
 
 Written 2026-12-01 against shared-components-vue v0.16.1, from Home Library's code. The kit's own plan, and the order every app moves in, is shared-components-vue's `PLAN.md`; this file covers only what is Home Library's.
 
-**Status:** next of the apps to move (decided 2026-12-02), under way: steps 1 to 5 are done, and step 6's first pass, toasts and questions. The American English change and the dependency updates, which touched the backend, were committed on 2026-12-02, so the move starts from a clean tree in a pass of its own (components.md).
+**Status:** next of the apps to move (decided 2026-12-02), under way: steps 1 to 5 are done, and step 6's first two passes, toasts and questions, then buttons. The American English change and the dependency updates, which touched the backend, were committed on 2026-12-02, so the move starts from a clean tree in a pass of its own (components.md).
 
 ## Why Home Library goes next
 
@@ -17,7 +17,7 @@ It gives the most for the least of any app left:
 
 | Home Library's | The kit's |
 | --- | --- |
-| PrimeVue Button | KitButton, KitIconButton, with `size` where PrimeVue's was small or large |
+| PrimeVue Button | KitButton, KitIconButton, with `size` where PrimeVue's was small or large: PrimeVue's default `primary`, `secondary` the kit's default, a text button `quiet` (`plain` where it was secondary), a pressed toggle `pressed` |
 | DataTable, Column, `usePagedTable` and its pass-through labels | KitDataTable: `pagesAbove`, `pageSizes`, `groupBy` for SuggestedChanges' subheader rows, and its three-press sort for the two removable ones |
 | InputText, IconField, Textarea, InputNumber | KitTextField with its `before` place for the search icon, KitTextarea (which grows), KitNumberField |
 | Dialog, `useConfirmAction`, `useStaleSave` | KitDialog, `confirm()`, `ask()` |
@@ -99,8 +99,8 @@ Every toast sits at the top, as the kit has it (decided 2026-12-02, done the sam
 5. Install the kit from its release file, v0.17.0 or later; the `kit` layer in `tailwind.css`, `kit-theme.css` with its spec, the kit's `style.css`, `ConfigProvider` with the page's nonce (Reka's Select writes a `<style>` of its own), and the toast and confirm hosts: done, 2026-12-02, at v0.17.0, with no change on screen. No lightbox host: nothing in the app shows a picture large, so nothing calls `openLightbox()`.
 6. The shared pieces, in four passes, each a session of its own:
    1. Toasts and questions: done, 2026-12-02. `useNotice` raises every toast through the kit's `useToast()`, every confirmation is the kit's `confirm()`, and the stale save's question is `ask()`, with Cancel beside its two answers. `useConfirmAction` is gone, each call now `confirm()` with the words it had ("Keep it" where it named no other). PrimeVue's two Toasts, its ConfirmDialog, ToastService, ConfirmationService, the preset's toast colors and the `.p-toast` rules in `tailwind.css` went with them. KitToastHost draws the app's Font Awesome icons through its `icon` slot.
-   2. Buttons: PrimeVue's Button onto KitButton and KitIconButton. The kit's focus ring is 3 px wide where Home Library's is 2 px (the preset's `focusRing`), so the two differ while both are on a page: which one stays is settled in this pass.
-   3. Fields and form fields, and each dialog together with the selects and pickers in it (Stacking).
+   2. Buttons: done, 2026-12-02. All 212 of PrimeVue's Buttons, in 44 files, are the kit's: 211 KitButtons and one KitIconButton (a contributor's Remove). PrimeVue's default became `variant="primary"`, its secondary the kit's default, a text button `quiet`, or `plain` where it was secondary, a link-like `as="a"` a KitButton with `href`, and `aria-pressed` the kit's `pressed`, so a toggle that is on fills with the accent. A destructive text button, red words before, is `quiet` in the accent, at the owner's choice: the question it asks first keeps the red. The focus ring is 3 px, the kit's, at the owner's choice: the app's `:focus-visible` rule and the preset's `focusRing` went from 2 px. The preset keeps only the colors of the secondary text button PrimeVue's Dialog still draws as its close button, and the target-size rule in `tailwind.css` keeps `.p-button` for it, until the dialogs move.
+   3. Fields and form fields, and each dialog together with the selects and pickers in it (Stacking). A dialog's save button that is grayed out until its form is filled in is enabled as the dialog moves, and pressing it says what is missing (components.md; listed in AGENTS.md since 2026-12-02).
    4. The page header and panel, alerts, and the empty, failed and loading states.
 7. The lists, table by table onto KitDataTable, and LibraryTabs onto KitNavList.
 8. The rest: the selects and pickers outside a dialog, segments, switches, progress, tags, files, dates, badges, the skip link.
@@ -116,4 +116,6 @@ None open. Decided 2026-12-02:
 
 - **Toasts sit at the top**, as the kit has them, rather than the kit gaining a bottom placement; seen there after the first pass, they stay at the right below the bar, over the page header's right-hand end while one shows.
 - **Toasts show the app's Font Awesome icons** through the kit's `icon` slot, not the kit's own shapes: the kit takes no Font Awesome kit of its own.
+- **The focus ring is 3 px wide**, the kit's, on every control, rather than the kit's set to the app's 2 px.
+- **A destructive button is quiet, in the accent**, as the app's other text buttons, rather than the kit's filled red: the question it asks first carries the red.
 - **Warning is ochre and info ink blue**, in the values above.

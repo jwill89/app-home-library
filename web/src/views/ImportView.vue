@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, useId, useTemplateRef } from 'vue'
-import Button from 'primevue/button'
+import { KitButton } from '@jwill89/shared-components-vue'
 import Select from 'primevue/select'
 import { faFileImport } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api, formData } from '@/api/client'
@@ -113,9 +113,10 @@ function added(r: ImportReport): string {
           option-value="value"
         />
       </FormField>
-      <Button type="button" :loading="busy" @click="input?.click()">
-        <FontAwesomeIcon :icon="faFileImport" /> Choose the export file
-      </Button>
+      <KitButton variant="primary" :loading="busy" @click="input?.click()"
+        ><template #icon><FontAwesomeIcon :icon="faFileImport" /></template>Choose the export
+        file</KitButton
+      >
       <input
         ref="input"
         type="file"

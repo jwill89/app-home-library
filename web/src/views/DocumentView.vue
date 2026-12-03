@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useId, useTemplateRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import Button from 'primevue/button'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
 import Dialog from 'primevue/dialog'
@@ -16,7 +15,7 @@ import {
 } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api, fileURL } from '@/api/client'
 import type { Document, DocumentFile, DocumentSuggestions } from '@/types'
-import { confirm } from '@jwill89/shared-components-vue'
+import { confirm, KitButton } from '@jwill89/shared-components-vue'
 import { addDocumentFile, documentCite, documentFileTypes } from '@/app/documents'
 import {
   calendarDate,
@@ -236,23 +235,20 @@ const isImage = (f: DocumentFile) => f.contentType.startsWith('image/')
       </template>
       <template v-if="owner">
         <RouterLink v-slot="{ navigate }" :to="`/papers/${doc.id}/edit`" custom>
-          <Button type="button" severity="secondary" @click="navigate"
-            ><FontAwesomeIcon :icon="faPen" /> Edit</Button
+          <KitButton @click="navigate"
+            ><template #icon><FontAwesomeIcon :icon="faPen" /></template>Edit</KitButton
           >
         </RouterLink>
-        <Button type="button" severity="secondary" @click="finding = true"
-          ><FontAwesomeIcon :icon="faMagnifyingGlass" /> Find a copy</Button
+        <KitButton @click="finding = true"
+          ><template #icon><FontAwesomeIcon :icon="faMagnifyingGlass" /></template>Find a
+          copy</KitButton
         >
-        <Button
-          v-if="doc.doi"
-          type="button"
-          severity="secondary"
-          :loading="refreshing"
-          @click="lookUpAgain"
-          ><FontAwesomeIcon :icon="faArrowsRotate" /> Look up again</Button
+        <KitButton v-if="doc.doi" :loading="refreshing" @click="lookUpAgain"
+          ><template #icon><FontAwesomeIcon :icon="faArrowsRotate" /></template>Look up
+          again</KitButton
         >
-        <Button type="button" severity="danger" text @click="removeDocument"
-          ><FontAwesomeIcon :icon="faTrash" /> Remove the paper</Button
+        <KitButton variant="quiet" @click="removeDocument"
+          ><template #icon><FontAwesomeIcon :icon="faTrash" /></template>Remove the paper</KitButton
         >
       </template>
     </PageHeader>
@@ -291,8 +287,9 @@ const isImage = (f: DocumentFile) => f.contentType.startsWith('image/')
     <PagePanel title="Files" class="mt-8">
       <template v-if="owner" #actions>
         <CoverPhoto subject="page" :size="2400" @picked="photographed" />
-        <Button type="button" severity="secondary" :loading="busy" @click="uploads?.click()"
-          ><FontAwesomeIcon :icon="faFileArrowUp" /> Add a PDF or image</Button
+        <KitButton :loading="busy" @click="uploads?.click()"
+          ><template #icon><FontAwesomeIcon :icon="faFileArrowUp" /></template>Add a PDF or
+          image</KitButton
         >
         <input
           ref="uploads"
@@ -354,22 +351,19 @@ const isImage = (f: DocumentFile) => f.contentType.startsWith('image/')
         <Column v-if="owner" header="Actions" header-class="column-unlabeled">
           <template #body="{ data }">
             <div class="flex flex-col items-end gap-1 sm:flex-row sm:justify-end">
-              <Button
-                type="button"
-                text
+              <KitButton
+                variant="quiet"
                 class="whitespace-nowrap"
-                :label="(data as DocumentFile).text ? 'The text' : 'Type the text'"
                 :aria-label="`${(data as DocumentFile).text ? 'The text' : 'Type the text'} of ${(data as DocumentFile).name}`"
                 @click="showText(data as DocumentFile)"
-              />
-              <Button
-                type="button"
-                text
-                severity="danger"
-                label="Remove"
+                >{{ (data as DocumentFile).text ? 'The text' : 'Type the text' }}</KitButton
+              >
+              <KitButton
+                variant="quiet"
                 :aria-label="`Remove ${(data as DocumentFile).name}`"
                 @click="removeFile(data as DocumentFile)"
-              />
+                >Remove</KitButton
+              >
             </div>
           </template>
         </Column>
@@ -417,15 +411,13 @@ const isImage = (f: DocumentFile) => f.contentType.startsWith('image/')
         </FormField>
       </template>
       <template #footer>
-        <Button
-          v-if="texting?.file.textStatus === 'owner'"
-          type="button"
-          text
-          label="Read it again"
-          @click="saveText('')"
-        />
-        <Button type="button" severity="secondary" label="Cancel" @click="textOpen = false" />
-        <Button type="button" label="Save the text" @click="saveText(texting?.text ?? '')" />
+        <KitButton v-if="texting?.file.textStatus === 'owner'" variant="quiet" @click="saveText('')"
+          >Read it again</KitButton
+        >
+        <KitButton @click="textOpen = false">Cancel</KitButton>
+        <KitButton variant="primary" @click="saveText(texting?.text ?? '')"
+          >Save the text</KitButton
+        >
       </template>
     </Dialog>
     <FindCopyDialog v-if="owner" v-model:visible="finding" :doc="doc" @added="foundCopy" />

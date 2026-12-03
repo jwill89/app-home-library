@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useId, useTemplateRef, watch } from 'vue'
-import Button from 'primevue/button'
+import { KitButton } from '@jwill89/shared-components-vue'
 import { api } from '@/api/client'
 import type { BookRow, Layout, ShelfBook, ShelfPlan } from '@/types'
 import { count, day } from '@/app/format'
@@ -114,25 +114,23 @@ const left = computed(() => {
 <template>
   <div ref="inside">
     <div v-if="inUse" class="mb-4 flex flex-wrap gap-2" role="group" aria-label="Layout">
-      <Button
+      <KitButton
         v-for="w in [
           { value: 'in-use', label: 'The layout in use' },
           { value: 'suggested', label: 'A fresh suggestion' },
         ] as const"
         :key="w.value"
-        type="button"
-        :severity="which === w.value ? undefined : 'secondary'"
-        :text="which !== w.value"
-        :aria-pressed="which === w.value"
+        variant="plain"
+        :pressed="which === w.value"
         @click="which = w.value"
-        >{{ w.label }}</Button
+        >{{ w.label }}</KitButton
       >
     </div>
     <div v-if="failed" class="mb-4 flex flex-wrap items-center gap-3" role="alert">
       <p class="prose-text font-semibold text-status-danger">
         Couldn't load your bookcases: {{ failed }}
       </p>
-      <Button type="button" severity="secondary" label="Try again" @click="load()" />
+      <KitButton @click="load()">Try again</KitButton>
     </div>
     <p v-else-if="!layout" class="text-ink-muted" role="status">Laying out your bookcases…</p>
     <p v-else-if="!cases.length" class="prose-text">

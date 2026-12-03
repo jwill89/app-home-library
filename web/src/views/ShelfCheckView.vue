@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useId } from 'vue'
-import Button from 'primevue/button'
+import { KitButton } from '@jwill89/shared-components-vue'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
 import InputText from 'primevue/inputtext'
@@ -160,7 +160,9 @@ const misplaced = (d: unknown) => d as Misplaced
                 autocomplete="off"
                 class="min-w-0 flex-1 font-mono"
               />
-              <Button type="submit" label="Check it" :disabled="!typed.trim()" />
+              <KitButton variant="primary" type="submit" :disabled="!typed.trim()"
+                >Check it</KitButton
+              >
             </div>
           </FormField>
         </form>
@@ -206,14 +208,13 @@ const misplaced = (d: unknown) => d as Misplaced
           <Column header="Actions" header-class="column-unlabeled">
             <template #body="{ data }">
               <div class="flex justify-end">
-                <Button
+                <KitButton
                   v-if="!found.has(row(data).copyId) && !row(data).onLoan"
-                  type="button"
-                  text
-                  label="It's gone"
+                  variant="quiet"
                   :aria-label="`It's gone: ${row(data).barcode} was not found`"
                   @click="lostCopy = row(data)"
-                />
+                  >It's gone</KitButton
+                >
               </div>
             </template>
           </Column>

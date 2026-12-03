@@ -96,7 +96,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-accent);
+    outline: 3px solid var(--color-accent);
     outline-offset: 2px;
   }
 }
@@ -255,7 +255,7 @@
   }
 }
 
-/* A busy button's, search's or table's spinner pulses where it is instead of turning. PrimeVue
+/* A busy search's or table's spinner pulses where it is instead of turning. PrimeVue
    adds its icons' own style outside any layer, after this sheet, so the rule is outside the
    layers too and names both of the icon's classes to come first. */
 @media (prefers-reduced-motion: reduce) {

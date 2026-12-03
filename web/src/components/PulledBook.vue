@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { storeToRefs } from 'pinia'
-import Button from 'primevue/button'
+import { KitButton } from '@jwill89/shared-components-vue'
 import Dialog from 'primevue/dialog'
 import type { BookRow } from '@/types'
 import {
@@ -80,9 +80,9 @@ const size = computed(() => {
       </div>
     </div>
     <template #footer>
-      <Button type="button" severity="secondary" label="Put it back" @click="open = false" />
+      <KitButton @click="open = false">Put it back</KitButton>
       <RouterLink v-if="book" v-slot="{ navigate }" :to="`/books/${String(book.id)}`" custom>
-        <Button type="button" label="Open its page" @click="navigate" />
+        <KitButton variant="primary" @click="navigate">Open its page</KitButton>
       </RouterLink>
     </template>
   </Dialog>

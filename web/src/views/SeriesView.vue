@@ -3,14 +3,13 @@ import { computed, onMounted, ref, useId, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useRouter } from 'vue-router'
 import { faArrowsRotate, faCheck, faPen } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
-import Button from 'primevue/button'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
 import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
 import { api } from '@/api/client'
 import type { Book, BookRow, Series, Suggestions } from '@/types'
-import { confirm } from '@jwill89/shared-components-vue'
+import { confirm, KitButton } from '@jwill89/shared-components-vue'
 import { byVolume, count, numberRanges } from '@/app/format'
 import { useLibrary } from '@/stores/library'
 import { goBack, type Crumb } from '@/app/navigation'
@@ -270,35 +269,20 @@ async function saveName() {
   <div v-if="series" class="mx-auto max-w-page">
     <PageHeader :title="series.name" :subtitle="summary" :trail="trail">
       <template v-if="owner">
-        <Button
-          v-if="!looking && lookable.length"
-          type="button"
-          severity="secondary"
-          @click="lookUpAll"
-          ><FontAwesomeIcon :icon="faArrowsRotate" /> Look them up again</Button
+        <KitButton v-if="!looking && lookable.length" @click="lookUpAll"
+          ><template #icon><FontAwesomeIcon :icon="faArrowsRotate" /></template>Look them up
+          again</KitButton
         >
-        <Button
-          v-if="looking"
-          type="button"
-          severity="secondary"
-          label="Stop looking up"
-          :disabled="stopping"
-          @click="stopping = true"
-        />
-        <Button type="button" severity="secondary" :disabled="looking" @click="markRead"
-          ><FontAwesomeIcon :icon="faCheck" /> Mark read</Button
+        <KitButton v-if="looking" :disabled="stopping" @click="stopping = true"
+          >Stop looking up</KitButton
         >
-        <Button type="button" severity="secondary" :disabled="looking" @click="rename"
-          ><FontAwesomeIcon :icon="faPen" /> Rename</Button
+        <KitButton :disabled="looking" @click="markRead"
+          ><template #icon><FontAwesomeIcon :icon="faCheck" /></template>Mark read</KitButton
         >
-        <Button
-          type="button"
-          severity="danger"
-          text
-          label="Not a series"
-          :disabled="looking"
-          @click="dismiss"
-        />
+        <KitButton :disabled="looking" @click="rename"
+          ><template #icon><FontAwesomeIcon :icon="faPen" /></template>Rename</KitButton
+        >
+        <KitButton variant="quiet" :disabled="looking" @click="dismiss">Not a series</KitButton>
       </template>
     </PageHeader>
 
@@ -334,15 +318,14 @@ async function saveName() {
               <div v-if="row(data).wantedOn" class="text-sm text-ink-muted">On the wishlist</div>
             </div>
             <ReadStatusChoice v-if="!row(data).wantedOn" :book="row(data)" />
-            <Button
+            <KitButton
               v-if="owner"
-              type="button"
-              text
-              label="Not in this series"
+              variant="quiet"
               :aria-label="`Not in this series: ${row(data).title}`"
               :disabled="looking"
               @click="leave(row(data))"
-            />
+              >Not in this series</KitButton
+            >
           </div>
         </template>
       </Column>
@@ -376,8 +359,10 @@ async function saveName() {
         </FormField>
       </form>
       <template #footer>
-        <Button type="button" severity="secondary" label="Cancel" @click="renaming = false" />
-        <Button type="submit" :form="`${formId}-form`" label="Save" :disabled="!name.trim()" />
+        <KitButton @click="renaming = false">Cancel</KitButton>
+        <KitButton variant="primary" type="submit" :form="`${formId}-form`" :disabled="!name.trim()"
+          >Save</KitButton
+        >
       </template>
     </Dialog>
   </div>

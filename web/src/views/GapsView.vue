@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useId, watch } from 'vue'
-import Button from 'primevue/button'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
 import Select from 'primevue/select'
 import { faArrowsRotate } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api } from '@/api/client'
 import type { BookGaps, Suggestions } from '@/types'
-import { confirm } from '@jwill89/shared-components-vue'
+import { confirm, KitButton } from '@jwill89/shared-components-vue'
 import { useFeed } from '@/composables/useFeed'
 import { count, detailChoices, detailLabel } from '@/app/format'
 import { useNotice } from '@/composables/useNotice'
@@ -145,16 +144,13 @@ async function lookUpEvery() {
       :subtitle="summary"
       :trail="[{ label: 'Library', to: '/' }]"
     >
-      <Button
-        type="button"
-        severity="secondary"
-        :disabled="!shown.some((b) => b.isbn13)"
-        @click="lookUpAll"
-        ><FontAwesomeIcon :icon="faArrowsRotate" /> Look these up again</Button
+      <KitButton :disabled="!shown.some((b) => b.isbn13)" @click="lookUpAll"
+        ><template #icon><FontAwesomeIcon :icon="faArrowsRotate" /></template>Look these up
+        again</KitButton
       >
-      <Button type="button" severity="secondary" label="Look up every book" @click="lookUpEvery" />
+      <KitButton @click="lookUpEvery">Look up every book</KitButton>
       <RouterLink v-slot="{ navigate }" to="/suggestions" custom>
-        <Button type="button" severity="secondary" label="Suggested changes" @click="navigate" />
+        <KitButton @click="navigate">Suggested changes</KitButton>
       </RouterLink>
     </PageHeader>
 
@@ -207,23 +203,18 @@ async function lookUpEvery() {
         <template #body="{ data }">
           <div class="flex flex-col items-end gap-1 md:flex-row md:justify-end">
             <RouterLink v-slot="{ navigate }" :to="`/books/${row(data).bookId}/edit`" custom>
-              <Button
-                type="button"
-                text
-                label="Edit"
-                :aria-label="`Edit ${row(data).title}`"
-                @click="navigate"
-              />
+              <KitButton variant="quiet" :aria-label="`Edit ${row(data).title}`" @click="navigate"
+                >Edit</KitButton
+              >
             </RouterLink>
-            <Button
+            <KitButton
               v-if="row(data).isbn13"
-              type="button"
-              text
-              label="Look up again"
+              variant="quiet"
               :aria-label="`Look up again: ${row(data).title}`"
               :loading="busy === row(data).bookId"
               @click="lookUp(row(data))"
-            />
+              >Look up again</KitButton
+            >
           </div>
         </template>
       </Column>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import Button from 'primevue/button'
+import { KitButton } from '@jwill89/shared-components-vue'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
 import { faPlus } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
@@ -48,8 +48,8 @@ function open(c: Course) {
 <template>
   <div class="mx-auto max-w-page">
     <PageHeader title="Courses" :subtitle="summary">
-      <Button type="button" @click="adding = true"
-        ><FontAwesomeIcon :icon="faPlus" /> Add a course</Button
+      <KitButton variant="primary" @click="adding = true"
+        ><template #icon><FontAwesomeIcon :icon="faPlus" /></template>Add a course</KitButton
       >
     </PageHeader>
 

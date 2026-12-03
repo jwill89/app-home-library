@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useId } from 'vue'
-import Button from 'primevue/button'
+import { KitButton } from '@jwill89/shared-components-vue'
 import ToggleSwitch from 'primevue/toggleswitch'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
@@ -227,14 +227,14 @@ async function saveRule() {
               </FormField>
             </div>
             <div class="flex flex-wrap gap-2">
-              <Button type="submit" severity="secondary" label="Save" />
-              <Button
-                as="a"
-                text
+              <KitButton type="submit">Save</KitButton>
+              <KitButton
+                variant="quiet"
                 :href="apiURL(`/label-sheets/${s.kind}/alignment`)"
                 target="_blank"
                 rel="noopener"
-                ><FontAwesomeIcon :icon="faRuler" /> Print an alignment sheet</Button
+                ><template #icon><FontAwesomeIcon :icon="faRuler" /></template>Print an alignment
+                sheet</KitButton
               >
             </div>
           </form>
@@ -266,13 +266,12 @@ async function saveRule() {
           />
           <Column header="Edit" header-class="column-unlabeled">
             <template #body="{ data }">
-              <Button
-                type="button"
-                text
-                label="Edit"
+              <KitButton
+                variant="quiet"
                 :aria-label="`Edit how ${(data as ShelvingRule).name} is shelved`"
                 @click="editRule(data as ShelvingRule)"
-              />
+                >Edit</KitButton
+              >
             </template>
           </Column>
         </DataTable>
@@ -328,13 +327,14 @@ async function saveRule() {
         </p>
       </form>
       <template #footer>
-        <Button type="button" severity="secondary" label="Cancel" @click="ruleOpen = false" />
-        <Button
+        <KitButton @click="ruleOpen = false">Cancel</KitButton>
+        <KitButton
+          variant="primary"
           type="submit"
           :form="`${id}-rule`"
-          label="Save"
           :disabled="editing?.shelving !== 'dewey' && !editing?.prefix.trim()"
-        />
+          >Save</KitButton
+        >
       </template>
     </Dialog>
   </div>

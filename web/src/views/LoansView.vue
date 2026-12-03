@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useId } from 'vue'
-import Button from 'primevue/button'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
 import Dialog from 'primevue/dialog'
@@ -10,7 +9,7 @@ import Textarea from 'primevue/textarea'
 import { faBookArrowRight } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api } from '@/api/client'
 import type { Borrower, BorrowerInput, Loan } from '@/types'
-import { confirm } from '@jwill89/shared-components-vue'
+import { confirm, KitButton } from '@jwill89/shared-components-vue'
 import { useFeed } from '@/composables/useFeed'
 import { calendarDate } from '@/app/format'
 import { loanLine, overdueBy } from '@/app/loans'
@@ -203,8 +202,9 @@ async function removeBorrower(b: Borrower) {
 <template>
   <div class="mx-auto max-w-page">
     <PageHeader title="Loans" :subtitle="summary">
-      <Button type="button" @click="lend"
-        ><FontAwesomeIcon :icon="faBookArrowRight" /> Lend a book</Button
+      <KitButton variant="primary" @click="lend"
+        ><template #icon><FontAwesomeIcon :icon="faBookArrowRight" /></template>Lend a
+        book</KitButton
       >
     </PageHeader>
 
@@ -260,20 +260,17 @@ async function removeBorrower(b: Borrower) {
         <Column header="Actions" header-class="column-unlabeled">
           <template #body="{ data }">
             <div class="flex flex-col items-end gap-1 md:flex-row md:justify-end">
-              <Button
-                type="button"
-                severity="secondary"
-                label="Returned"
+              <KitButton
                 :aria-label="`${(data as Loan).barcode} is back: mark it returned today`"
                 @click="returned(data as Loan)"
-              />
-              <Button
-                type="button"
-                text
-                label="Edit"
+                >Returned</KitButton
+              >
+              <KitButton
+                variant="quiet"
                 :aria-label="`Edit the loan of ${(data as Loan).barcode}`"
                 @click="editLoan(data as Loan)"
-              />
+                >Edit</KitButton
+              >
             </div>
           </template>
         </Column>
@@ -305,21 +302,18 @@ async function removeBorrower(b: Borrower) {
         <Column header="Actions" header-class="column-unlabeled">
           <template #body="{ data }">
             <div class="flex flex-col items-end gap-1 md:flex-row md:justify-end">
-              <Button
-                type="button"
-                text
-                label="Edit"
+              <KitButton
+                variant="quiet"
                 :aria-label="`Edit ${(data as Borrower).name}`"
                 @click="editBorrower(data as Borrower)"
-              />
-              <Button
-                type="button"
-                text
-                severity="danger"
-                label="Remove"
+                >Edit</KitButton
+              >
+              <KitButton
+                variant="quiet"
                 :aria-label="`Remove ${(data as Borrower).name}`"
                 @click="removeBorrower(data as Borrower)"
-              />
+                >Remove</KitButton
+              >
             </div>
           </template>
         </Column>
@@ -377,21 +371,18 @@ async function removeBorrower(b: Borrower) {
         <Column header="Actions" header-class="column-unlabeled">
           <template #body="{ data }">
             <div class="flex flex-col items-end gap-1 md:flex-row md:justify-end">
-              <Button
-                type="button"
-                text
-                label="Edit"
+              <KitButton
+                variant="quiet"
                 :aria-label="`Edit the loan of ${(data as Loan).barcode} to ${(data as Loan).borrower}`"
                 @click="editLoan(data as Loan)"
-              />
-              <Button
-                type="button"
-                text
-                severity="danger"
-                label="Remove"
+                >Edit</KitButton
+              >
+              <KitButton
+                variant="quiet"
                 :aria-label="`Remove the loan of ${(data as Loan).barcode} to ${(data as Loan).borrower}`"
                 @click="removeLoan(data as Loan)"
-              />
+                >Remove</KitButton
+              >
             </div>
           </template>
         </Column>
@@ -433,13 +424,14 @@ async function removeBorrower(b: Borrower) {
         </FormField>
       </form>
       <template #footer>
-        <Button type="button" severity="secondary" label="Cancel" @click="borrowerOpen = false" />
-        <Button
+        <KitButton @click="borrowerOpen = false">Cancel</KitButton>
+        <KitButton
+          variant="primary"
           type="submit"
           :form="`${id}-borrower`"
-          label="Save"
           :disabled="!borrower?.input.name.trim()"
-        />
+          >Save</KitButton
+        >
       </template>
     </Dialog>
     <LoansCalendar class="mt-6" />

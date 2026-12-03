@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref, useTemplateRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import Button from 'primevue/button'
+import { KitButton } from '@jwill89/shared-components-vue'
 import { faFileArrowUp } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api } from '@/api/client'
 import type { Course, DocumentInput } from '@/types'
@@ -132,8 +132,9 @@ function cancel() {
       <DocumentForm v-model="doc" :courses="courses" />
       <PagePanel v-if="!id" title="Files">
         <template #actions>
-          <Button type="button" severity="secondary" @click="picker?.click()"
-            ><FontAwesomeIcon :icon="faFileArrowUp" /> Choose a PDF or image</Button
+          <KitButton @click="picker?.click()"
+            ><template #icon><FontAwesomeIcon :icon="faFileArrowUp" /></template>Choose a PDF or
+            image</KitButton
           >
           <input
             ref="picker"
@@ -153,13 +154,9 @@ function cancel() {
           >
             <span class="min-w-0 flex-1 break-words">{{ f.name }}</span>
             <span class="text-sm text-ink-muted tabular">{{ fileSize(f.size) }}</span>
-            <Button
-              type="button"
-              text
-              label="Leave out"
-              :aria-label="`Leave out ${f.name}`"
-              @click="leaveOut(f)"
-            />
+            <KitButton variant="quiet" :aria-label="`Leave out ${f.name}`" @click="leaveOut(f)"
+              >Leave out</KitButton
+            >
           </li>
         </ul>
         <p v-else class="prose-text text-ink-muted">
@@ -168,13 +165,10 @@ function cancel() {
         </p>
       </PagePanel>
       <div class="flex flex-wrap gap-2">
-        <Button
-          type="submit"
-          :label="id ? 'Save the paper' : 'Add the paper'"
-          :loading="busy"
-          :disabled="!doc.title.trim()"
-        />
-        <Button type="button" severity="secondary" label="Cancel" @click="cancel" />
+        <KitButton variant="primary" type="submit" :loading="busy" :disabled="!doc.title.trim()">{{
+          id ? 'Save the paper' : 'Add the paper'
+        }}</KitButton>
+        <KitButton @click="cancel">Cancel</KitButton>
       </div>
     </form>
   </div>

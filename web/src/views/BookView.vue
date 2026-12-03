@@ -2,7 +2,6 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
-import Button from 'primevue/button'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
 import Dialog from 'primevue/dialog'
@@ -31,7 +30,7 @@ import type {
   Suggestions,
 } from '@/types'
 import { bookCite, bookTrail, emptyCopy } from '@/app/book'
-import { confirm } from '@jwill89/shared-components-vue'
+import { confirm, KitButton } from '@jwill89/shared-components-vue'
 import {
   acquiredLabel,
   calendarDate,
@@ -540,17 +539,15 @@ function copyLine(c: Copy): string {
         <BookCover :cover="book.cover" :title="book.title" :width="240" />
         <CoverPhoto v-if="owner" @picked="uploadCover" />
         <div v-if="owner" class="flex flex-wrap gap-2">
-          <Button
+          <KitButton
             v-if="book.isbn13"
-            type="button"
-            text
+            variant="quiet"
             :loading="busy === 'find'"
             @click="findCovers"
+            ><template #icon><FontAwesomeIcon :icon="faImages" /></template>Other covers</KitButton
           >
-            <FontAwesomeIcon :icon="faImages" /> Other covers
-          </Button>
-          <Button v-if="book.cover.id" type="button" text severity="danger" @click="removeCover"
-            >Remove cover</Button
+          <KitButton v-if="book.cover.id" variant="quiet" @click="removeCover"
+            >Remove cover</KitButton
           >
         </div>
         <p v-if="book.sources?.cover" class="text-sm text-ink-muted">
@@ -591,14 +588,13 @@ function copyLine(c: Copy): string {
             On page {{ book.currentPage
             }}<template v-if="book.pages"> of {{ book.pages }}</template>
           </p>
-          <Button
+          <KitButton
             v-if="owner && book.readStatus === 'read'"
-            type="button"
-            text
+            variant="quiet"
             class="mt-1"
-            label="Read it again"
             @click="readAgain"
-          />
+            >Read it again</KitButton
+          >
         </div>
         <div v-if="book.readings?.length" class="mt-4">
           <h2 class="mb-2 text-lg">Earlier reads</h2>
@@ -616,14 +612,12 @@ function copyLine(c: Copy): string {
             <Column v-if="owner" header="Actions" header-class="column-unlabeled">
               <template #body="{ data: r }: { data: Reading }">
                 <div class="flex justify-end">
-                  <Button
-                    type="button"
-                    text
-                    severity="danger"
-                    label="Remove"
+                  <KitButton
+                    variant="quiet"
                     :aria-label="`Remove the read finished ${calendarDate(r.finishedOn) || 'not at all'}`"
                     @click="removeReading(r)"
-                  />
+                    >Remove</KitButton
+                  >
                 </div>
               </template>
             </Column>
@@ -634,26 +628,22 @@ function copyLine(c: Copy): string {
           On the wishlist since {{ calendarDate(book.wantedOn) }}.
         </p>
         <div v-if="owner" class="mt-4 flex flex-wrap gap-2">
-          <Button v-if="book.wantedOn" type="button" @click="editCopy()"
-            ><FontAwesomeIcon :icon="faPlus" /> I got it</Button
+          <KitButton v-if="book.wantedOn" variant="primary" @click="editCopy()"
+            ><template #icon><FontAwesomeIcon :icon="faPlus" /></template>I got it</KitButton
           >
           <RouterLink v-slot="{ navigate }" :to="`/books/${book.id}/edit`" custom>
-            <Button type="button" severity="secondary" @click="navigate"
-              ><FontAwesomeIcon :icon="faPen" /> Edit</Button
+            <KitButton @click="navigate"
+              ><template #icon><FontAwesomeIcon :icon="faPen" /></template>Edit</KitButton
             >
           </RouterLink>
-          <Button
-            v-if="book.isbn13"
-            type="button"
-            severity="secondary"
-            :loading="busy === 'refresh'"
-            @click="lookUpAgain"
+          <KitButton v-if="book.isbn13" :loading="busy === 'refresh'" @click="lookUpAgain"
+            ><template #icon><FontAwesomeIcon :icon="faArrowsRotate" /></template>Look up
+            again</KitButton
           >
-            <FontAwesomeIcon :icon="faArrowsRotate" /> Look up again
-          </Button>
-          <Button type="button" severity="danger" text @click="removeBook">
-            <FontAwesomeIcon :icon="faTrash" /> Remove the book
-          </Button>
+          <KitButton variant="quiet" @click="removeBook"
+            ><template #icon><FontAwesomeIcon :icon="faTrash" /></template>Remove the
+            book</KitButton
+          >
         </div>
         <p v-if="book.enrichment === 'pending'" class="mt-2 text-sm text-ink-muted">
           This book is waiting for the background lookup.
@@ -707,8 +697,8 @@ function copyLine(c: Copy): string {
 
     <PagePanel title="Copies" class="mt-8">
       <template v-if="owner" #actions>
-        <Button type="button" severity="secondary" @click="editCopy()"
-          ><FontAwesomeIcon :icon="faPlus" /> Add a copy</Button
+        <KitButton @click="editCopy()"
+          ><template #icon><FontAwesomeIcon :icon="faPlus" /></template>Add a copy</KitButton
         >
       </template>
       <DataTable
@@ -731,75 +721,58 @@ function copyLine(c: Copy): string {
                   </span>
                 </span>
                 <span v-if="owner && c.goneAs" class="flex flex-wrap gap-1">
-                  <Button
-                    type="button"
-                    severity="secondary"
-                    label="Bring it back"
-                    :aria-label="`Bring it back: copy ${c.barcode}`"
-                    @click="bringBack(c)"
-                  />
-                  <Button
-                    type="button"
-                    text
-                    severity="danger"
+                  <KitButton :aria-label="`Bring it back: copy ${c.barcode}`" @click="bringBack(c)"
+                    >Bring it back</KitButton
+                  >
+                  <KitButton
+                    variant="quiet"
                     :aria-label="`Remove copy ${c.barcode}`"
-                    label="Remove"
                     @click="removeCopy(c)"
-                  />
+                    >Remove</KitButton
+                  >
                 </span>
                 <span v-else-if="owner" class="flex flex-wrap gap-1">
-                  <Button
+                  <KitButton
                     v-if="c.loan"
-                    type="button"
-                    severity="secondary"
-                    label="Returned"
                     :aria-label="`${c.barcode} is back: mark it returned today`"
                     @click="returned(c.loan)"
-                  />
-                  <Button
-                    v-else
-                    type="button"
-                    severity="secondary"
-                    :aria-label="`Lend copy ${c.barcode}`"
-                    @click="lend(c)"
-                    ><FontAwesomeIcon :icon="faBookArrowRight" /> Lend</Button
+                    >Returned</KitButton
                   >
-                  <Button
-                    type="button"
-                    text
+                  <KitButton v-else :aria-label="`Lend copy ${c.barcode}`" @click="lend(c)"
+                    ><template #icon><FontAwesomeIcon :icon="faBookArrowRight" /></template
+                    >Lend</KitButton
+                  >
+                  <KitButton
+                    variant="quiet"
                     :aria-label="`Edit copy ${c.barcode}`"
-                    label="Edit"
                     @click="editCopy(c)"
-                  />
-                  <Button
+                    >Edit</KitButton
+                  >
+                  <KitButton
                     v-if="!c.loan"
-                    type="button"
-                    text
+                    variant="quiet"
                     :aria-label="`It's gone: copy ${c.barcode} has left the library`"
-                    label="It's gone"
                     @click="goneCopy = c"
-                  />
-                  <Button
-                    type="button"
-                    text
-                    severity="danger"
+                    >It's gone</KitButton
+                  >
+                  <KitButton
+                    variant="quiet"
                     :aria-label="`Remove copy ${c.barcode}`"
-                    label="Remove"
                     @click="removeCopy(c)"
-                  />
+                    >Remove</KitButton
+                  >
                 </span>
               </div>
               <p v-if="c.goneAs" class="text-sm font-semibold">{{ goneLine(c) }}</p>
               <div v-if="c.loan" class="mb-1 flex flex-wrap items-center gap-x-3">
                 <span class="text-sm font-semibold">{{ loanLine(c.loan) }}</span>
                 <LateNote v-if="overdueBy(c.loan)" :days="overdueBy(c.loan)" />
-                <Button
-                  type="button"
-                  text
-                  label="Change the loan"
+                <KitButton
+                  variant="quiet"
                   :aria-label="`Change the loan of ${c.barcode}`"
                   @click="editLoan(c.loan)"
-                />
+                  >Change the loan</KitButton
+                >
               </div>
               <p v-else-if="!owner" class="text-sm font-semibold">
                 {{ c.onLoan ? 'Out on loan' : 'On the shelf' }}
@@ -823,14 +796,13 @@ function copyLine(c: Copy): string {
                     >Open the Labels page</RouterLink
                   >
                 </template>
-                <Button
+                <KitButton
                   v-else
-                  type="button"
-                  text
-                  label="Print its labels again"
+                  variant="quiet"
                   :aria-label="`Print its labels again: copy ${c.barcode}`"
                   @click="reprint(c)"
-                />
+                  >Print its labels again</KitButton
+                >
               </div>
             </div>
           </template>
@@ -840,12 +812,9 @@ function copyLine(c: Copy): string {
 
     <PagePanel v-if="owner" title="Courses" class="mt-6">
       <template #actions>
-        <Button
-          v-if="book.copies?.length"
-          type="button"
-          severity="secondary"
-          @click="courseOpen = true"
-          ><FontAwesomeIcon :icon="faGraduationCap" /> Add to a course</Button
+        <KitButton v-if="book.copies?.length" @click="courseOpen = true"
+          ><template #icon><FontAwesomeIcon :icon="faGraduationCap" /></template>Add to a
+          course</KitButton
         >
       </template>
       <DataTable
@@ -889,15 +858,13 @@ function copyLine(c: Copy): string {
         </Column>
         <Column header="Take off" header-class="column-unlabeled">
           <template #body="{ data }">
-            <Button
-              type="button"
-              text
-              severity="danger"
+            <KitButton
+              variant="quiet"
               class="whitespace-nowrap"
-              label="Take off"
               :aria-label="`Take off the course ${courseName((data as CourseUse).course)}`"
               @click="takeOff(data as CourseUse)"
-            />
+              >Take off</KitButton
+            >
           </template>
         </Column>
       </DataTable>
@@ -925,8 +892,8 @@ function copyLine(c: Copy): string {
     >
       <CopyFields v-if="editing" v-model="editing.input" :sections="sections" />
       <template #footer>
-        <Button type="button" severity="secondary" label="Cancel" @click="copyOpen = false" />
-        <Button type="button" label="Save the copy" @click="saveCopy" />
+        <KitButton @click="copyOpen = false">Cancel</KitButton>
+        <KitButton variant="primary" @click="saveCopy">Save the copy</KitButton>
       </template>
     </Dialog>
 
@@ -939,8 +906,10 @@ function copyLine(c: Copy): string {
     >
       <CoverChoices v-model="candidate" :choices="candidates" :title="book.title" />
       <template #footer>
-        <Button type="button" severity="secondary" label="Cancel" @click="choosing = false" />
-        <Button type="button" label="Use this cover" :disabled="!candidate" @click="useCandidate" />
+        <KitButton @click="choosing = false">Cancel</KitButton>
+        <KitButton variant="primary" :disabled="!candidate" @click="useCandidate"
+          >Use this cover</KitButton
+        >
       </template>
     </Dialog>
     <SuggestedChanges

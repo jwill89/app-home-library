@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import Button from 'primevue/button'
+import { KitButton } from '@jwill89/shared-components-vue'
 import { faKey } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { messageOf } from '@/app/problem'
 import { useSession } from '@/stores/session'
@@ -36,8 +36,8 @@ async function signIn() {
 
 <template>
   <PublicPage title="Home Library">
-    <Button type="button" size="large" :loading="busy" @click="signIn"
-      ><FontAwesomeIcon :icon="faKey" /> Sign in with a passkey</Button
+    <KitButton variant="primary" size="large" :loading="busy" @click="signIn"
+      ><template #icon><FontAwesomeIcon :icon="faKey" /></template>Sign in with a passkey</KitButton
     >
     <p v-if="problem" class="text-status-danger" role="alert">{{ problem }}</p>
     <p class="text-sm text-ink-muted">

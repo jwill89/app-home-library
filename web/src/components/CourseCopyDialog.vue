@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue'
-import Button from 'primevue/button'
+import { KitButton } from '@jwill89/shared-components-vue'
 import Dialog from 'primevue/dialog'
 import Select from 'primevue/select'
 import ToggleSwitch from 'primevue/toggleswitch'
@@ -107,8 +107,8 @@ async function save() {
         </FormField>
         <p v-else class="text-sm text-ink-muted">No courses yet. Make the first one.</p>
         <div>
-          <Button type="button" severity="secondary" @click="making = true"
-            ><FontAwesomeIcon :icon="faPlus" /> A new course</Button
+          <KitButton @click="making = true"
+            ><template #icon><FontAwesomeIcon :icon="faPlus" /></template>A new course</KitButton
           >
         </div>
         <FormField v-if="copyOptions.length > 1" label="Copy" :for="f('copy')" required>
@@ -131,14 +131,15 @@ async function save() {
       </FormField>
     </form>
     <template #footer>
-      <Button type="button" severity="secondary" label="Cancel" @click="open = false" />
-      <Button
+      <KitButton @click="open = false">Cancel</KitButton>
+      <KitButton
+        variant="primary"
         type="submit"
         :form="f('form')"
-        label="Add it"
         :loading="busy"
         :disabled="!course || !copyId"
-      />
+        >Add it</KitButton
+      >
     </template>
   </Dialog>
   <CourseDialog v-model:visible="making" @saved="made" />

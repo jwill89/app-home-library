@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue'
-import Button from 'primevue/button'
+import { KitButton } from '@jwill89/shared-components-vue'
 import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
 import Textarea from 'primevue/textarea'
@@ -136,14 +136,13 @@ async function save() {
         </FormField>
       </div>
       <div class="-mt-2 flex flex-wrap gap-2">
-        <Button
+        <KitButton
           v-for="d in dueIn"
           :key="d.days"
-          type="button"
-          text
-          :label="`Due ${d.label.toLowerCase()}`"
+          variant="quiet"
           @click="input.dueOn = addDays(input.lentOn || today(), d.days)"
-        />
+          >Due {{ d.label.toLowerCase() }}</KitButton
+        >
       </div>
       <FormField
         v-if="loan"
@@ -158,14 +157,15 @@ async function save() {
       </FormField>
     </form>
     <template #footer>
-      <Button type="button" severity="secondary" label="Cancel" @click="open = false" />
-      <Button
+      <KitButton @click="open = false">Cancel</KitButton>
+      <KitButton
+        variant="primary"
         type="submit"
         :form="f('form')"
-        :label="loan ? 'Save the loan' : 'Lend it'"
         :loading="busy"
         :disabled="!ready"
-      />
+        >{{ loan ? 'Save the loan' : 'Lend it' }}</KitButton
+      >
     </template>
   </Dialog>
 </template>
