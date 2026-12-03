@@ -81,7 +81,7 @@ Every toast sits at the top, as the kit has it (decided 2026-12-02, done the sam
 - `useNotice` passes each toast the length it had (`duration`: 6, 3 or 2.5 seconds).
 - The rule in `tailwind.css` that lifted a bottom toast over the tab bar went with PrimeVue's.
 - The owner saw them there and kept them (2026-12-02), knowing a toast covers the right-hand end of the page's header while it shows: a series' Mark read and Rename at 1280 px, the line under the title at 390 px.
-- Their icons are the kit's own shapes until the owner chooses between those and the app's Font Awesome icons (`faCircleCheck`, `faCircleInfo`, `faCircleXmark`) through KitToastHost's `icon` slot.
+- Their icons are the app's own Font Awesome icons, given to KitToastHost through its `icon` slot in `App.vue` (decided 2026-12-02, done the same day): the scanner's notes' for success, information and error (`faCircleCheck`, `faCircleInfo`, `faCircleExclamation`), and `faTriangleExclamation` for a warning. The kit takes no Font Awesome kit of its own.
 
 ## Tests
 
@@ -98,7 +98,7 @@ Every toast sits at the top, as the kit has it (decided 2026-12-02, done the sam
 4. AAA in the end-to-end run, in both schemes on a filled library, and what it finds fixed: done, 2026-12-02.
 5. Install the kit from its release file, v0.17.0 or later; the `kit` layer in `tailwind.css`, `kit-theme.css` with its spec, the kit's `style.css`, `ConfigProvider` with the page's nonce (Reka's Select writes a `<style>` of its own), and the toast and confirm hosts: done, 2026-12-02, at v0.17.0, with no change on screen. No lightbox host: nothing in the app shows a picture large, so nothing calls `openLightbox()`.
 6. The shared pieces, in four passes, each a session of its own:
-   1. Toasts and questions: done, 2026-12-02. `useNotice` raises every toast through the kit's `useToast()`, every confirmation is the kit's `confirm()`, and the stale save's question is `ask()`, with Cancel beside its two answers. `useConfirmAction` is gone, each call now `confirm()` with the words it had ("Keep it" where it named no other). PrimeVue's two Toasts, its ConfirmDialog, ToastService, ConfirmationService, the preset's toast colors and the `.p-toast` rules in `tailwind.css` went with them.
+   1. Toasts and questions: done, 2026-12-02. `useNotice` raises every toast through the kit's `useToast()`, every confirmation is the kit's `confirm()`, and the stale save's question is `ask()`, with Cancel beside its two answers. `useConfirmAction` is gone, each call now `confirm()` with the words it had ("Keep it" where it named no other). PrimeVue's two Toasts, its ConfirmDialog, ToastService, ConfirmationService, the preset's toast colors and the `.p-toast` rules in `tailwind.css` went with them. KitToastHost draws the app's Font Awesome icons through its `icon` slot.
    2. Buttons: PrimeVue's Button onto KitButton and KitIconButton. The kit's focus ring is 3 px wide where Home Library's is 2 px (the preset's `focusRing`), so the two differ while both are on a page: which one stays is settled in this pass.
    3. Fields and form fields, and each dialog together with the selects and pickers in it (Stacking).
    4. The page header and panel, alerts, and the empty, failed and loading states.
@@ -112,11 +112,8 @@ None.
 
 ## Decisions for the owner
 
-One open, since 2026-12-02:
-
-- **The toasts' icons**: the kit's own shapes, as built, or the app's Font Awesome icons through KitToastHost's `icon` slot. The two look almost alike at a toast's size.
-
-Decided 2026-12-02:
+None open. Decided 2026-12-02:
 
 - **Toasts sit at the top**, as the kit has them, rather than the kit gaining a bottom placement; seen there after the first pass, they stay at the right below the bar, over the page header's right-hand end while one shows.
+- **Toasts show the app's Font Awesome icons** through the kit's `icon` slot, not the kit's own shapes: the kit takes no Font Awesome kit of its own.
 - **Warning is ochre and info ink blue**, in the values above.
