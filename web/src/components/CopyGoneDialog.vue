@@ -1,6 +1,12 @@
 <script setup lang="ts">
 import { ref, useId, watch } from 'vue'
-import { KitDialog, KitFormField, KitSelect, KitTextField } from '@jwill89/shared-components-vue'
+import {
+  KitDatePicker,
+  KitDialog,
+  KitFormField,
+  KitSelect,
+  KitTextField,
+} from '@jwill89/shared-components-vue'
 import { api } from '@/api/client'
 import type { GoneInput } from '@/types'
 import { goneKindLabel, today } from '@/app/format'
@@ -64,8 +70,15 @@ async function save() {
       <KitFormField :id="f('as')" v-slot="field" label="How it went">
         <KitSelect v-model="input.as" v-bind="field" :options="goneKinds" />
       </KitFormField>
-      <KitFormField :id="f('on')" v-slot="field" label="When" :error="missing.errors.on" required>
-        <KitTextField v-model="input.on" v-bind="field" type="date" />
+      <KitFormField
+        :id="f('on')"
+        v-slot="field"
+        label="When"
+        :error="missing.errors.on"
+        required
+        group
+      >
+        <KitDatePicker v-model="input.on" v-bind="field" />
       </KitFormField>
       <KitFormField
         :id="f('note')"

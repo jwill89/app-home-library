@@ -2,6 +2,7 @@
 import { computed, useId } from 'vue'
 import {
   KitButton,
+  KitDatePicker,
   KitFormField,
   KitIconButton,
   KitNumberField,
@@ -242,11 +243,11 @@ function removePerson(i: number) {
             :format-options="{ useGrouping: false }"
           />
         </KitFormField>
-        <KitFormField :id="f('started')" v-slot="field" label="Started">
-          <KitTextField v-model="book.startedOn" v-bind="field" type="date" />
+        <KitFormField :id="f('started')" v-slot="field" label="Started" group>
+          <KitDatePicker v-model="book.startedOn" v-bind="field" />
         </KitFormField>
-        <KitFormField :id="f('finished')" v-slot="field" label="Finished">
-          <KitTextField v-model="book.finishedOn" v-bind="field" type="date" />
+        <KitFormField :id="f('finished')" v-slot="field" label="Finished" group>
+          <KitDatePicker v-model="book.finishedOn" v-bind="field" />
         </KitFormField>
         <KitFormField :id="f('rating')" v-slot="field" label="Rating" group>
           <Rating

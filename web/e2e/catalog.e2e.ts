@@ -30,6 +30,35 @@ test('a copy lent, then back', async ({ page, request }) => {
   await expect(page.getByRole('button', { name: /^Lend copy/ })).toBeVisible()
 })
 
+test('a loan’s days are typed in their parts, or the due day set by a tap', async ({
+  page,
+  request,
+}) => {
+  const id = await addBook(request, { title: 'Lent By The Day' })
+  await page.goto(`/books/${id}`)
+  const lend = page.getByRole('button', { name: /^Lend copy/ })
+  const dialog = page.getByRole('dialog')
+  const lent = dialog.getByRole('group', { name: /^Lent on/ }).getByRole('spinbutton')
+  // Escape in a date's part closes the dialog, as from any other field.
+  await lend.click()
+  await lent.first().focus()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await lend.click()
+  await dialog.getByLabel('Lent to').fill('Ana')
+  await lent.first().click()
+  await page.keyboard.type('11012026')
+  await expect(lent).toHaveText(['11', '01', '2026'])
+  await dialog.getByRole('button', { name: 'Due in 2 weeks' }).click()
+  const due = dialog.getByRole('group', { name: 'Due back' }).getByRole('spinbutton')
+  await expect(due).toHaveText(['11', '15', '2026'])
+  await dialog.getByRole('button', { name: 'Lend it' }).click()
+  await expect(dialog).toBeHidden()
+  const book = (await (await request.get(`/api/v1/books/${id}`)).json()) as Book
+  const loan = book.copies?.[0]?.loan
+  expect([loan?.lentOn, loan?.dueOn]).toEqual(['2026-11-01', '2026-11-15'])
+})
+
 test('a wanted book waits on the wishlist until it is got', async ({ page, request }) => {
   await addBook(request, { title: 'Something Wanted' }, true)
   await page.goto('/wishlist')

@@ -29,6 +29,10 @@ What changes in Home Library, release by release. The format is [Keep a Changelo
 - A paper's course is found by typing in its field, as when putting a book on a course; its × leaves the paper on no course.
 - The buttons that choose one of a few, such as a book's reading status and the Settings' colors, and the switches, such as a copy's Signed, have a new look. A switch says "On" or "Off" beside it.
 - Each change a lookup suggests is "Take it", "Keep" or "Later", starting on Later, and "Take every one", "Keep every one" and "Later for all" set every one at once. What is left on Later waits in Suggested changes, as before.
+- A date, such as the day a copy was lent or a book finished, is typed in its parts or picked from a calendar that opens from the button at its end, in the same look on every browser. A loan's due day still can't come before the day it was lent, nor a share link's last day before tomorrow.
+- Choosing a file has a new look, the same on every page. Under the button a line says what it takes, such as "CSV, TSV, TXT, or XML." on the Import page, and a file of another kind, or a paper's file over 40 MB, is refused at once, saying why, before anything is sent. The Import page's button is no longer filled in.
+- The files chosen for a new paper are listed with a "Remove" button each, where it was "Leave out".
+- The buttons that photograph a cover or a paper's page say what they photograph: "Take a photo of the cover" and "Choose an image of the cover".
 
 ### Fixed
 

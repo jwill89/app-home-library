@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, useId, useTemplateRef, watch } from 'vue'
+import { computed, onMounted, ref, useId, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import {
   faArrowsRotate,
@@ -19,6 +19,7 @@ import {
   KitDialog,
   KitEmptyState,
   KitErrorState,
+  KitFileField,
   KitFormField,
   KitLoadingState,
   KitPageHeader,
@@ -28,7 +29,12 @@ import {
 } from '@jwill89/shared-components-vue'
 import type { KitColumn } from '@jwill89/shared-components-vue'
 import { below } from '@/app/columns'
-import { addDocumentFile, documentCite, documentFileTypes } from '@/app/documents'
+import {
+  addDocumentFile,
+  documentCite,
+  documentFileKinds,
+  documentFileLimit,
+} from '@/app/documents'
 import {
   calendarDate,
   containerLabel,
@@ -112,8 +118,6 @@ const details = computed(() => {
   ].filter((r) => r.value)
 })
 
-const uploads = useTemplateRef<HTMLInputElement>('uploads')
-
 // Where else it can be read; an open copy added from there is read for its text like any file.
 const finding = ref(false)
 function foundCopy(d: Document) {
@@ -165,10 +169,7 @@ async function photographed(blob: Blob) {
   notice.done(`Page ${n} added. The text in it is read in the background.`)
 }
 
-async function chosen(e: Event) {
-  const input = e.target as HTMLInputElement
-  const picked = [...(input.files ?? [])]
-  input.value = ''
+async function chosen(picked: File[]) {
   for (const f of picked) {
     await upload(f, f.name)
   }
@@ -314,19 +315,16 @@ const isImage = (f: DocumentFile) => f.contentType.startsWith('image/')
     <KitPagePanel title="Files" class="mt-8">
       <template v-if="owner" #actions>
         <CoverPhoto subject="page" :size="2400" @picked="photographed" />
-        <KitButton :loading="busy" @click="uploads?.click()"
-          ><template #icon><FontAwesomeIcon :icon="faFileArrowUp" /></template>Add a PDF or
-          image</KitButton
-        >
-        <input
-          ref="uploads"
-          type="file"
-          :accept="documentFileTypes"
+        <KitFileField
+          :accept="documentFileKinds"
+          :max-size="documentFileLimit"
           multiple
-          class="hidden"
-          aria-label="Choose a PDF or an image to add"
-          @change="chosen"
-        />
+          :busy="busy"
+          choose-label="Add a PDF or image"
+          @add="chosen"
+        >
+          <template #choose-icon><FontAwesomeIcon :icon="faFileArrowUp" /></template>
+        </KitFileField>
       </template>
       <KitEmptyState
         v-if="owner && !doc.files?.length"

@@ -1,9 +1,18 @@
 import { api, formData } from '@/api/client'
+import type { KitFileKind } from '@jwill89/shared-components-vue'
 import type { Document, DocumentInput } from '@/types'
 import type { CiteWork } from '@/app/cite'
 
-/** The files a document takes, for a file picker's accept. */
-export const documentFileTypes = 'application/pdf,image/jpeg,image/png,image/webp'
+/** The kinds of file a document takes, for a file field. */
+export const documentFileKinds: KitFileKind[] = [
+  { type: 'application/pdf', name: 'PDF' },
+  { type: 'image/jpeg', name: 'JPEG' },
+  { type: 'image/png', name: 'PNG' },
+  { type: 'image/webp', name: 'WebP' },
+]
+
+/** The most a document's file may be, as the server holds it (`catalog.FileLimit`). */
+export const documentFileLimit = 40 * 1024 * 1024
 
 /** The one way a file joins a document: the document comes back with it, its text to be read. */
 export function addDocumentFile(id: number, file: Blob, name: string) {

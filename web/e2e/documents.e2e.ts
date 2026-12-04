@@ -30,12 +30,12 @@ test('a document added with its PDF and a subject, and found by the subject', as
   await page.getByLabel(/^Title/).fill('A Chapter With Its PDF')
   await page.getByLabel('Subjects').fill('Folk science')
   await page.getByLabel('Subjects').press('Enter')
-  await page.getByLabel('Choose a PDF or an image to add with the paper').setInputFiles({
+  await page.getByLabel('Choose a PDF or image').setInputFiles({
     name: 'chapter.pdf',
     mimeType: 'application/pdf',
     buffer: pdf,
   })
-  await expect(page.getByText('chapter.pdf')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Remove chapter.pdf' })).toBeVisible()
   await page.getByRole('button', { name: 'Add the paper' }).click()
   await expect(
     page.getByRole('heading', { level: 1, name: 'A Chapter With Its PDF' }),
@@ -51,7 +51,7 @@ test('a document added with its PDF and a subject, and found by the subject', as
 test('a library export fills in the blanks of a document', async ({ page }) => {
   await page.goto('/papers/new')
   await page.getByLabel(/^Title/).fill('My Own Title')
-  await page.getByLabel('Choose a citation exported as RIS').setInputFiles({
+  await page.getByLabel('Fill in from a library export').setInputFiles({
     name: 'record.ris',
     mimeType: 'application/x-research-info-systems',
     buffer: Buffer.from(

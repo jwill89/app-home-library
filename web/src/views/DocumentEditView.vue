@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { onMounted, ref, useTemplateRef } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   KitButton,
   KitErrorState,
+  KitFileField,
   KitLoadingState,
   KitPageHeader,
   KitPagePanel,
@@ -11,8 +12,13 @@ import {
 import { faFileArrowUp } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api } from '@/api/client'
 import type { Course, DocumentInput } from '@/types'
-import { addDocumentFile, documentFileTypes, documentToInput, emptyDocument } from '@/app/documents'
-import { fileSize } from '@/app/format'
+import {
+  addDocumentFile,
+  documentFileKinds,
+  documentFileLimit,
+  documentToInput,
+  emptyDocument,
+} from '@/app/documents'
 import { goBack, returnTo } from '@/app/navigation'
 import { messageOf } from '@/app/problem'
 import { useNotice } from '@/composables/useNotice'
@@ -38,15 +44,6 @@ const busy = ref(false)
 
 // The files picked for a new document, sent once it is made.
 const files = ref<File[]>([])
-const picker = useTemplateRef<HTMLInputElement>('picker')
-function picked(e: Event) {
-  const input = e.target as HTMLInputElement
-  files.value = [...files.value, ...(input.files ?? [])]
-  input.value = ''
-}
-function leaveOut(f: File) {
-  files.value = files.value.filter((x) => x !== f)
-}
 
 onMounted(load)
 
@@ -139,39 +136,21 @@ function cancel() {
     />
     <form v-if="loaded" class="flex flex-col gap-6" @submit.prevent="save">
       <DocumentForm v-model="doc" :courses="courses" />
-      <KitPagePanel v-if="!id" title="Files">
-        <template #actions>
-          <KitButton @click="picker?.click()"
-            ><template #icon><FontAwesomeIcon :icon="faFileArrowUp" /></template>Choose a PDF or
-            image</KitButton
-          >
-          <input
-            ref="picker"
-            type="file"
-            :accept="documentFileTypes"
-            multiple
-            class="hidden"
-            aria-label="Choose a PDF or an image to add with the paper"
-            @change="picked"
-          />
-        </template>
-        <ul v-if="files.length" class="flex flex-col gap-1">
-          <li
-            v-for="f in files"
-            :key="`${f.name}-${f.size}-${f.lastModified}`"
-            class="flex items-center gap-3"
-          >
-            <span class="min-w-0 flex-1 break-words">{{ f.name }}</span>
-            <span class="text-sm text-ink-muted tabular">{{ fileSize(f.size) }}</span>
-            <KitButton variant="quiet" :aria-label="`Leave out ${f.name}`" @click="leaveOut(f)"
-              >Leave out</KitButton
-            >
-          </li>
-        </ul>
-        <p v-else class="prose-text text-ink-muted">
-          The PDF, if you have it, or images a scanner made: they go in with the paper, and their
-          words are read in the background. Photos of pages are taken on its own page.
-        </p>
+      <KitPagePanel
+        v-if="!id"
+        title="Files"
+        description="The PDF, if you have it, or images a scanner made: they go in with the paper, and their words are read in the background. Photos of pages are taken on its own page."
+        fieldset
+      >
+        <KitFileField
+          v-model="files"
+          :accept="documentFileKinds"
+          :max-size="documentFileLimit"
+          multiple
+          choose-label="Choose a PDF or image"
+        >
+          <template #choose-icon><FontAwesomeIcon :icon="faFileArrowUp" /></template>
+        </KitFileField>
       </KitPagePanel>
       <div class="flex flex-wrap gap-2">
         <KitButton variant="primary" type="submit" :loading="busy">{{

@@ -1,15 +1,17 @@
 <script setup lang="ts">
-import { computed, ref, useId, useTemplateRef } from 'vue'
+import { computed, ref, useId } from 'vue'
 import {
   KitAlert,
   KitButton,
   KitCombobox,
+  KitFileField,
   KitFormField,
   KitPagePanel,
   KitSelect,
   KitTextField,
   KitTextarea,
 } from '@jwill89/shared-components-vue'
+import type { KitFileKind } from '@jwill89/shared-components-vue'
 import { faFileImport, faMagnifyingGlass } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api } from '@/api/client'
 import type { Course, DocumentFill, DocumentInput } from '@/types'
@@ -83,12 +85,17 @@ async function chosenDOI(doi: string) {
 }
 
 // A record the owner exported from the library's database, signed in there with their card.
-const exports = useTemplateRef<HTMLInputElement>('exports')
+// What the field takes is said as how to make it, under its button.
+const risKinds: KitFileKind[] = [
+  { type: '.ris', name: 'RIS' },
+  { type: 'text/plain', name: 'plain text' },
+]
+const exportHow = {
+  limits: () => "In your library's database, Export the record as RIS, then choose that file.",
+}
 const reading = ref(false)
-async function fillFromExport(e: Event) {
-  const input = e.target as HTMLInputElement
-  const file = input.files?.[0]
-  input.value = ''
+async function fillFromExport(files: File[]) {
+  const file = files[0]
   if (!file) {
     return
   }
@@ -156,23 +163,16 @@ function took(fill: DocumentFill, from: string) {
           >
         </div>
       </div>
-      <div class="mt-3">
-        <KitButton variant="plain" :loading="reading" @click="exports?.click()"
-          ><template #icon><FontAwesomeIcon :icon="faFileImport" /></template>Fill in from a library
-          export</KitButton
-        >
-        <input
-          ref="exports"
-          type="file"
-          accept=".ris,application/x-research-info-systems,text/plain"
-          class="hidden"
-          aria-label="Choose a citation exported as RIS"
-          @change="fillFromExport"
-        />
-        <p class="prose-text text-sm text-ink-muted">
-          In your library's database, Export the record as RIS, then choose that file.
-        </p>
-      </div>
+      <KitFileField
+        :accept="risKinds"
+        :busy="reading"
+        choose-label="Fill in from a library export"
+        :words="exportHow"
+        class="mt-3"
+        @add="fillFromExport"
+      >
+        <template #choose-icon><FontAwesomeIcon :icon="faFileImport" /></template>
+      </KitFileField>
       <KitAlert v-if="found" tone="success" class="mt-3" live>{{ found }}</KitAlert>
       <KitAlert v-if="problem" tone="error" class="mt-3" live>{{ problem }}</KitAlert>
       <div class="mt-4 grid gap-4">

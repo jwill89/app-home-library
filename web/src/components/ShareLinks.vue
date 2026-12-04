@@ -12,6 +12,7 @@ import {
   KitAlert,
   KitButton,
   KitCombobox,
+  KitDatePicker,
   KitDataTable,
   KitDialog,
   KitFormField,
@@ -457,8 +458,9 @@ const columns: KitColumn<ShareLink>[] = [
           v-slot="field"
           label="Works through"
           hint="Optional. Leave it empty for a link that works until you revoke it."
+          group
         >
-          <KitTextField v-model="until" v-bind="field" type="date" :min="tomorrow" />
+          <KitDatePicker v-model="until" v-bind="field" :min="tomorrow" />
         </KitFormField>
 
         <KitPagePanel :level="3" fieldset title="Books">

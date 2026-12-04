@@ -1,13 +1,14 @@
 <script setup lang="ts">
-import { ref, useId, useTemplateRef } from 'vue'
+import { ref, useId } from 'vue'
 import {
   KitAlert,
-  KitButton,
+  KitFileField,
   KitFormField,
   KitPageHeader,
   KitPagePanel,
   KitSelect,
 } from '@jwill89/shared-components-vue'
+import type { KitFileKind } from '@jwill89/shared-components-vue'
 import { faFileImport } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api, formData } from '@/api/client'
 import type { ImportReport, NotOwned } from '@/types'
@@ -19,7 +20,6 @@ import { count } from '@/app/format'
 const notice = useNotice()
 const { queue, total, progress } = useQueue()
 const id = useId()
-const input = useTemplateRef<HTMLInputElement>('input')
 const busy = ref(false)
 const notOwned = ref<NotOwned>('leave')
 const notOwnedChoices: { value: NotOwned; label: string }[] = [
@@ -31,10 +31,17 @@ const report = ref<ImportReport | null>(null)
 // The choice the report answers to, for what it says of the books left out.
 const reported = ref<NotOwned>('leave')
 
-async function chosen(e: Event) {
-  const el = e.target as HTMLInputElement
-  const file = el.files?.[0]
-  el.value = ''
+// What the apps export: Bookshelf and Goodreads CSV, LibraryThing CSV or tab-delimited text
+// (a .tsv or .txt file), EndNote XML.
+const exportKinds: KitFileKind[] = [
+  { type: '.csv', name: 'CSV' },
+  { type: '.tsv', name: 'TSV' },
+  { type: '.txt', name: 'TXT' },
+  { type: '.xml', name: 'XML' },
+]
+
+async function chosen(files: File[]) {
+  const file = files[0]
   if (!file) {
     return
   }
@@ -110,18 +117,14 @@ function added(r: ImportReport): string {
       >
         <KitSelect v-model="notOwned" v-bind="field" :options="notOwnedChoices" />
       </KitFormField>
-      <KitButton variant="primary" :loading="busy" @click="input?.click()"
-        ><template #icon><FontAwesomeIcon :icon="faFileImport" /></template>Choose the export
-        file</KitButton
+      <KitFileField
+        :accept="exportKinds"
+        :busy="busy"
+        choose-label="Choose the export file"
+        @add="chosen"
       >
-      <input
-        ref="input"
-        type="file"
-        accept=".csv,.tsv,.txt,.xml,text/csv,text/tab-separated-values,application/xml,text/xml"
-        class="hidden"
-        aria-label="Export file from Bookshelf, Goodreads, LibraryThing, or EndNote"
-        @change="chosen"
-      />
+        <template #choose-icon><FontAwesomeIcon :icon="faFileImport" /></template>
+      </KitFileField>
 
       <KitAlert
         v-if="report"

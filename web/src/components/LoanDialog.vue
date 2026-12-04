@@ -2,6 +2,7 @@
 import { computed, ref, useId, watch } from 'vue'
 import {
   KitButton,
+  KitDatePicker,
   KitDialog,
   KitFormField,
   KitTextField,
@@ -151,16 +152,18 @@ async function save() {
           label="Lent on"
           :error="missing.errors.lentOn"
           required
+          group
         >
-          <KitTextField v-model="input.lentOn" v-bind="field" type="date" />
+          <KitDatePicker v-model="input.lentOn" v-bind="field" />
         </KitFormField>
         <KitFormField
           :id="f('due')"
           v-slot="field"
           label="Due back"
           hint="Optional. Past this day the loan shows as overdue."
+          group
         >
-          <KitTextField v-model="input.dueOn" v-bind="field" type="date" :min="input.lentOn" />
+          <KitDatePicker v-model="input.dueOn" v-bind="field" :min="input.lentOn" />
         </KitFormField>
       </div>
       <div class="-mt-2 flex flex-wrap gap-2">
@@ -178,8 +181,9 @@ async function save() {
         v-slot="field"
         label="Returned on"
         hint="Empty while the copy is still out."
+        group
       >
-        <KitTextField v-model="input.returnedOn" v-bind="field" type="date" :min="input.lentOn" />
+        <KitDatePicker v-model="input.returnedOn" v-bind="field" :min="input.lentOn" />
       </KitFormField>
       <KitFormField :id="f('notes')" v-slot="field" label="Notes">
         <KitTextarea v-model="input.notes" v-bind="field" :rows="2" maxlength="2000" grow />

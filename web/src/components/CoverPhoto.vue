@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { ref, useTemplateRef } from 'vue'
-import { KitButton } from '@jwill89/shared-components-vue'
+import { ref } from 'vue'
+import { KitFileField } from '@jwill89/shared-components-vue'
+import type { KitFileKind } from '@jwill89/shared-components-vue'
 import { faCamera, faImage } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import CropDialog from './CropDialog.vue'
 
@@ -13,15 +14,18 @@ const props = withDefaults(defineProps<{ subject?: 'cover' | 'page'; size?: numb
 })
 const emit = defineEmits<{ picked: [blob: Blob] }>()
 
-const camera = useTemplateRef<HTMLInputElement>('camera')
-const chooser = useTemplateRef<HTMLInputElement>('chooser')
+// The camera's photo is whatever image it makes, so its field says nothing of kinds under it.
+const photo: KitFileKind[] = [{ type: 'image/*', name: 'photo' }]
+const images: KitFileKind[] = [
+  { type: 'image/jpeg', name: 'JPEG' },
+  { type: 'image/png', name: 'PNG' },
+  { type: 'image/webp', name: 'WebP' },
+]
 const file = ref<File | null>(null)
 const cropping = ref(false)
 
-function chosen(e: Event) {
-  const input = e.target as HTMLInputElement
-  const f = input.files?.[0]
-  input.value = ''
+function chosen(files: File[]) {
+  const f = files[0]
   if (!f) {
     return
   }
@@ -31,30 +35,23 @@ function chosen(e: Event) {
 </script>
 
 <template>
-  <div class="flex flex-wrap gap-2">
-    <KitButton @click="camera?.click()"
-      ><template #icon><FontAwesomeIcon :icon="faCamera" /></template>Take a photo</KitButton
-    >
-    <KitButton @click="chooser?.click()"
-      ><template #icon><FontAwesomeIcon :icon="faImage" /></template>Choose an image</KitButton
-    >
-    <input
-      ref="camera"
-      type="file"
-      accept="image/*"
+  <div class="flex flex-wrap items-start gap-2">
+    <KitFileField
+      :accept="photo"
       capture="environment"
-      class="hidden"
-      :aria-label="`Take a photo of the ${props.subject}`"
-      @change="chosen"
-    />
-    <input
-      ref="chooser"
-      type="file"
-      accept="image/jpeg,image/png,image/webp"
-      class="hidden"
-      :aria-label="`Choose an image of the ${props.subject}`"
-      @change="chosen"
-    />
+      :choose-label="`Take a photo of the ${props.subject}`"
+      :words="{ limits: () => '' }"
+      @add="chosen"
+    >
+      <template #choose-icon><FontAwesomeIcon :icon="faCamera" /></template>
+    </KitFileField>
+    <KitFileField
+      :accept="images"
+      :choose-label="`Choose an image of the ${props.subject}`"
+      @add="chosen"
+    >
+      <template #choose-icon><FontAwesomeIcon :icon="faImage" /></template>
+    </KitFileField>
     <CropDialog
       v-model:visible="cropping"
       :file="file"

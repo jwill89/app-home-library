@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, useId } from 'vue'
 import {
+  KitDatePicker,
   KitFormField,
   KitNumberField,
   KitSegmentedControl,
@@ -50,8 +51,8 @@ const dollars = computed<number | undefined>({
       <KitSegmentedControl v-model="copy.acquiredAs" v-bind="field" :options="acquiredAs" />
     </KitFormField>
     <template v-if="!brief">
-      <KitFormField :id="f('on')" v-slot="field" label="Acquired on">
-        <KitTextField v-model="copy.acquiredOn" v-bind="field" type="date" />
+      <KitFormField :id="f('on')" v-slot="field" label="Acquired on" group>
+        <KitDatePicker v-model="copy.acquiredOn" v-bind="field" />
       </KitFormField>
       <KitFormField
         :id="f('from')"
