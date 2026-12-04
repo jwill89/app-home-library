@@ -4,6 +4,8 @@ What changes in Home Library, release by release. The format is [Keep a Changelo
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-04
+
 ### Changed
 
 - Adopted the shared American English standard: the app's text now reads centimeters, millimeters, and neighbors.
@@ -171,7 +173,8 @@ What changes in Home Library, release by release. The format is [Keep a Changelo
 
 - The first release: the catalog, covers, loans, courses, labels, documents, share links, imports and exports, and the nightly backup.
 
-[Unreleased]: https://github.com/jwill89/app-home-library/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/jwill89/app-home-library/compare/v1.7.0...HEAD
+[1.7.0]: https://github.com/jwill89/app-home-library/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/jwill89/app-home-library/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/jwill89/app-home-library/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/jwill89/app-home-library/compare/v1.3.0...v1.4.0

@@ -24,7 +24,8 @@ const noncePlaceholder = "__CSP_NONCE__"
 const coverHosts = "https://covers.openlibrary.org https://archive.org https://*.archive.org https://books.google.com https://*.googleusercontent.com https://assets.hardcover.app"
 
 // ContentSecurityPolicy is the policy for every response. A nonce admits the style
-// elements PrimeVue injects at runtime, and only on the app shell that carries it.
+// elements Reka's lists add at runtime (App.vue hands it to them), and only on the app
+// shell that carries it.
 func ContentSecurityPolicy(nonce string) string {
 	styles := "'self'"
 	if nonce != "" {
