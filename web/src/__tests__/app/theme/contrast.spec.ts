@@ -32,7 +32,6 @@ const text: [string, string[]][] = [
   ['success', ['page', 'panel', 'raised']],
   ['warning', ['page', 'panel', 'sunken', 'raised']],
   ['info', ['page', 'panel', 'sunken', 'raised']],
-  ['highlight-ink', ['highlight']],
   ['accent-contrast', ['accent', 'accent-hover']],
   ['wood-ink', ['wood']],
   ['danger-contrast', ['danger', 'danger-hover']],

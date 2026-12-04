@@ -25,9 +25,8 @@
   --accent-hover: #6d232c;
   --accent-contrast: #fff;
 
-  /* A selected chip, row, or page, with its words. */
+  /* What is chosen: the page open in the navigation, a cover picked. */
   --highlight: #fbe5e6;
-  --highlight-ink: #6d232c;
 
   /* What a state is, read as words and drawn as marks; danger also fills a button. */
   --danger: #8a1c1c;
@@ -63,7 +62,6 @@
   --accent-hover: #fbe5e6;
   --accent-contrast: #3d0f14;
   --highlight: #40262c;
-  --highlight-ink: #fbe5e6;
   --danger: #fbb4b4;
   --danger-hover: #fecaca;
   --danger-contrast: #3d0f14;

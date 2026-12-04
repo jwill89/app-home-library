@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, useTemplateRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import { KitSkipLink } from '@jwill89/shared-components-vue'
 import {
   faBarcodeRead,
   faBookArrowRight,
@@ -33,11 +34,7 @@ const current = (p: (typeof places)[number]) =>
     ? route.path === '/' || p.under.some((u) => route.path.startsWith(u))
     : route.path.startsWith(p.to)
 
-// The skip link puts the focus on the content itself, so the address gains no #main-content.
 const main = useTemplateRef<HTMLElement>('main')
-function skip() {
-  main.value?.focus()
-}
 
 // After moving to another page in the app, the focus goes to its content, as a page load puts
 // a screen reader at the top of the new page; a page that focused a field of its own keeps it.
@@ -56,7 +53,7 @@ watch(
 
 <template>
   <div class="shell">
-    <a href="#main-content" class="shell__skip" @click.prevent="skip">Skip to the content</a>
+    <KitSkipLink>Skip to the content</KitSkipLink>
     <header class="shell__bar">
       <RouterLink to="/" class="shell__brand">
         <img src="/icons/icon.svg" alt="" class="size-7" />
@@ -176,24 +173,6 @@ watch(
 .shell__link--active {
   color: var(--color-accent);
   background: var(--color-highlight);
-}
-
-/* Off screen until a keyboard reaches it, first on every page. */
-.shell__skip {
-  position: absolute;
-  top: 0.5rem;
-  left: 0.5rem;
-  z-index: 20;
-  padding: 0.75rem 1rem;
-  border-radius: var(--radius-control);
-  background: var(--color-accent);
-  color: var(--color-accent-contrast);
-  font-weight: 600;
-  transform: translateY(-200%);
-}
-
-.shell__skip:focus {
-  transform: none;
 }
 
 .shell__main {

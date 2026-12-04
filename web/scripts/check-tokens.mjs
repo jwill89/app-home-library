@@ -6,8 +6,9 @@ import { join, relative, sep } from 'node:path'
 const root = fileURLToPath(new URL('../src', import.meta.url))
 const exempt = join(root, 'app', 'theme') + sep
 const extensions = ['.vue', '.ts', '.css', '.html']
+// A hex color ends where no letter, digit or hyphen follows, so a slot like `#add-icon` isn't one.
 const literal =
-  /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b|\b(?:rgba?|hsla?|oklch|oklab|lab|lch|hwb)\(/gi
+  /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})(?![\w-])|\b(?:rgba?|hsla?|oklch|oklab|lab|lch|hwb)\(/gi
 
 /**
  * Every source file under a folder.

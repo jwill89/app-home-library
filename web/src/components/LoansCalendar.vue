@@ -3,8 +3,13 @@ import { onMounted, ref } from 'vue'
 import { faCalendarPlus, faCopy } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import { api } from '@/api/client'
 import type { CalendarLink } from '@/types'
-import { copyText } from '@/app/clipboard'
-import { confirm, KitAlert, KitButton, KitPagePanel } from '@jwill89/shared-components-vue'
+import {
+  confirm,
+  KitAlert,
+  KitButton,
+  KitCopyButton,
+  KitPagePanel,
+} from '@jwill89/shared-components-vue'
 import { day } from '@/app/format'
 import { useNotice } from '@/composables/useNotice'
 
@@ -69,14 +74,6 @@ async function turnOff() {
   made.value = ''
   await load()
 }
-
-async function copy() {
-  if (await copyText(made.value)) {
-    notice.done('Link copied')
-  } else {
-    notice.failed(new Error('The link could not be copied. Select it and copy it by hand.'))
-  }
-}
 </script>
 
 <template>
@@ -96,8 +93,8 @@ async function copy() {
     >
       <p class="font-mono text-sm break-all">{{ made }}</p>
       <template #actions>
-        <KitButton variant="primary" @click="copy"
-          ><template #icon><FontAwesomeIcon :icon="faCopy" /></template>Copy the link</KitButton
+        <KitCopyButton :text="made" variant="primary"
+          ><template #icon><FontAwesomeIcon :icon="faCopy" /></template>Copy the link</KitCopyButton
         >
       </template>
     </KitAlert>

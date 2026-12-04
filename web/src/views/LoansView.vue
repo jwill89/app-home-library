@@ -271,7 +271,7 @@ async function removeBorrower(b: Borrower) {
               <!-- Where the table is narrow the loan folds under its book, as the author does in the
                    library. -->
               <div class="text-sm font-normal @table-md:hidden">{{ loanLine(row) }}</div>
-              <LateNote v-if="row.late" :days="row.late" class="font-normal @table-md:hidden" />
+              <LateNote v-if="row.late" :days="row.late" class="@table-md:hidden" />
             </div>
           </div>
         </template>

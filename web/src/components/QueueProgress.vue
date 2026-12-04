@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import ProgressBar from 'primevue/progressbar'
+import { KitProgress } from '@jwill89/shared-components-vue'
 import { count } from '@/app/format'
 
-// The background lookup's progress: a line and a bar, the counts beside them when asked.
+// The background lookup's progress: a line, the kit's bar, and the counts under it when asked.
+// The whole is a status, so a screen reader hears the line and counts change as books are done.
 defineProps<{
   pending: number
   waiting: number
@@ -21,16 +22,12 @@ defineProps<{
         covers.
       </slot>
     </p>
-    <ProgressBar
-      :value="progress"
-      :show-value="false"
-      class="h-2"
-      aria-label="Background lookup progress"
-    />
-    <p v-if="counts" class="mt-2 text-sm text-ink-muted">
-      {{ done }} done, {{ pending }} to go<template v-if="waiting"
-        >, {{ waiting }} to try again later</template
-      ><template v-if="failed">, {{ failed }} could not be reached</template>.
-    </p>
+    <KitProgress label="Background lookup progress" :value="progress" label-hidden>
+      <template v-if="counts">
+        {{ done }} done, {{ pending }} to go<template v-if="waiting"
+          >, {{ waiting }} to try again later</template
+        ><template v-if="failed">, {{ failed }} could not be reached</template>.
+      </template>
+    </KitProgress>
   </div>
 </template>

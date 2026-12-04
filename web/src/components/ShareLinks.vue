@@ -12,6 +12,7 @@ import {
   KitAlert,
   KitButton,
   KitCombobox,
+  KitCopyButton,
   KitDatePicker,
   KitDataTable,
   KitDialog,
@@ -30,7 +31,6 @@ import { useLibrary } from '@/stores/library'
 import { useMissing } from '@/composables/useMissing'
 import { useNotice } from '@/composables/useNotice'
 import { useStaleSave } from '@/composables/useStaleSave'
-import { copyText } from '@/app/clipboard'
 import BookPicker from './BookPicker.vue'
 import PaperPicker from './PaperPicker.vue'
 
@@ -319,17 +319,6 @@ async function save() {
   await load()
 }
 
-async function copy() {
-  if (!made.value) {
-    return
-  }
-  if (await copyText(made.value.url)) {
-    notice.done('Link copied')
-  } else {
-    notice.failed(new Error('The link could not be copied. Select it and copy it by hand.'))
-  }
-}
-
 async function share() {
   if (!made.value) {
     return
@@ -584,8 +573,9 @@ const columns: KitColumn<ShareLink>[] = [
           />
         </KitFormField>
         <div class="flex flex-wrap gap-2">
-          <KitButton variant="primary" @click="copy"
-            ><template #icon><FontAwesomeIcon :icon="faCopy" /></template>Copy the link</KitButton
+          <KitCopyButton :text="made.url" variant="primary"
+            ><template #icon><FontAwesomeIcon :icon="faCopy" /></template>Copy the
+            link</KitCopyButton
           >
           <KitButton v-if="canShare" @click="share"
             ><template #icon><FontAwesomeIcon :icon="faShareNodes" /></template>Send it…</KitButton

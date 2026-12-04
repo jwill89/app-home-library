@@ -33,6 +33,10 @@ What changes in Home Library, release by release. The format is [Keep a Changelo
 - Choosing a file has a new look, the same on every page. Under the button a line says what it takes, such as "CSV, TSV, TXT, or XML." on the Import page, and a file of another kind, or a paper's file over 40 MB, is refused at once, saying why, before anything is sent. The Import page's button is no longer filled in.
 - The files chosen for a new paper are listed with a "Remove" button each, where it was "Leave out".
 - The buttons that photograph a cover or a paper's page say what they photograph: "Take a photo of the cover" and "Choose an image of the cover".
+- The Copy buttons, a citation's, the calendar's link and a share link's, say "Copied" on the button itself for a moment, or "Couldn’t copy" with how to copy it by hand, where a message appeared at the top.
+- A list of names, such as a book's genres, authors or series, has a new look: each name is a chip under its field with its own Remove button, where they stood above it. The names already in the library are offered as "Add …" buttons under the field once something is typed, where the browser offered them in a list of its own, and a name already there in other capitals isn't added twice.
+- A book's or a paper's subjects, and a loan's "days late", are drawn as badges, the days late with a red edge beside its mark.
+- The background lookup's progress bar and the "Skip to the content" link have a new look.
 
 ### Fixed
 

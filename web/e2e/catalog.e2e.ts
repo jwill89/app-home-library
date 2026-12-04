@@ -424,3 +424,45 @@ test('a lookup’s changes each start on Later, and only those taken or kept are
   const saved = await book()
   expect([saved.publisher, saved.pages]).toEqual(['Their Press', 100])
 })
+
+test('a genre in use is offered once something is typed, and taken whatever its capitals', async ({
+  page,
+  request,
+}) => {
+  await addBook(request, { title: 'Genre Giver', genres: ['Solarpunk'] })
+  const id = await addBook(request, { title: 'Genre Taker' })
+  await page.goto(`/books/${id}/edit`)
+  const genres = page.getByRole('textbox', { name: 'Genres' })
+  const offered = page.getByRole('group', { name: 'Suggestions' })
+  // The genres in use run A to Z, so none is offered before anything is typed.
+  await genres.click()
+  await expect(offered).toBeHidden()
+  await genres.fill('solarp')
+  await expect(offered.getByRole('button')).toHaveText(['Solarpunk'])
+  await offered.getByRole('button', { name: 'Add Solarpunk' }).click()
+  await expect(page.getByRole('button', { name: 'Remove Solarpunk' })).toBeVisible()
+  await expect(offered).toBeHidden()
+  // Typed again in other capitals, it is the same genre, not a second one.
+  await genres.fill('SOLARPUNK')
+  await genres.press('Enter')
+  await expect(page.getByRole('button', { name: /^Remove / })).toHaveCount(1)
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page).toHaveURL(new RegExp(`/books/${id}$`))
+  const book = (await (await request.get(`/api/v1/books/${id}`)).json()) as Book
+  expect(book.genres).toEqual(['Solarpunk'])
+})
+
+test('a citation copied: the button says so, and the clipboard holds it', async ({
+  page,
+  request,
+  context,
+}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  const id = await addBook(request, { title: 'A Citation To Copy' })
+  await page.goto(`/books/${id}`)
+  await page.getByRole('button', { name: 'Copy the citation' }).click()
+  await expect(page.getByRole('button', { name: 'Copied' })).toBeVisible()
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('A Citation To Copy')
+  // A moment later its words are its own again.
+  await expect(page.getByRole('button', { name: 'Copy the citation' })).toBeVisible()
+})

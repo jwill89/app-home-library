@@ -17,7 +17,6 @@
   --color-accent: var(--accent);
   --color-accent-contrast: var(--accent-contrast);
   --color-highlight: var(--highlight);
-  --color-highlight-ink: var(--highlight-ink);
   --color-ink: var(--ink);
   --color-ink-muted: var(--ink-muted);
   --color-status-danger: var(--danger);
@@ -161,14 +160,6 @@
   .row-link:hover {
     color: var(--color-accent);
     text-decoration: underline;
-  }
-
-  /* PrimeVue's motion where the device asks for less: the lookup's progress bar stands at its
-     new length at once instead of growing to it. */
-  @media (prefers-reduced-motion: reduce) {
-    .p-progressbar-determinate .p-progressbar-value {
-      transition: none;
-    }
   }
 }
 
