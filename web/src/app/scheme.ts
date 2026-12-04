@@ -3,12 +3,12 @@ import { useRemembered } from '@/composables/useRemembered'
 import { schemes } from '@/constants'
 
 // Light or dark: as the device is set, or as the owner chose on this device. The whole theme
-// follows one class on the page's root, the one PrimeVue's dark scheme is keyed to (main.ts).
+// follows one class on the page's root, which palette.css keys the dark colors to.
 
 export type Scheme = (typeof schemes)[number]['value']
 
 /** The class the dark scheme answers to, on the page's root. */
-export const darkClass = 'scheme-dark'
+const darkClass = 'scheme-dark'
 
 /** The scheme chosen on this device: the device's own until the owner picks another. */
 export const scheme = useRemembered<Scheme>(

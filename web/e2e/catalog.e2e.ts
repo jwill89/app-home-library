@@ -466,3 +466,32 @@ test('a citation copied: the button says so, and the clipboard holds it', async 
   // A moment later its words are its own again.
   await expect(page.getByRole('button', { name: 'Copy the citation' })).toBeVisible()
 })
+
+test('a rating given by a star, moved by an arrow key, and taken back by No rating', async ({
+  page,
+  request,
+}) => {
+  const id = await addBook(request, { title: 'Rated Book', readStatus: 'read' })
+  const saved = async () =>
+    ((await (await request.get(`/api/v1/books/${id}`)).json()) as Book).rating
+  await page.goto(`/books/${id}/edit`)
+  const rating = page.getByRole('radiogroup', { name: 'Rating' })
+  const answer = (name: string) => rating.getByRole('radio', { name, exact: true })
+  await expect(answer('No rating')).toBeChecked()
+  await answer('3 stars').click()
+  await expect(answer('3 stars')).toBeChecked()
+  await page.keyboard.press('ArrowRight')
+  await expect(answer('4 stars')).toBeFocused()
+  await expect(answer('4 stars')).toBeChecked()
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page).toHaveURL(new RegExp(`/books/${id}$`))
+  expect(await saved()).toBe(4)
+  // No rating, pressed by its words, saves none.
+  await page.goto(`/books/${id}/edit`)
+  await expect(answer('4 stars')).toBeChecked()
+  await rating.getByText('No rating').click()
+  await expect(answer('No rating')).toBeChecked()
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page).toHaveURL(new RegExp(`/books/${id}$`))
+  expect(await saved()).toBe(0)
+})

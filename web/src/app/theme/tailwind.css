@@ -1,8 +1,8 @@
 /* The theme entry: the Tailwind mapping onto the palette, and base styles. Color values live
    in palette.css; this file only names them for utilities and scoped styles. */
 
-/* Declared first so PrimeVue's runtime layer and the kit's sit under Tailwind's utilities. */
-@layer theme, base, primevue, kit, components, utilities;
+/* Declared first so the kit's layer sits over the base styles and under Tailwind's utilities. */
+@layer theme, base, kit, components, utilities;
 
 @import 'tailwindcss';
 @import './palette.css';
@@ -109,15 +109,6 @@
 }
 
 @layer components {
-  /* A rating's star is a control, at least the target size whatever points at it. */
-  .p-rating-option {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: var(--spacing-target);
-    min-height: var(--spacing-target);
-  }
-
   /* A record's facts, a label beside each value. */
   .detail-list {
     display: grid;

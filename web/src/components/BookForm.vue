@@ -7,12 +7,12 @@ import {
   KitIconButton,
   KitNumberField,
   KitPagePanel,
+  KitRating,
   KitSegmentedControl,
   KitSelect,
   KitTextField,
   KitTextarea,
 } from '@jwill89/shared-components-vue'
-import Rating from 'primevue/rating'
 import { faPlus, faXmark } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import type { BookInput, Choices } from '@/types'
 import { categories, formats, readStatuses, roles } from '@/constants'
@@ -250,12 +250,7 @@ function removePerson(i: number) {
           <KitDatePicker v-model="book.finishedOn" v-bind="field" />
         </KitFormField>
         <KitFormField :id="f('rating')" v-slot="field" label="Rating" group>
-          <Rating
-            :id="field.id"
-            v-model="book.rating"
-            role="radiogroup"
-            :aria-labelledby="field.labelledBy"
-          />
+          <KitRating v-model="book.rating" v-bind="field" />
         </KitFormField>
       </div>
       <KitFormField :id="f('notes')" v-slot="field" label="Notes" class="mt-4">

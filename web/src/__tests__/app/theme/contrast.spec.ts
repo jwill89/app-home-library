@@ -12,7 +12,6 @@ const read = (name: string) =>
     fileURLToPath(new URL(`../../../app/theme/${name}`, import.meta.url)),
     'utf8',
   ).replaceAll('\r', '')
-const preset = read('preset.ts')
 const tailwind = read('tailwind.css')
 
 // WCAG 2.2 AAA, computed from the palette. A pair the pages put together is listed here; a new
@@ -50,10 +49,8 @@ describe('the palette', () => {
   })
 
   // A color misspelled in a var() is no color at all, and nothing else would say so.
-  it.each([
-    ['preset.ts', preset],
-    ['tailwind.css', tailwind.split('@layer base {')[0] ?? ''],
-  ])('holds every color %s names', (_file, source) => {
+  it('holds every color tailwind.css names', () => {
+    const source = tailwind.split('@layer base {')[0] ?? ''
     const named = [...source.matchAll(/var\(--([a-z-]+)\)/g)].map(([, name = '']) => name)
     expect(named.length).toBeGreaterThan(0)
     expect(named.filter((name) => !schemes.light.has(name))).toEqual([])

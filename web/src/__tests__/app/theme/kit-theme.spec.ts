@@ -64,10 +64,8 @@ describe.each(['light', 'dark'] as const)('the kit in the %s scheme', (scheme) =
 })
 
 describe('the cascade’s layers', () => {
-  it('sets the kit over the base styles and PrimeVue, and under the utilities', () => {
-    expect(tailwind).toMatch(
-      /^@layer theme, base, primevue, kit, components, utilities;\n\n@import/m,
-    )
+  it('sets the kit over the base styles, and under the utilities', () => {
+    expect(tailwind).toMatch(/^@layer theme, base, kit, components, utilities;\n\n@import/m)
   })
 
   it('are named before the kit’s stylesheet is read', () => {

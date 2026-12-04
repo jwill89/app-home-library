@@ -1,7 +1,7 @@
 /* The app's colors, each once for either scheme: the one place a color is written. Tailwind's
-   names for them are in tailwind.css, PrimeVue's are pointed at them in preset.ts, and
-   contrast.spec.ts checks every pair the pages put together against WCAG AAA. The scheme is the
-   class app/scheme.ts sets on the page's root, which every dialog and toast inherits from. */
+   names for them are in tailwind.css, the component kit's are pointed at them in kit-theme.css,
+   and contrast.spec.ts checks every pair the pages put together against WCAG AAA. The scheme is
+   the class app/scheme.ts sets on the page's root, which every dialog and toast inherits from. */
 
 /* Light: paper and ink, warm, like the page of a book, with the oxblood of an old library
    binding as the one accent. */

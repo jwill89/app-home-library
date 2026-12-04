@@ -37,12 +37,14 @@ What changes in Home Library, release by release. The format is [Keep a Changelo
 - A list of names, such as a book's genres, authors or series, has a new look: each name is a chip under its field with its own Remove button, where they stood above it. The names already in the library are offered as "Add …" buttons under the field once something is typed, where the browser offered them in a list of its own, and a name already there in other capitals isn't added twice.
 - A book's or a paper's subjects, and a loan's "days late", are drawn as badges, the days late with a red edge beside its mark.
 - The background lookup's progress bar and the "Skip to the content" link have a new look.
+- A book's rating has a new look: five stars after a "No rating" choice, which clears it. The arrow keys move along the stars and choose, and a screen reader names each star, such as "3 stars".
 
 ### Fixed
 
 - A book's, course's, paper's or series' page, a book's or paper's Edit page, and a shelf's check stayed blank when it couldn't be loaded, with a message that went in a few seconds. Each now says "Loading the book…" (or the course, and so on) while it loads, and "Couldn't load the book" with the server's reason and Try again when it fails. The Library, the Stacks, the bookcases on the Stacks and the search for a paper's DOI say "Couldn't load …" with Try again in the same way.
 - Voice control finds a button by the words on it, such as "Edit", "Skip" or "Got it", and a book's spine by the title, author and volume it shows.
 - A link inside a sentence is underlined everywhere, so it stands out by more than its color.
+- A switch, such as a copy's Signed, is pressed over the full 44 pixels round it, where it fell 2 pixels short.
 
 ## [1.6.0] - 2026-11-17
 

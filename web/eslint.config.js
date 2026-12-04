@@ -23,37 +23,20 @@ export default [
   vueConventions,
   tsStylistic,
   {
-    name: 'home-library/a11y',
+    name: 'home-library/kit',
     rules: {
-      // A label names its control by holding it or by `for`, and PrimeVue's inputs are
-      // controls.
-      'vuejs-accessibility/label-has-for': [
+      // Every control comes from the component kit now: PrimeVue, and its themes, are gone.
+      'no-restricted-imports': [
         'error',
         {
-          required: { some: ['nesting', 'id'] },
-          controlComponents: [
-            'InputText',
-            'InputNumber',
-            'Select',
-            'MultiSelect',
-            'Textarea',
-            'ToggleSwitch',
-            'Checkbox',
-            'RadioButton',
-            'DatePicker',
-            'SelectButton',
-            'Slider',
-            'ColorPicker',
-            'AutoComplete',
-            'InputChips',
+          patterns: [
+            {
+              group: ['primevue', 'primevue/*', '@primeuix/*'],
+              message: 'PrimeVue is gone: use the component kit, @jwill89/shared-components-vue.',
+            },
           ],
         },
       ],
-      // FormField labels the control in its slot, as a <label for> on the control's id.
-      'vuejs-accessibility/form-control-has-label': ['error', { labelComponents: ['FormField'] }],
-      // A dialog puts the focus on its first control, as the WAI-ARIA dialog pattern asks;
-      // that is a component's autofocus, and a bare element's is still refused.
-      'vuejs-accessibility/no-autofocus': ['error', { ignoreNonDOM: true }],
     },
   },
 ]

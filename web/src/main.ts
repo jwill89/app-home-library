@@ -1,14 +1,11 @@
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
-import PrimeVue from 'primevue/config'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { config as fontAwesome } from '@fortawesome/fontawesome-svg-core'
 import App from './App.vue'
-import { cspNonce } from './app/csp'
 import { router } from '@/router'
 import { useSession } from '@/stores/session'
-import { darkClass, startScheme } from '@/app/scheme'
-import { preset } from './app/theme/preset'
+import { startScheme } from '@/app/scheme'
 import '@fortawesome/fontawesome-svg-core/styles.css'
 import './app/theme/tailwind.css'
 import '@jwill89/shared-components-vue/style.css'
@@ -21,17 +18,6 @@ startScheme()
 createApp(App)
   .use(createPinia())
   .use(router)
-  .use(PrimeVue, {
-    csp: { nonce: cspNonce },
-    theme: {
-      preset,
-      // Light or dark as the device is set, or as the owner chose (app/scheme.ts).
-      options: {
-        darkModeSelector: `.${darkClass}`,
-        cssLayer: { name: 'primevue', order: 'theme, base, primevue' },
-      },
-    },
-  })
   .component('FontAwesomeIcon', FontAwesomeIcon)
   .mount('#app')
 
