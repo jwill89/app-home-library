@@ -15,15 +15,24 @@ import (
 type sink struct {
 	changes chan Change
 	resets  chan struct{}
+	pings   chan struct{}
 }
 
 func newSink() *sink {
-	return &sink{changes: make(chan Change, 100), resets: make(chan struct{}, 10)}
+	return &sink{changes: make(chan Change, 100), resets: make(chan struct{}, 10), pings: make(chan struct{}, 1)}
 }
 
 func (s *sink) Change(c Change) error { s.changes <- c; return nil }
-func (s *sink) Ping() error           { return nil }
 func (s *sink) Reset() error          { s.resets <- struct{}{}; return nil }
+
+// Ping says the stream is up, and never waits for the test to hear it.
+func (s *sink) Ping() error {
+	select {
+	case s.pings <- struct{}{}:
+	default:
+	}
+	return nil
+}
 
 func (s *sink) next(t *testing.T) Change {
 	t.Helper()
@@ -50,6 +59,7 @@ func newFeed(t *testing.T) (*Feed, *db.DB) {
 	database := dbtest.Open(t)
 	f := New(database.Read, database.Write, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	f.Poll = 10 * time.Millisecond
+	f.Ping = time.Millisecond // so follow hears at once that a stream is up
 	f.Lookback = 0
 	return f, database
 }
@@ -73,7 +83,14 @@ func follow(t *testing.T, f *Feed, since int64) *sink {
 		}
 	}()
 	t.Cleanup(func() { cancel(); <-done })
-	time.Sleep(30 * time.Millisecond) // the stream has its starting cursor
+	// A stream pings only once it has its starting cursor, so what is made after this is sent.
+	select {
+	case <-out.pings:
+	case <-done:
+		t.Fatal("the stream ended before it started")
+	case <-time.After(2 * time.Second):
+		t.Fatal("the stream did not start")
+	}
 	return out
 }
 
@@ -81,25 +98,35 @@ func TestFollow(t *testing.T) {
 	f, d := newFeed(t)
 	exec(t, d, `INSERT INTO documents (kind, title) VALUES ('other', 'Before')`)
 
-	// A new stream starts from now: what was made before it is the page's first fetch.
+	// A new stream starts from now: what was made before it is the page's first fetch, so the
+	// first change it sends is the next one made.
 	live := follow(t, f, 0)
-	live.quiet(t)
 	exec(t, d, `INSERT INTO documents (kind, title) VALUES ('other', 'After')`)
 	if c := live.next(t); c.Type != "document" || c.Ref != 2 {
 		t.Fatalf("change %+v", c)
 	}
-	// A record changed three times between looks goes once, as its last change.
-	exec(t, d, `UPDATE documents SET title = title || '.' WHERE id = 1;
+	// A record changed three times between looks goes once, as its last change. The three are
+	// one transaction, so a look sees all of them or none.
+	exec(t, d, `BEGIN;
 		UPDATE documents SET title = title || '.' WHERE id = 1;
-		UPDATE documents SET title = title || '.' WHERE id = 1`)
+		UPDATE documents SET title = title || '.' WHERE id = 1;
+		UPDATE documents SET title = title || '.' WHERE id = 1;
+		COMMIT`)
 	last := live.next(t)
-	if last.Ref != 1 {
-		t.Fatalf("change %+v", last)
+	newest, err := f.read.LastChange(context.Background())
+	if err != nil {
+		t.Fatal(err)
 	}
-	live.quiet(t)
+	if last.Ref != 1 || last.ID != newest {
+		t.Fatalf("change %+v, the newest being %d", last, newest)
+	}
+	// It goes once: what the stream sends next is the next change made.
+	exec(t, d, `INSERT INTO documents (kind, title) VALUES ('other', 'While away')`)
+	if c := live.next(t); c.Ref != 3 {
+		t.Fatalf("change %+v after the record's last", c)
+	}
 
 	// A stream that dropped goes on from the last change it had, missing nothing.
-	exec(t, d, `INSERT INTO documents (kind, title) VALUES ('other', 'While away')`)
 	again := follow(t, f, last.ID)
 	if c := again.next(t); c.Ref != 3 {
 		t.Fatalf("resumed with %+v", c)
