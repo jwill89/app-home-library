@@ -23,7 +23,7 @@ import {
   KitTextField,
   confirm,
 } from '@jwill89/shared-components-vue'
-import type { KitColumn } from '@jwill89/shared-components-vue'
+import type { KitColumn, KitSegmentOption } from '@jwill89/shared-components-vue'
 import { below } from '@/app/columns'
 import { addDays, count, courseLabel, day, endOf, lastDay, listed, today } from '@/app/format'
 import { categories } from '@/constants'
@@ -154,12 +154,12 @@ function change(s: ShareLink) {
   void loadChoices()
 }
 
-const bookModes = [
+const bookModes: KitSegmentOption<ShareScope['books']>[] = [
   { value: 'all', label: 'Every book' },
   { value: 'some', label: 'Some' },
   { value: 'none', label: 'None' },
 ]
-const paperModes = [
+const paperModes: KitSegmentOption<ShareScope['papers']>[] = [
   { value: 'all', label: 'Every paper' },
   { value: 'some', label: 'Some' },
   { value: 'none', label: 'None' },

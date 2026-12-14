@@ -33,12 +33,6 @@ updates:
       # Held on purpose: TypeScript stays on 6.x until vue-tsc supports TypeScript 7.1.
       - dependency-name: typescript
         update-types: ['version-update:semver-major']
-      # vue-tsc 3.3.14 turns a `//` in a static attribute (placeholder="https://") into
-      # broken virtual code, which stops it checking the rest of that template. vue-tsc
-      # is pinned at 3.3.13 and only 3.3.14 is skipped, so the fix comes through; drop this
-      # once it has.
-      - dependency-name: vue-tsc
-        versions: ['3.3.14']
       # reka-ui moves with the component kit, which pins the version it is built on; another
       # here would be a second copy, without the nonce App.vue gives the first.
       - dependency-name: reka-ui

@@ -4,6 +4,16 @@ What changes in Home Library, release by release. The format is [Keep a Changelo
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-12-13
+
+### Fixed
+
+- A book can be saved with its Pages or Page reached emptied; an emptied box kept the form from being saved. A count not known shows as an empty box, where it showed 0.
+
+### Security
+
+- The server is built with Go 1.27.5, which fixes ways a request could make it spend too much memory or time.
+
 ## [1.7.0] - 2026-12-04
 
 ### Changed
@@ -173,7 +183,8 @@ What changes in Home Library, release by release. The format is [Keep a Changelo
 
 - The first release: the catalog, covers, loans, courses, labels, documents, share links, imports and exports, and the nightly backup.
 
-[Unreleased]: https://github.com/jwill89/app-home-library/compare/v1.7.0...HEAD
+[Unreleased]: https://github.com/jwill89/app-home-library/compare/v1.7.1...HEAD
+[1.7.1]: https://github.com/jwill89/app-home-library/compare/v1.7.0...v1.7.1
 [1.7.0]: https://github.com/jwill89/app-home-library/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/jwill89/app-home-library/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/jwill89/app-home-library/compare/v1.4.0...v1.5.0

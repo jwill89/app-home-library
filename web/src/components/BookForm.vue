@@ -13,6 +13,7 @@ import {
   KitTextField,
   KitTextarea,
 } from '@jwill89/shared-components-vue'
+import type { KitSelectOption } from '@jwill89/shared-components-vue'
 import { faPlus, faXmark } from '@awesome.me/kit-4f2bd9b614/icons/classic/regular'
 import type { BookInput, Choices } from '@/types'
 import { categories, formats, readStatuses, roles } from '@/constants'
@@ -32,7 +33,7 @@ const f = (name: string) => `${id}-${name}`
 // A select takes no blank value, so a blank one is `none` in its list: a category left to be
 // worked out again from the details, which the server keeps empty, and a format not known.
 const NONE = 'none'
-const categoryOptions = [
+const categoryOptions: KitSelectOption<Exclude<BookInput['category'], ''> | typeof NONE>[] = [
   { value: NONE, label: 'Worked out from the details' },
   ...categories.map(({ value, label }) => ({ value, label })),
 ]
@@ -40,10 +41,21 @@ const category = computed({
   get: () => book.value.category || NONE,
   set: (v: BookInput['category'] | typeof NONE) => (book.value.category = v === NONE ? '' : v),
 })
-const formatOptions = formats.map(({ value, label }) => ({ value: value || NONE, label }))
+const formatOptions: KitSelectOption<Exclude<BookInput['format'], ''> | typeof NONE>[] =
+  formats.map(({ value, label }) => ({ value: value || NONE, label }))
 const format = computed({
   get: () => book.value.format || NONE,
   set: (v: BookInput['format'] | typeof NONE) => (book.value.format = v === NONE ? '' : v),
+})
+
+// No count is 0 on the server and an empty box here.
+const pages = computed<number | undefined>({
+  get: () => book.value.pages || undefined,
+  set: (v) => (book.value.pages = v ?? 0),
+})
+const currentPage = computed<number | undefined>({
+  get: () => book.value.currentPage || undefined,
+  set: (v) => (book.value.currentPage = v ?? 0),
 })
 
 function from(field: string): string {
@@ -140,7 +152,7 @@ function removePerson(i: number) {
         </KitFormField>
         <KitFormField :id="f('pages')" v-slot="field" label="Pages" :hint="from('pages')">
           <KitNumberField
-            v-model="book.pages"
+            v-model="pages"
             v-bind="field"
             :min="0"
             :format-options="{ useGrouping: false }"
@@ -237,7 +249,7 @@ function removePerson(i: number) {
           label="Page reached"
         >
           <KitNumberField
-            v-model="book.currentPage"
+            v-model="currentPage"
             v-bind="field"
             :min="0"
             :format-options="{ useGrouping: false }"
