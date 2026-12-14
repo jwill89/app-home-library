@@ -74,7 +74,7 @@ Read PLAN.md before changing anything structural. It holds the product decisions
 
 ## Known traps
 
-- The Go packages embed `web/dist`, so the front end builds before any Go build, test, lint or `go run` (`task` does it through `build:web`; CI's Go and generated jobs download the web job's build, and the end-to-end job builds it in its setup).
+- The Go packages embed `web/dist`, so the front end builds before any Go build, test, lint or `go run` (`task` does it through `build:web`, and CI's end-to-end job in its setup; CI's Go and generated jobs put `web/index.html` there in its place, so neither needs the build, and a Go test can't read what it makes).
 - A Go package ships inside one of the front end's npm packages (`web/node_modules/flatted`), so `go test ./...` here reaches it; golangci-lint skips it (`.golangci.local.yml`), and CI's Go job never installs node_modules.
 - The text service writes the database too, so the deploy stops, starts and rolls back both services together; neither a migration nor a restore runs under it.
 - The deploy's start check waits for `/healthz` on the host, and its smoke check needs this build's version from `/healthz` through Cloudflare; a version the ldflags don't set fails it.

@@ -17,38 +17,41 @@ jobs:
   # docs always, and every job when CI's own files, shared/ or the Taskfile change
   # (changes.yml). `task shared:ci:changes` shows what a push would run.
   changes:
-    uses: jwill89/shared-tooling/.github/workflows/changes.yml@v4.2.0
+    uses: jwill89/shared-tooling/.github/workflows/changes.yml@v4.3.1
     permissions:
       contents: read
       actions: read
     with:
       ignore: '**/*.md LICENSE LICENSE.* .gitignore .gitmodules .markdownlint-cli2.jsonc .vscode/** .claude/** .idea/** plans/** docs/**'
       areas: |
-        app: ** !**/*.md !**/*.ps1 !**/*.psm1 !**/*.psd1 !.vscode/** !.claude/** !.idea/**
+        web: web/** !web/*.go !**/*.md
+        go: cmd/** internal/** web/*.go web/index.html go.mod go.sum .golangci*.yml !**/*.md
+        generated: sqlc.yaml web/src/api/** web/package.json web/package-lock.json web/prettier.config.js
 
-  # Lint, type-check, format, tests with their coverage floor (vite.config.ts), the audit of
-  # what ships (web.yml's, passing over what web/osv-scanner.toml does; the osv job holds
-  # every package at any severity), and the build, which the Go binary embeds.
+  # Lint, type-check and format at once, then the tests with their coverage floor
+  # (vite.config.ts), the audit of what ships (web.yml's, passing over what
+  # web/osv-scanner.toml does; the osv job holds every package at any severity), and the
+  # build.
   web:
     needs: changes
-    if: fromJSON(needs.changes.outputs.areas).app
-    uses: jwill89/shared-tooling/.github/workflows/web.yml@v4.2.0
+    if: fromJSON(needs.changes.outputs.areas).web
+    uses: jwill89/shared-tooling/.github/workflows/web.yml@v4.3.1
     with:
       dir: web
       fontawesome: true
-      scripts: lint typecheck format:check test:coverage build
-      artifact-path: web/dist
+      scripts: lint+typecheck+format:check test:coverage build
     secrets:
       FONTAWESOME_TOKEN: ${{ secrets.FONTAWESOME_NPM_TOKEN }}
 
-  # The Go packages embed web/dist, so they wait for the frontend's build. The tests run
-  # under the race detector: the background lookup runs beside the requests.
+  # The Go packages embed web/dist. The page the frontend is built from stands in for the
+  # build, which is enough to lint, test and compile them, so this runs beside the web job.
+  # The tests run under the race detector: the background lookup runs beside the requests.
   go:
-    needs: [changes, web]
-    if: fromJSON(needs.changes.outputs.areas).app
-    uses: jwill89/shared-tooling/.github/workflows/go.yml@v4.2.0
+    needs: changes
+    if: fromJSON(needs.changes.outputs.areas).go
+    uses: jwill89/shared-tooling/.github/workflows/go.yml@v4.3.1
     with:
-      download-artifact: web-dist
+      embed-stand-in: web/index.html
       download-path: web/dist
       # A little under what the tests reach; raise it as tests land, never lower it. sqlc's
       # output is left out of the count; the hand-written files beside it in internal/db
@@ -65,8 +68,8 @@ jobs:
   # Font Awesome kit is not fetched again; the front end is built here for the server to embed.
   e2e:
     needs: [changes, web, go]
-    if: fromJSON(needs.changes.outputs.areas).app
-    uses: jwill89/shared-tooling/.github/workflows/e2e.yml@v4.2.0
+    if: ${{ !failure() && !cancelled() && (fromJSON(needs.changes.outputs.areas).web || fromJSON(needs.changes.outputs.areas).go) }}
+    uses: jwill89/shared-tooling/.github/workflows/e2e.yml@v4.3.1
     with:
       dir: web
       go-version-file: go.mod
@@ -78,23 +81,23 @@ jobs:
   scripts:
     needs: changes
     if: fromJSON(needs.changes.outputs.areas).scripts
-    uses: jwill89/shared-tooling/.github/workflows/pwsh.yml@v4.2.0
+    uses: jwill89/shared-tooling/.github/workflows/pwsh.yml@v4.3.1
 
   docs:
-    uses: jwill89/shared-tooling/.github/workflows/docs.yml@v4.2.0
+    uses: jwill89/shared-tooling/.github/workflows/docs.yml@v4.3.1
 
   # OSV-Scanner over every lockfile. An osv-scanner.toml beside a lockfile passes over the
   # advisories that reach only lint, test or build tooling.
   osv:
     needs: changes
     if: fromJSON(needs.changes.outputs.areas).lockfiles
-    uses: jwill89/shared-tooling/.github/workflows/osv.yml@v4.2.0
+    uses: jwill89/shared-tooling/.github/workflows/osv.yml@v4.3.1
 
   # The generated code (sqlc's, the OpenAPI document and the TypeScript client) is what the
   # generators make from the current schema and handlers.
   generated:
     needs: [changes, web]
-    if: fromJSON(needs.changes.outputs.areas).app
+    if: ${{ !failure() && !cancelled() && (fromJSON(needs.changes.outputs.areas).go || fromJSON(needs.changes.outputs.areas).generated) }}
     # Another repo's pull request, and Dependabot's branches, run on GitHub's runners, never
     # on a self-hosted one.
     runs-on: ${{ (github.event.pull_request && github.event.pull_request.head.repo.full_name != github.repository || startsWith(github.head_ref || github.ref_name, 'dependabot/')) && 'ubuntu-24.04' || vars.CI_RUNNER || 'ubuntu-24.04' }}
@@ -107,29 +110,22 @@ jobs:
           submodules: true
           persist-credentials: false
 
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: web/.nvmrc
-
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
           cache: ${{ runner.environment == 'github-hosted' }} # a self-hosted runner keeps Go's caches itself
 
-      # The web job's node_modules, by the same key, so the Font Awesome kit isn't fetched
-      # again; the web job always saves it first.
-      - name: Frontend dependencies
-        uses: actions/cache/restore@v6
+      # Node, and the web job's node_modules by the same key. When no cache holds them, they are
+      # installed here, since a push that changed no front-end file skips the web job.
+      - uses: ./shared/.github/actions/node-install
         with:
-          path: web/node_modules
-          key: node-modules-${{ runner.os }}-${{ hashFiles('web/package-lock.json', 'web/.nvmrc', 'shared/lint/web/*.js', 'shared/lint/web/*.json', 'shared/test/a11y/*.js', 'shared/test/a11y/*.json') }}
-          fail-on-cache-miss: true
+          dir: web
+          fontawesome: true
+          fontawesome-token: ${{ secrets.FONTAWESOME_NPM_TOKEN }}
 
-      # The Go packages embed web/dist.
-      - uses: actions/download-artifact@v8
-        with:
-          name: web-dist
-          path: web/dist
+      # The Go packages embed web/dist, where one page is enough for them to compile.
+      - name: Stand-in for the front end's build
+        run: mkdir -p web/dist && cp web/index.html web/dist/
 
       - name: Generated code is current
         shell: pwsh
@@ -188,7 +184,7 @@ jobs:
   report:
     needs: [changes, web, go, e2e, scripts, docs, osv, generated, release]
     if: failure()
-    uses: jwill89/shared-tooling/.github/workflows/report.yml@v4.2.0
+    uses: jwill89/shared-tooling/.github/workflows/report.yml@v4.3.1
     permissions:
       contents: read
       actions: read
