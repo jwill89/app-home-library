@@ -380,15 +380,20 @@ test('a lookup’s changes each start on Later, and only those taken or kept are
   page,
   request,
 }) => {
+  // Look up again is offered a book with an ISBN, but one added with an ISBN is queued for the
+  // background lookup, which asks the real sources and could change the book mid-test, or still
+  // wait on them when the test is over. Given its ISBN by an edit, it is never queued.
   const id = await addBook(request, {
     title: 'Changes Offered',
-    isbn: '9781234567897',
     publisher: 'Own Press',
     pages: 100,
   })
   const book = async () => (await (await request.get(`/api/v1/books/${id}`)).json()) as Book
-  // The background lookup is let finish first, so nothing else changes the book meanwhile.
-  await expect.poll(async () => (await book()).enrichment, { timeout: 30_000 }).not.toBe('pending')
+  const isbn = await request.put(`/api/v1/books/${id}`, {
+    data: { ...bookToInput(await book()), isbn: '9781234567897' },
+  })
+  expect(isbn.status(), await isbn.text()).toBe(200)
+  expect((await book()).enrichment).not.toBe('pending')
   // What the sources give now is the test's own, so the same two details differ every run.
   await page.route(`**/api/v1/books/${id}/refresh`, async (route) => {
     const now = await book()
