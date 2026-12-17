@@ -1,76 +1,101 @@
 /* The app's colors, each once for either scheme: the one place a color is written. Tailwind's
    names for them are in tailwind.css, the component kit's are pointed at them in kit-theme.css,
    and contrast.spec.ts checks every pair the pages put together against WCAG AAA. The scheme is
-   the class app/scheme.ts sets on the page's root, which every dialog and toast inherits from. */
+   the class app/scheme.ts sets on the page's root, which every dialog and toast inherits from.
 
-/* Light: paper and ink, warm, like the page of a book, with the oxblood of an old library
-   binding as the one accent. */
+   Both schemes are drawn from one palette of an old library: burgundy #4a0f1a, parchment
+   #f3e7d3, charcoal #1f1f1f, leather #8b6a4f and taupe #c7b8a6. Each is used as it is where it
+   reads at AAA, and a shade of it where it doesn't. */
+
+/* Light: parchment and charcoal ink, like the page of a book, with the burgundy of an old
+   binding as the one accent and leather for the edges of controls. */
 :root {
   /* Behind everything; a panel, a dialog, the bars; inside a field; a secondary button, a
      hovered row. */
-  --page: #f3f1ed;
-  --panel: #fff;
-  --sunken: #fff;
-  --raised: #f3f1ed;
+  --page: #f3e7d3;
+  --panel: #fbf6ec;
+  --sunken: #fffdf8;
+  --raised: #f3e7d3;
 
   /* Decorative lines between parts, never the only edge of a control; and the edge of one:
      fields, secondary buttons, switches. */
-  --hairline: #d3cdc3;
-  --outline: #7c766c;
-  --ink: #1e1c19;
-  --ink-muted: #4a453f;
+  --hairline: #c7b8a6;
+  --outline: #8b6a4f;
+  --ink: #1f1f1f;
+  --ink-muted: #4f3d2e;
 
   /* The accent, with the text and icons on it. */
-  --accent: #852630;
-  --accent-hover: #6d232c;
-  --accent-contrast: #fff;
+  --accent: #4a0f1a;
+  --accent-hover: #380b14;
+  --accent-contrast: #fbf6ec;
 
   /* What is chosen: the page open in the navigation, a cover picked. */
-  --highlight: #fbe5e6;
+  --highlight: #ecd9cf;
 
-  /* What a state is, read as words and drawn as marks; danger also fills a button. */
-  --danger: #8a1c1c;
-  --danger-hover: #701616;
+  /* What a state is, read as words and drawn as marks. Danger is brick, redder and brighter
+     than the burgundy, so what removes never reads as the accent. */
+  --danger: #8a2412;
+  --success: #1f4d2e;
+  --warning: #5c4300;
+  --info: #1f4470;
+
+  /* A button that removes, confirms or asks for care: a deep fill under white words, the same
+     in either scheme, so a dark one stays a deep red rather than a pale one beside the
+     accent's. */
+  --danger-fill: #8a2412;
+  --danger-fill-hover: #6e1c0e;
   --danger-contrast: #fff;
-  --success: #1d5c33;
-  --warning: #664a00;
-  --info: #1d4b7a;
+  --success-fill: #1f4d2e;
+  --success-fill-hover: #173b22;
+  --success-contrast: #fff;
+  --warning-fill: #5c4300;
+  --warning-fill-hover: #463300;
+  --warning-contrast: #fff;
 
   /* Behind the books in a bookcase the Stacks draw, its sides and shelves, and the words on a
-     shelf's edge. A pale back and a walnut case: light enough that a dark spine and the focus
-     ring stand out, dark enough that a white one does. */
-  --shelf-back: #e9e1d4;
-  --wood: #6b4a2f;
-  --wood-ink: #fff;
+     shelf's edge. A taupe back and a dark leather case: light enough that a dark spine and the
+     focus ring stand out, dark enough that a white one does. */
+  --shelf-back: #c7b8a6;
+  --wood: #5a4130;
+  --wood-ink: #f3e7d3;
 
   /* The shade behind a picture, before it is made see-through, and a mark drawn over it. */
-  --shade: #12110f;
+  --shade: #1f1f1f;
   --on-shade: #fff;
 }
 
-/* Dark: slate, cool, a reading lamp's room rather than the light one inverted. */
+/* Dark: charcoal, warm, the library by a reading lamp rather than the light one inverted: the
+   parchment becomes the ink, and the burgundy a dusty rose light enough to read, with the
+   burgundy itself for the words on it. */
 .scheme-dark {
-  --page: #111419;
-  --panel: #1c2028;
-  --sunken: #111419;
-  --raised: #2b313b;
-  --hairline: #444c5b;
-  --outline: #8791a2;
-  --ink: #f6f7f9;
-  --ink-muted: #bcc2cc;
-  --accent: #f6cfd1;
-  --accent-hover: #fbe5e6;
-  --accent-contrast: #3d0f14;
-  --highlight: #40262c;
-  --danger: #fbb4b4;
-  --danger-hover: #fecaca;
-  --danger-contrast: #3d0f14;
-  --success: #9ae6b4;
-  --warning: #f2cf7a;
-  --info: #a3cdf5;
-  --shelf-back: #2b313b;
-  --wood: #4a3426;
-  --wood-ink: #f6f7f9;
-  --shade: #111419;
+  --page: #161414;
+  --panel: #1f1f1f;
+  --sunken: #161414;
+  --raised: #2c2826;
+  --hairline: #4a433d;
+  --outline: #9c7c60;
+  --ink: #f3e7d3;
+  --ink-muted: #c7b8a6;
+  --accent: #ebc1c6;
+  --accent-hover: #f3d3d6;
+  --accent-contrast: #4a0f1a;
+  --highlight: #3d1f25;
+  --danger: #f7b2a5;
+  --success: #a8d8b0;
+  --warning: #e8c77a;
+  --info: #a9c8ea;
+  --danger-fill: #8a2412;
+  --danger-fill-hover: #6e1c0e;
+  --danger-contrast: #fff;
+  --success-fill: #1f4d2e;
+  --success-fill-hover: #173b22;
+  --success-contrast: #fff;
+  --warning-fill: #5c4300;
+  --warning-fill-hover: #463300;
+  --warning-contrast: #fff;
+  --shelf-back: #2c2826;
+  --wood: #4a3628;
+  --wood-ink: #f3e7d3;
+  --shade: #161414;
   --on-shade: #fff;
 }

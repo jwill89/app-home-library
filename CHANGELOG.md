@@ -4,6 +4,19 @@ What changes in Home Library, release by release. The format is [Keep a Changelo
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-17
+
+### Changed
+
+- New colors, after an old library: parchment pages with charcoal words, burgundy for buttons and links, and leather-brown edges on fields and buttons. The dark colors are warm charcoal with parchment words and a dusty rose accent, in place of the cool slate. Every pair of colors still meets WCAG AAA in both. The app's icon is burgundy too.
+- A box's title and a section's heading are printed in burgundy (rose in the dark colors), and fields are a lighter paper than the page. A button that removes something is a deep brick red with white words in the dark colors too, where it was a pale red.
+
+### Fixed
+
+- Choosing a book or a paper by typing, as when lending a book or putting one on a course, Enter picks the first match each time the list changes, and still does after the mouse has left the list; it could pick nothing.
+- A message at the top of the screen moves out of the way of the field or button reached by keyboard, rather than covering it.
+- The trail of pages above a book's title no longer ends in a stray "/".
+
 ## [1.7.1] - 2026-12-13
 
 ### Fixed
@@ -183,7 +196,8 @@ What changes in Home Library, release by release. The format is [Keep a Changelo
 
 - The first release: the catalog, covers, loans, courses, labels, documents, share links, imports and exports, and the nightly backup.
 
-[Unreleased]: https://github.com/jwill89/app-home-library/compare/v1.7.1...HEAD
+[Unreleased]: https://github.com/jwill89/app-home-library/compare/v1.8.0...HEAD
+[1.8.0]: https://github.com/jwill89/app-home-library/compare/v1.7.1...v1.8.0
 [1.7.1]: https://github.com/jwill89/app-home-library/compare/v1.7.0...v1.7.1
 [1.7.0]: https://github.com/jwill89/app-home-library/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/jwill89/app-home-library/compare/v1.5.0...v1.6.0

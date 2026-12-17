@@ -26,14 +26,16 @@ const EDGE = 3 // 1.4.11, control boundaries, focus rings, states, meaningful ic
 const text: [string, string[]][] = [
   ['ink', ['page', 'panel', 'sunken', 'raised', 'highlight']],
   ['ink-muted', ['page', 'panel', 'sunken', 'raised', 'highlight']],
-  ['accent', ['page', 'panel', 'raised']],
+  ['accent', ['page', 'panel', 'raised', 'highlight']], // highlight: the page open in the navigation
   ['danger', ['page', 'panel', 'raised']],
   ['success', ['page', 'panel', 'raised']],
   ['warning', ['page', 'panel', 'sunken', 'raised']],
   ['info', ['page', 'panel', 'sunken', 'raised']],
   ['accent-contrast', ['accent', 'accent-hover']],
   ['wood-ink', ['wood']],
-  ['danger-contrast', ['danger', 'danger-hover']],
+  ['danger-contrast', ['danger-fill', 'danger-fill-hover']],
+  ['success-contrast', ['success-fill', 'success-fill-hover']],
+  ['warning-contrast', ['warning-fill', 'warning-fill-hover']],
 ]
 
 // Edges and states and what they sit against.

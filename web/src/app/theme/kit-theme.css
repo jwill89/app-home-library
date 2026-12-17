@@ -10,11 +10,24 @@
   --kit-accent: var(--accent);
   --kit-on-accent: var(--accent-contrast);
   --kit-focus-ring: var(--accent);
+
+  /* A panel's title, a fold's heading, a table's sort arrow and a progress bar: in the accent,
+     as an old book prints its headings in red. */
+  --kit-highlight: var(--accent);
   --kit-danger: var(--danger);
+  --kit-danger-fill: var(--danger-fill);
+  --kit-danger-fill-hover: var(--danger-fill-hover);
   --kit-on-danger: var(--danger-contrast);
   --kit-success: var(--success);
+  --kit-success-fill: var(--success-fill);
+  --kit-success-fill-hover: var(--success-fill-hover);
+  --kit-on-success: var(--success-contrast);
   --kit-warning: var(--warning);
+  --kit-warning-fill: var(--warning-fill);
+  --kit-warning-fill-hover: var(--warning-fill-hover);
+  --kit-on-warning: var(--warning-contrast);
   --kit-info: var(--info);
+  --kit-field-fill: var(--sunken);
   --kit-control-border: var(--outline);
   --kit-hairline: var(--hairline);
 
