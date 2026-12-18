@@ -4,6 +4,10 @@ What changes in Home Library, release by release. The format is [Keep a Changelo
 
 ## [Unreleased]
 
+### Security
+
+- Making a passkey and signing in with one always ask for a fingerprint, a face or a PIN. A security key with no PIN set needs one first.
+
 ## [1.8.0] - 2026-12-17
 
 ### Changed

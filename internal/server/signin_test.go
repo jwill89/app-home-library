@@ -39,6 +39,11 @@ type options struct {
 		RP        struct {
 			ID string `json:"id"`
 		} `json:"rp"`
+		// Making a passkey asks for verification in one place, signing in with one in the other.
+		UserVerification       string `json:"userVerification"`
+		AuthenticatorSelection struct {
+			UserVerification string `json:"userVerification"`
+		} `json:"authenticatorSelection"`
 	} `json:"publicKey"`
 }
 
@@ -61,6 +66,9 @@ func TestRedeemSetupCode(t *testing.T) {
 	opts := decode[options](t, device.expect(http.MethodPost, "/api/v1/passkeys/begin", "", http.StatusOK))
 	if opts.PublicKey.RP.ID != "localhost" || opts.PublicKey.Challenge == "" {
 		t.Fatalf("passkey options %+v", opts)
+	}
+	if opts.PublicKey.AuthenticatorSelection.UserVerification != "required" {
+		t.Fatalf("a passkey can be made without a fingerprint, face or PIN: %+v", opts)
 	}
 	device.expect(http.MethodPost, "/api/v1/auth/setup", `{"code":"`+code+`"}`, http.StatusUnauthorized)
 	// The code makes a passkey; it signs no one in by itself.
@@ -118,6 +126,9 @@ func TestPasskeySignIn(t *testing.T) {
 	device := &client{t: t, a: a}
 	device.expect(http.MethodPost, "/api/v1/auth/passkey/finish", `{"credential":{"id":"x"}}`, http.StatusBadRequest)
 	opts := decode[options](t, device.expect(http.MethodPost, "/api/v1/auth/passkey/begin", "", http.StatusOK))
+	if opts.PublicKey.UserVerification != "required" {
+		t.Fatalf("signing in asks for no fingerprint, face or PIN: %+v", opts)
+	}
 	if opts.PublicKey.Challenge == "" {
 		t.Fatalf("sign-in options %+v", opts)
 	}

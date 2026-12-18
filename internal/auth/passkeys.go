@@ -174,7 +174,7 @@ func (p *Passkeys) BeginRegistration(ctx context.Context, site string, userID in
 	creation, data, err := wa.BeginRegistration(o,
 		webauthn.WithAuthenticatorSelection(protocol.AuthenticatorSelection{
 			ResidentKey:      protocol.ResidentKeyRequirementRequired,
-			UserVerification: protocol.VerificationPreferred,
+			UserVerification: protocol.VerificationRequired, // a fingerprint, a face or a PIN
 		}),
 		webauthn.WithExclusions(exclude),
 	)
@@ -245,7 +245,7 @@ func (p *Passkeys) BeginSignIn(ctx context.Context, site string) (json.RawMessag
 	if err != nil {
 		return nil, err
 	}
-	assertion, data, err := wa.BeginDiscoverableLogin(webauthn.WithUserVerification(protocol.VerificationPreferred))
+	assertion, data, err := wa.BeginDiscoverableLogin(webauthn.WithUserVerification(protocol.VerificationRequired))
 	if err != nil {
 		return nil, err
 	}
