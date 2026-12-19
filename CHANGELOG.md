@@ -4,9 +4,17 @@ What changes in Home Library, release by release. The format is [Keep a Changelo
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-19
+
 ### Security
 
+- Documents' files are read by a process that can't reach the library, its keys or the network, so a PDF made to attack the program that opens it finds nothing to take.
+- The service can no longer replace its own program, which belongs to root.
 - Making a passkey and signing in with one always ask for a fingerprint, a face or a PIN. A security key with no PIN set needs one first.
+
+### Fixed
+
+- A document's file that used up the text service's memory was read again and again without end. It now counts as a failed try, and after three the file is left for you to type.
 
 ## [1.8.0] - 2026-12-17
 
@@ -200,7 +208,8 @@ What changes in Home Library, release by release. The format is [Keep a Changelo
 
 - The first release: the catalog, covers, loans, courses, labels, documents, share links, imports and exports, and the nightly backup.
 
-[Unreleased]: https://github.com/jwill89/app-home-library/compare/v1.8.0...HEAD
+[Unreleased]: https://github.com/jwill89/app-home-library/compare/v1.9.0...HEAD
+[1.9.0]: https://github.com/jwill89/app-home-library/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/jwill89/app-home-library/compare/v1.7.1...v1.8.0
 [1.7.1]: https://github.com/jwill89/app-home-library/compare/v1.7.0...v1.7.1
 [1.7.0]: https://github.com/jwill89/app-home-library/compare/v1.6.0...v1.7.0

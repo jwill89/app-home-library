@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 	"unicode"
 
 	"homelibrary/internal/db"
@@ -490,12 +491,12 @@ func (s *Service) FileForReading(ctx context.Context, id, fileID int64, sc *Scop
 	return p, f.Name, f.ContentType, nil
 }
 
-// TextReader reads the words in a stored file; the text service's is extract.Tools.Text.
+// TextReader reads the words in a stored file; extract.Remote.Text asks the text service.
 type TextReader func(ctx context.Context, path, contentType string) (string, error)
 
 // ReadNextFile reads the oldest file waiting for its text, and reports whether there was one.
-// A file that fails is tried again later, three times in all; one that the host cannot read
-// at all (no tools installed) waits for the tools.
+// A file that fails is tried again later, three times in all, one that brings the text
+// service down with it among them; while the service is unavailable, every file waits.
 func (s *Service) ReadNextFile(ctx context.Context, read TextReader, unavailable error) (bool, error) {
 	q := db.New(s.DB.Write)
 	f, err := q.NextFileForText(ctx)
@@ -517,6 +518,34 @@ func (s *Service) ReadNextFile(ctx context.Context, read TextReader, unavailable
 		return false, err
 	}
 	return true, s.finishText(ctx, f, text, err)
+}
+
+// RunTextReader reads documents' files one at a time until the context is canceled. The first
+// look comes after a pause, so a deploy has seen the text service up before a file is given
+// to it: the service ends and starts again with each one.
+func (s *Service) RunTextReader(ctx context.Context, read TextReader, unavailable error) {
+	wait := 20 * time.Second
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(wait):
+		}
+		did, err := s.ReadNextFile(ctx, read, unavailable)
+		wait = 20 * time.Second // nothing waiting: look again shortly
+		switch {
+		case ctx.Err() != nil:
+			return
+		case unavailable != nil && errors.Is(err, unavailable):
+			s.Logger.Error("cannot read documents' text", "err", err)
+			wait = 10 * time.Minute
+		case err != nil:
+			s.Logger.Error("reading documents' text", "err", err)
+			wait = time.Minute
+		case did:
+			wait = time.Second // the next file, after a breath
+		}
+	}
 }
 
 func (s *Service) finishText(ctx context.Context, f *db.DocumentFile, text string, readErr error) error {

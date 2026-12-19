@@ -15,14 +15,14 @@ The host's details are settings of the git-ignored `scripts/deploy.config.ps1` (
 | Backups and deploy snapshots | `<opt dir>/backups/` (0700, every file 0600) |
 | Secrets and settings | `<env file>` (root's, 0600) |
 | Service unit | `/etc/systemd/system/<service>.service` (from `deploy/homelibrary.service`) |
-| Text service | `/etc/systemd/system/<service>-text.service` (from `deploy/homelibrary-text.service`): reads the words in documents' files |
+| Text service | `/etc/systemd/system/<service>-text.service` (from `deploy/homelibrary-text.service`): reads the words in documents' files, as the account `<service>-text` |
 | Backup timer | `/etc/systemd/system/<service>-backup.{service,timer}` |
 | Apache | `/etc/apache2/sites-available/<service>.conf` (from `deploy/apache-vhost.conf`), the site's one vhost file, both ports |
 | Logs | journald (see [Logs](#logs)) |
 
 The units and the vhost are the repository's: templates in `deploy/`, filled from the deploy config (the service, its user and folder, the site's names, the certificate and the port), and installed by every deploy where they differ. The deploy enables the vhost and retires any other enabled site serving its names. A change to one is made in `deploy/` and shipped, never on the droplet by hand.
 
-The service runs as its own locked account, `<service user>`, on the loopback address at `AppPort`, writing nothing outside `data/`. Apache terminates TLS for **books.jamescwill.com** and **books.mathdad.me** (one VirtualHost, the second name a `ServerAlias`) with the certificate `<cert>`, which covers both, and proxies both to the service with the name preserved. Each port-443 site sends HSTS. Cloudflare fronts both names, and the vhost takes the visitor's address from `CF-Connecting-IP`, believed only from Cloudflare's ranges in `/etc/apache2/cloudflare-ips.txt`. The owner's pages hold one request open each, the change feed (`/api/v1/changes`, Server-Sent Events), which the app pings every 25 seconds inside Apache's 120-second proxy timeout and Cloudflare's 100; Apache does not compress `text/event-stream`, so nothing holds the events back. Requests for share links (`/s/`) and the calendar (`/calendar/`) are not logged, their addresses being their passwords. `/healthz` answers publicly, through Cloudflare, for the deploy's smoke check and any uptime check, and says nothing private.
+The service runs as its own locked account, `<service user>`, on the loopback address at `AppPort`, writing nothing outside `data/`. The binary and `<opt dir>` itself are root's, so it can't replace its own program. Apache terminates TLS for **books.jamescwill.com** and **books.mathdad.me** (one VirtualHost, the second name a `ServerAlias`) with the certificate `<cert>`, which covers both, and proxies both to the service with the name preserved. Each port-443 site sends HSTS. Cloudflare fronts both names, and the vhost takes the visitor's address from `CF-Connecting-IP`, believed only from Cloudflare's ranges in `/etc/apache2/cloudflare-ips.txt`. The owner's pages hold one request open each, the change feed (`/api/v1/changes`, Server-Sent Events), which the app pings every 25 seconds inside Apache's 120-second proxy timeout and Cloudflare's 100; Apache does not compress `text/event-stream`, so nothing holds the events back. Requests for share links (`/s/`) and the calendar (`/calendar/`) are not logged, their addresses being their passwords. `/healthz` answers publicly, through Cloudflare, for the deploy's smoke check and any uptime check, and says nothing private.
 
 ## One-time host setup
 
@@ -39,7 +39,9 @@ PORT='<AppPort>'                # the AppPort setting
 ENV_FILE="/etc/$SERVICE/$SERVICE.env"
 
 id "$SERVICE_USER" >/dev/null 2>&1 || useradd --system --home "$OPT" --shell /usr/sbin/nologin "$SERVICE_USER"
-install -d -o "$SERVICE_USER" -g "$SERVICE_USER" -m 755 "$OPT"
+# The text service's own account, which owns nothing.
+id "$SERVICE-text" >/dev/null 2>&1 || useradd --system --user-group --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin "$SERVICE-text"
+install -d -o root -g root -m 755 "$OPT"
 install -d -o "$SERVICE_USER" -g "$SERVICE_USER" -m 750 "$OPT/data" "$OPT/data/media" "$OPT/data/documents"
 install -d -o "$SERVICE_USER" -g "$SERVICE_USER" -m 700 "$OPT/backups"
 # The app never makes its database: a new one is an empty file, which the first start migrates.
@@ -67,7 +69,7 @@ Put the Google Books key in `HL_GOOGLE_BOOKS_KEY` with an editor. It is restrict
 
 The first `task deploy` installs the binary and the units, enabling and starting both services, installs and enables the vhost, and installs the nightly backup's timer (see [Backups](#backups)). Every deploy after it stops both, and starts the text service again on the new binary once the web service answers.
 
-The text service (`homelibrary read-text`, unit `<service>-text`) reads the words in documents' files, one at a time, with `pdftotext` and Tesseract. The tools run at idle CPU and disk priority (`chrt`, `ionice`), and the service is capped at 80% of a CPU and 1 GB, with no network at all. The service itself keeps a normal priority: it holds the database's write lock while it saves what the tools read, and at idle priority a busy droplet could keep it there for seconds. A file it fails on three times is left for the owner to type.
+The text service (`homelibrary read-text`, unit `<service>-text`) reads the words in documents' files with `pdftotext` and Tesseract. A PDF can be made to take over the program that opens it, so the service is kept from everything else: it runs as an account of its own, `<service>-text`, which can't read the database, the other documents or the env file, and has no network. The web service sends it one file at a time over a socket (`/run/<service>-text/read.sock`, open only to the two of them) and saves the words that come back. The text service ends after each file and systemd starts it again, so nothing a file leaves behind is there for the next. It is capped at 80% of a CPU and 1 GB, its tools at idle CPU and disk priority (`chrt`, `ionice`), each file at 11 minutes and 8 MB of text. A file that fails three times, one that uses up the memory among them, is left for the owner to type.
 
 ### Memory
 
@@ -110,6 +112,16 @@ Right after each deploy, in a fresh browser tab with the console open, on the ph
 - On the phone, Scan reads a barcode with the camera, and a cover photographed there uploads over the phone's own connection.
 - A share link opens in a private window and shows only what it shares; the calendar link still answers in the phone's calendar.
 
+## Upgrading to 1.9.0
+
+The text service moves to an account of its own. On the droplet as root, before deploying (the deploy refuses, changing nothing, until the account is there):
+
+```bash
+useradd --system --user-group --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin '<service>-text'
+```
+
+Then `task deploy`. After it, add a PDF to a document and check that its text appears within a minute, and that the two accounts are apart: `systemctl show -p User '<service>' '<service>-text'` names both, and `runuser -u '<service>-text' -- ls '<opt dir>/data'` is refused. Rolling back needs nothing: 1.8.0's unit runs the text service as `<service user>` again.
+
 ## Upgrading to 1.4.0
 
 Every table with a date or a time is rebuilt at start (migrations 38 to 40): each takes its declared type and a CHECK on its one form, and a date or time not set becomes `NULL`. The sessions move to the app's own store with their expiry converted, so nobody is signed out, and goose's own record of the migrations takes the same form. Borrowers, loans, share links, areas, bookcases and shelves gain when each last changed, so a form's save can be refused when another device changed the record first. Every row is kept, and each migration stops before it commits if a count or a reference comes out wrong. The binary also becomes `<service user>`'s, and the backups folder closes to all but it. Nothing new goes in the env file or the deploy config. In order:
@@ -150,7 +162,7 @@ A release whose migration the previous one can't read (1.4.0's, for one) needs t
 ## Logs
 
 - The web server: `journalctl -u <service>` (JSON lines; `-f` to follow, `--since today`). Each request is one line naming its route, status and time. Debug adds each request's path; the owner turns it on in **Settings → Server log detail** until the next restart, which goes back to `HL_LOG_LEVEL`.
-- The text service: `journalctl -u <service>-text`, a line for each file it reads or could not.
+- The text service: `journalctl -u <service>-text`, a line for each file it reads or could not, between systemd's own lines as it starts again for the next.
 - The nightly backup: `journalctl -u <service>-backup -n 20 --no-pager`.
 - Apache: `/var/log/apache2/error.log`, and the requests in `other_vhosts_access.log`, which leaves out share-link and calendar addresses.
 

@@ -1,36 +1,45 @@
 # Installed at /etc/systemd/system/<service>-text.service by every deploy
 # (scripts/deploy.ps1), filled in as the web server's unit is. The text service reads the words
-# in documents' files with pdftotext and Tesseract (apt install poppler-utils tesseract-ocr). It
-# is apart from the web server so a long scan never slows a page.
+# in documents' files with pdftotext and Tesseract (apt install poppler-utils tesseract-ocr),
+# for the web server, which sends it each file over the socket and saves the words itself. It
+# is apart so a long scan never slows a page, and so a file made to take over one of those
+# tools finds nothing to take: no database, no document but itself, no key and no network.
 
 [Unit]
 Description=Home Library text service
-After=__SERVICE__.service
-# Never given up on, thirty seconds between tries.
+# Never given up on: it ends after each file.
 StartLimitIntervalSec=0
 
 [Service]
 Type=simple
-User=__USER__
-Group=__USER__
+# An account of its own, and no env file: the library's holds its keys.
+User=__TEXT_USER__
+Group=__TEXT_USER__
 WorkingDirectory=__DIR__
-EnvironmentFile=-__ENV_FILE__
+Environment=HL_TEXT_SOCKET=/run/__SERVICE__-text/read.sock
 ExecStart=__DIR__/homelibrary read-text
-Restart=on-failure
-RestartSec=30
+# One file a run. Ending clears away whatever the file's tools left running or wrote to /tmp.
+Restart=always
+RestartSec=1
 TimeoutStopSec=15
+# The socket's folder, which only this service and the web server, in its group, can enter.
+RuntimeDirectory=__SERVICE__-text
+RuntimeDirectoryMode=0750
+RuntimeDirectoryPreserve=restart
 
-# A ceiling on CPU and memory. The tools it runs, pdftotext and Tesseract, take idle CPU and
-# disk (chrt, ionice); the service itself keeps a normal priority, since it holds the
-# database's write lock while it saves what they read, and at idle priority it could hold it
-# for seconds under load.
+# A ceiling on CPU and memory. The tools take idle CPU and disk besides (chrt, ionice). A file
+# that needs more memory than this ends the run, which counts as one of its three tries. Swap
+# has a cap of its own, or such a file would fill the host's before it was stopped.
 CPUQuota=80%
 MemoryMax=1G
+MemorySwapMax=256M
 
-# Hardening, as the web server's, and more: it needs no network at all.
+# Hardening, as the web server's, and more: it needs no network, and writes nothing but /tmp
+# and its socket.
 NoNewPrivileges=yes
 ProtectSystem=strict
-ReadWritePaths=__DIR__/data
+InaccessiblePaths=-__DIR__/data -__DIR__/backups -/etc/__SERVICE__
+ProtectProc=invisible
 ProtectHome=yes
 PrivateTmp=yes
 PrivateDevices=yes

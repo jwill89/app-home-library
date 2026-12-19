@@ -25,6 +25,7 @@ import (
 	"homelibrary/internal/covers"
 	"homelibrary/internal/db"
 	"homelibrary/internal/events"
+	"homelibrary/internal/extract"
 	"homelibrary/internal/files"
 	"homelibrary/internal/lookup"
 	"homelibrary/internal/ratelimit"
@@ -303,6 +304,11 @@ func (a *App) Listen(ctx context.Context) error {
 	go func() { errc <- srv.ListenAndServe() }()
 	go a.catalog.RunEnricher(ctx)
 	go a.catalog.RunScans(ctx)
+	if a.cfg.TextSocket != "" {
+		go a.catalog.RunTextReader(ctx, extract.NewRemote(a.cfg.TextSocket).Text, extract.ErrUnavailable)
+	} else {
+		a.logger.Info("no text service configured: documents' files wait to be read")
+	}
 	go a.feed.RunPruner(ctx)
 	go auth.RunSessionPruner(ctx, a.db.Write, a.logger)
 	a.logger.Info("listening", "addr", a.cfg.Addr, "origins", a.cfg.Origins, "version", version.Version, "schema", a.schema)

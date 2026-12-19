@@ -76,7 +76,7 @@ Read PLAN.md before changing anything structural. It holds the product decisions
 
 - The Go packages embed `web/dist`, so the front end builds before any Go build, test, lint or `go run` (`task` does it through `build:web`, and CI's end-to-end job in its setup; CI's Go and generated jobs put `web/index.html` there in its place, so neither needs the build, and a Go test can't read what it makes).
 - A Go package ships inside one of the front end's npm packages (`web/node_modules/flatted`), so `go test ./...` here reaches it; golangci-lint skips it (`.golangci.local.yml`), and CI's Go job never installs node_modules.
-- The text service writes the database too, so the deploy stops, starts and rolls back both services together; neither a migration nor a restore runs under it.
+- The text service never touches the database: the web server sends it a file over a unix socket (`internal/extract`, `Remote` and `Tools.ServeOne`) and saves the words. It takes one file, then ends, so each starts clean; what comes back from it is bounded and treated as hostile. It is the same binary, so the deploy stops, starts and rolls back both together.
 - The deploy's start check waits for `/healthz` on the host, and its smoke check needs this build's version from `/healthz` through Cloudflare; a version the ldflags don't set fails it.
 - The end-to-end tests share one library and some depend on what another added, so they run in one worker, in order.
 - An end-to-end test finds a toast inside the toasts' region (`toasts()` in `e2e/library.ts`), never by its words alone: while a toast shows, Reka keeps its words in a hidden alert beside it for screen readers, so a page-wide `getByText` finds two.
@@ -92,7 +92,7 @@ Read PLAN.md before changing anything structural. It holds the product decisions
 - Icons: each component imports the definitions it uses and passes them to `:icon`, so there is no register in `src/fontawesome.ts` and no test of one; a missing icon fails the type check instead (components.md, Icons).
 - Lists: the Stacks draw the library's books as spines on bookcases, a button each in a list a shelf, where the standard has every list of records in the one table: a table cannot draw a shelf, and the Books tab lists the same books as one (components.md, Lists and routes).
 - Last passkey: `delete-passkey` removes the owner's last passkey, where the standard refuses it with 409. The owner is the one account and holds the host, where `homelibrary setup-code` makes a code that sets a device up again, so removing the last passkey (a lost phone's, say) locks nobody out for good (security.md, Sign-in and sessions).
-- The text service's log level is `HL_LOG_LEVEL`'s until it restarts: it is a separate process with no API to change it through, and it logs a line for each file it reads (deploy-and-ops.md, Logs).
+- The text service's log level is always info: it is a separate process with no settings file and no API to change it through, and it logs a line for each file it reads (deploy-and-ops.md, Logs).
 
 ## Not yet meeting the standards
 

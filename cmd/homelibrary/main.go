@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net"
 	"os"
 	"os/signal"
 	"strings"
@@ -19,7 +20,6 @@ import (
 	"homelibrary/internal/config"
 	"homelibrary/internal/db"
 	"homelibrary/internal/extract"
-	"homelibrary/internal/files"
 	"homelibrary/internal/server"
 	"homelibrary/internal/version"
 )
@@ -27,7 +27,7 @@ import (
 const usage = `usage: homelibrary <command>
 
   serve                     run the server (default)
-  read-text                 run the text service: read the words in documents' files
+  read-text                 run the text service: read one document's words for the server
   migrate                   apply pending migrations and print the schema version
   backup                    snapshot the database, covers, and documents; prune old snapshots
   setup-code [name]         print a one-time code that adds a passkey on a device
@@ -253,47 +253,32 @@ func devSession() (err error) {
 	return nil
 }
 
-// readText is the text service: it reads the words in documents' files one at a time, with
-// pdftotext and Tesseract, at the low priority its own unit gives it, so the web server never
-// waits on it. It never migrates: the web server owns the schema.
+// readText is the text service: it reads one document's file for the web server, sent over a
+// unix socket, then ends, and its unit starts it again for the next. It runs under an account
+// of its own that reaches neither the library nor its settings, since a file can be made to
+// take over the tools that open it.
 func readText() (err error) {
 	cfg, err := config.Load()
 	if err != nil {
 		return err
 	}
+	if cfg.TextSocket == "" {
+		return errors.New("HL_TEXT_SOCKET names no socket to listen on")
+	}
 	logger := newLogger(cfg).With("service", "text")
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	database, err := db.Open(cfg.DBPath)
+	// The last run's socket stays when it was killed.
+	if err := os.Remove(cfg.TextSocket); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	ln, err := new(net.ListenConfig).Listen(ctx, "unix", cfg.TextSocket)
 	if err != nil {
 		return err
 	}
-	defer func() { err = errors.Join(err, database.Close()) }()
-	store, err := files.NewStore(cfg.DocsDir)
-	if err != nil {
-		return err
+	// The web server's account is in this service's group, and asks through it.
+	if err := os.Chmod(cfg.TextSocket, 0o660); err != nil { //nolint:gosec // the group is the web server's way in
+		return errors.Join(err, ln.Close())
 	}
-	svc := &catalog.Service{DB: database, Files: store, Logger: logger}
-	tools := extract.Tools{}
-	logger.Info("reading documents' text")
-	for {
-		did, err := svc.ReadNextFile(ctx, tools.Text, extract.ErrNoTools)
-		wait := 20 * time.Second // nothing waiting: look again shortly
-		switch {
-		case errors.Is(err, extract.ErrNoTools):
-			logger.Error("cannot read text", "err", err)
-			wait = 10 * time.Minute
-		case err != nil:
-			logger.Error("reading text", "err", err)
-			wait = time.Minute
-		case did:
-			wait = time.Second // the next file, after a breath
-		}
-		select {
-		case <-ctx.Done():
-			logger.Info("stopped")
-			return nil
-		case <-time.After(wait):
-		}
-	}
+	return extract.Tools{}.ServeOne(ctx, ln, catalog.FileLimit, logger)
 }

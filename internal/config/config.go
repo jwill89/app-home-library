@@ -13,13 +13,16 @@ import (
 
 // Config holds every setting the server reads at startup.
 type Config struct {
-	Addr      string
-	Origins   []string // every public origin the site answers on, scheme://host[:port]
-	DBPath    string
-	MediaDir  string // covers, which visitors see too
-	DocsDir   string // documents' files, which never leave through /media
-	LogLevel  slog.Level
-	GoogleKey string
+	Addr     string
+	Origins  []string // every public origin the site answers on, scheme://host[:port]
+	DBPath   string
+	MediaDir string // covers, which visitors see too
+	DocsDir  string // documents' files, which never leave through /media
+	// TextSocket is the unix socket the text service listens on and the web server asks it
+	// through. Empty leaves documents' text unread.
+	TextSocket string
+	LogLevel   slog.Level
+	GoogleKey  string
 	// HardcoverToken is a Hardcover account's API token, which turns Hardcover on as a source.
 	HardcoverToken string
 	Backup         Backup
@@ -39,6 +42,7 @@ func Load() (Config, error) {
 		MediaDir:       envOr("HL_MEDIA_DIR", "devdata/media"),
 		GoogleKey:      strings.TrimSpace(os.Getenv("HL_GOOGLE_BOOKS_KEY")),
 		HardcoverToken: strings.TrimSpace(os.Getenv("HL_HARDCOVER_TOKEN")),
+		TextSocket:     strings.TrimSpace(os.Getenv("HL_TEXT_SOCKET")),
 		Backup:         Backup{Dir: envOr("HL_BACKUP_DIR", "devdata/backups")},
 	}
 	// Documents' files sit beside the covers unless told otherwise: devdata/documents here,

@@ -62,7 +62,8 @@ The web server's systemd service. The text service is the same name with -text, 
 file is named after it.
 
 .PARAMETER ServiceUser
-The account both services run as. The service's name when omitted.
+The web server's account. The service's name when omitted. The text service has one of its
+own, named as its unit is.
 
 .PARAMETER RemoteOptDir
 The folder on the host that holds the binary, with data/ and backups/ inside it.
@@ -173,9 +174,11 @@ if ($settings.AppPort -notmatch '^[0-9]+$' -or [int]$settings.AppPort -lt 1024 -
 }
 $site = if ($settings.SiteUrl) { "$($settings.SiteUrl)".TrimEnd('/') } else { "https://$serverName" }
 
-# The text service writes the database too: neither the new build's migration nor a
-# rollback's restore runs under it, so the two stop, start and go back together.
+# The text service is the same binary, so the two stop, start and go back together. Its account
+# is its own, with no way to the library.
 $services = $service, "$service-text"
+$textUser = "$service-text"
+if ($textUser -eq $serviceUser) { throw "ServiceUser can't be $textUser, the text service's own account." }
 $units = "$service.service", "$service-text.service"
 $remoteDb = "$remoteDir/data/homelibrary.sqlite"
 $snapshotPrefix = "$remoteDir/backups/homelibrary-pre-"
@@ -192,11 +195,15 @@ if ($Preview) {
     $version = $release.Tag
 }
 
-# The binary and its directory are the service's own user's, which its unit's ProtectSystem=strict
-# keeps read-only to the running service. The data and the backups are the service's too, and
-# nobody else's to read: the backups closed to all but it.
-$layout = Format-RemoteScript -Value @{ DIR = $remoteDir; USER = $serviceUser } -Template @'
-chown '__USER__:__USER__' '__DIR__'
+# The binary and its directory are root's, so the service's account can't put another program in
+# its place. The data and the backups are the service's, and nobody else's to read: the backups
+# closed to all but it.
+$layout = Format-RemoteScript -Value @{ DIR = $remoteDir; USER = $serviceUser; TEXT_USER = $textUser } -Template @'
+if ! id -u '__TEXT_USER__' >/dev/null 2>&1; then
+  echo 'The account __TEXT_USER__ is not on the host; make it first (docs/ops.md, Upgrading to 1.9.0). Nothing was changed.' >&2
+  exit 3
+fi
+chown root:root '__DIR__'
 chmod 755 '__DIR__'
 chmod 750 '__DIR__/data'
 chmod 700 '__DIR__/backups'
@@ -205,7 +212,7 @@ install -d -o '__USER__' -g '__USER__' -m 750 '__DIR__/data/documents'
 '@
 
 $restore = {
-    Restore-ServiceBinary -ServiceName $services -Binary "$remoteDir/homelibrary" -Owner $serviceUser -Unit $units `
+    Restore-ServiceBinary -ServiceName $services -Binary "$remoteDir/homelibrary" -Owner 'root' -Unit $units `
         -Database $remoteDb -SnapshotPrefix $snapshotPrefix -SnapshotSuffix '.sqlite'
 }
 
@@ -252,6 +259,7 @@ try {
     $values = @{
         SERVICE      = $service
         USER         = $serviceUser
+        TEXT_USER    = $textUser
         DIR          = $remoteDir
         ENV_FILE     = $envFile
         SERVER_NAME  = $serverName
@@ -284,7 +292,7 @@ try {
 
     Invoke-DeployBundle -Archive 'homelibrary-deploy.tgz' -Sha256 $archive.Sha256 -ExpectedFileCount $archive.FileCount -Step @(
         $layout
-        Install-ServiceBinary -AsStep -ServiceName $services -Binary "$remoteDir/homelibrary" -Owner $serviceUser `
+        Install-ServiceBinary -AsStep -ServiceName $services -Binary "$remoteDir/homelibrary" -Owner 'root' `
             -Unit $units -Vhost 'apache-vhost.conf' `
             -Database $remoteDb -SnapshotPrefix $snapshotPrefix -SnapshotSuffix '.sqlite' -RestoreDatabaseOnRollback `
             -HealthUrl "http://127.0.0.1:$($settings.AppPort)/healthz" -HealthTimeoutSeconds 30
