@@ -1,6 +1,5 @@
-// Package backup keeps consistent snapshots of the library beside it on the host, one a day,
-// pruned by age: the database, compressed with gzip, and the covers and document files as
-// they stood that day.
+// Package backup keeps consistent snapshots of the library's database beside it on the host,
+// one a day, compressed with gzip and pruned by age.
 package backup
 
 import (
@@ -16,37 +15,33 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 	"time"
 
 	_ "modernc.org/sqlite" // the driver the integrity check opens the copy with
 )
 
-// Options is where the snapshots go, what they hold, and how long they stay.
+// Options is where the snapshots go and how long they stay.
 type Options struct {
-	Dir    string            // where the daily snapshots land
-	Keep   int               // days of snapshots kept
-	Files  map[string]string // directories of files kept with each snapshot, by their name in it
-	Now    time.Time         // zero means now
+	Dir    string    // where the daily snapshots land
+	Keep   int       // days of snapshots kept
+	Now    time.Time // zero means now
 	Logger *slog.Logger
 }
 
-// Snapshot names carry their day, which is what the pruning reads: a database file, and a
-// directory of the files beside it. Database snapshots made before they were compressed end
-// in the plain suffix until a run compresses them.
+// A snapshot's name carries its day, which is what the pruning reads. Snapshots made before
+// they were compressed end in the plain suffix until a run compresses them.
 const (
-	prefix      = "homelibrary-"
-	plain       = ".sqlite"
-	compressed  = plain + ".gz"
-	filesPrefix = "files-"
-	dayForm     = "2006-01-02"
+	prefix     = "homelibrary-"
+	plain      = ".sqlite"
+	compressed = plain + ".gz"
+	dayForm    = "2006-01-02"
 )
 
 // Run takes today's snapshot of the database through SQLite's own VACUUM INTO, which reads the
-// live database consistently while the service keeps running, and keeps it compressed; then of
-// the files. It drops snapshots older than Keep days and compresses any database snapshot left
-// from before compression. It returns the database snapshot's path.
+// live database consistently while the service keeps running, checks it, and keeps it
+// compressed. It drops snapshots older than Keep days and compresses any left from before
+// compression. It returns the snapshot's path.
 func Run(ctx context.Context, write *sql.DB, o Options) (string, error) {
 	if o.Now.IsZero() {
 		o.Now = time.Now()
@@ -54,7 +49,7 @@ func Run(ctx context.Context, write *sql.DB, o Options) (string, error) {
 	if o.Logger == nil {
 		o.Logger = slog.Default()
 	}
-	// The backups are the whole library, so only the service's own user may open the folder,
+	// The backups hold the whole catalog, so only the service's own user may open the folder,
 	// one made before this held to it as well.
 	if err := os.MkdirAll(o.Dir, 0o700); err != nil {
 		return "", fmt.Errorf("backup dir: %w", err)
@@ -72,10 +67,6 @@ func Run(ctx context.Context, write *sql.DB, o Options) (string, error) {
 	if err := remove(filepath.Join(o.Dir, prefix+day+plain)); err != nil {
 		return "", fmt.Errorf("replace snapshot: %w", err)
 	}
-	files, err := snapshotFiles(filepath.Join(o.Dir, filesPrefix+day), o.Files)
-	if err != nil {
-		return "", err
-	}
 	pruned, err := prune(o.Dir, o.Now.AddDate(0, 0, -o.Keep))
 	if err != nil {
 		return "", err
@@ -84,8 +75,7 @@ func Run(ctx context.Context, write *sql.DB, o Options) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	o.Logger.Info("backup", "snapshot", dest, "bytes", size, "uncompressed", raw, "files", files,
-		"pruned", pruned, "converted", converted)
+	o.Logger.Info("backup", "snapshot", dest, "bytes", size, "uncompressed", raw, "pruned", pruned, "converted", converted)
 	return dest, nil
 }
 
@@ -115,7 +105,7 @@ func snapshot(ctx context.Context, write *sql.DB, dest string) (size, raw int64,
 // check runs SQLite's integrity check over a copy, opened read-only so that nothing is
 // written beside it.
 func check(ctx context.Context, path string) (err error) {
-	copied, err := sql.Open("sqlite", "file:"+path+"?mode=ro")
+	copied, err := sql.Open("sqlite", "file:"+path+"?mode=ro&_pragma=trusted_schema(0)")
 	if err != nil {
 		return fmt.Errorf("check snapshot: %w", err)
 	}
@@ -196,7 +186,7 @@ func readBack(path string, size int64, want []byte) error {
 	return zr.Close()
 }
 
-// compressOld compresses the dated database snapshots made before snapshots were compressed,
+// compressOld compresses the dated snapshots made before snapshots were compressed,
 // each keeping its day and its time, and removes the uncompressed file once its copy is in place.
 func compressOld(dir string) (int, error) {
 	entries, err := os.ReadDir(dir)
@@ -228,81 +218,8 @@ func compressOld(dir string) (int, error) {
 	return n, nil
 }
 
-// snapshotFiles links every file under each directory into dest, under the directory's name.
-// Covers and document files are written once under new names and never changed, so a hard
-// link holds a file as it was for as long as the snapshot stays, and takes no room until the
-// library lets the file go; that is also why they are not compressed. A file that cannot be
-// linked, on another disk, is copied. Names starting with a dot are uploads still being written.
-func snapshotFiles(dest string, dirs map[string]string) (int, error) {
-	// A second run on the same day starts afresh.
-	if err := os.RemoveAll(dest); err != nil {
-		return 0, fmt.Errorf("replace files snapshot: %w", err)
-	}
-	n := 0
-	names := make([]string, 0, len(dirs))
-	for name := range dirs {
-		names = append(names, name)
-	}
-	slices.Sort(names)
-	for _, name := range names {
-		src := dirs[name]
-		err := filepath.WalkDir(src, func(p string, d fs.DirEntry, err error) error {
-			if err != nil {
-				if p == src && errors.Is(err, fs.ErrNotExist) {
-					return nil // nothing kept there yet
-				}
-				return err
-			}
-			if strings.HasPrefix(d.Name(), ".") && p != src {
-				if d.IsDir() {
-					return filepath.SkipDir
-				}
-				return nil
-			}
-			if !d.Type().IsRegular() {
-				return nil
-			}
-			rel, err := filepath.Rel(src, p)
-			if err != nil {
-				return err
-			}
-			to := filepath.Join(dest, name, rel)
-			if err := os.MkdirAll(filepath.Dir(to), 0o700); err != nil {
-				return err
-			}
-			if err := os.Link(p, to); err != nil { //nolint:gosec // the library's own directories, written by the service alone; only regular files reach here
-				if err := copyFile(p, to); err != nil {
-					return err
-				}
-			}
-			n++
-			return nil
-		})
-		if err != nil {
-			return n, fmt.Errorf("files snapshot %s: %w", name, err)
-		}
-	}
-	return n, nil
-}
-
-func copyFile(from, to string) (err error) {
-	in, err := os.Open(from) //nolint:gosec // a file under the library's own directories
-	if err != nil {
-		return err
-	}
-	defer func() { _ = in.Close() }()                                     // opened to read
-	out, err := os.OpenFile(to, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600) //nolint:gosec // a path inside the backup directory
-	if err != nil {
-		return err
-	}
-	defer func() { err = errors.Join(err, out.Close()) }()
-	_, err = io.Copy(out, in)
-	return err
-}
-
-// prune removes dated snapshots from before the cutoff: the database's in either form, and
-// the files' directories. Everything else in the directory, such as the deploy's pre-release
-// copies, stays.
+// prune removes dated snapshots from before the cutoff, in either form. Everything else in the
+// directory, such as the deploy's pre-release copies and any folder, stays.
 func prune(dir string, before time.Time) (int, error) {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
@@ -314,7 +231,7 @@ func prune(dir string, before time.Time) (int, error) {
 		if !ok || !day.Before(before) {
 			continue
 		}
-		if err := os.RemoveAll(filepath.Join(dir, e.Name())); err != nil {
+		if err := os.Remove(filepath.Join(dir, e.Name())); err != nil {
 			return n, fmt.Errorf("prune %s: %w", e.Name(), err)
 		}
 		n++
@@ -322,20 +239,12 @@ func prune(dir string, before time.Time) (int, error) {
 	return n, nil
 }
 
-// dated reads the day from a daily snapshot's exact name and says which form it is in: a
-// database file, compressed or plain, or a directory of files. No other name in the folder,
-// the deploy's homelibrary-pre-* snapshots included, has one.
+// dated reads the day from a daily snapshot's exact name and says which form it is in,
+// compressed or plain. No other name in the folder, the deploy's homelibrary-pre-* snapshots
+// included, has one.
 func dated(e fs.DirEntry) (time.Time, string, bool) {
-	if e.IsDir() {
-		d, ok := strings.CutPrefix(e.Name(), filesPrefix)
-		if !ok {
-			return time.Time{}, "", false
-		}
-		day, err := time.Parse(dayForm, d)
-		return day, filesPrefix, err == nil
-	}
 	rest, ok := strings.CutPrefix(e.Name(), prefix)
-	if !ok {
+	if !ok || e.IsDir() {
 		return time.Time{}, "", false
 	}
 	for _, form := range []string{compressed, plain} {

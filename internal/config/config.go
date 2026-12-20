@@ -51,7 +51,7 @@ func Load() (Config, error) {
 	if err := cfg.LogLevel.UnmarshalText([]byte(envOr("HL_LOG_LEVEL", "info"))); err != nil {
 		return cfg, fmt.Errorf("HL_LOG_LEVEL: %w", err)
 	}
-	keep := envOr("HL_BACKUP_KEEP", "28")
+	keep := envOr("HL_BACKUP_KEEP", "3")
 	days, err := strconv.Atoi(keep)
 	if err != nil || days < 1 {
 		return cfg, fmt.Errorf("HL_BACKUP_KEEP must be a number of days, got %q", keep)

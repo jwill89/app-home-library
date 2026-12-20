@@ -22,7 +22,7 @@ type template struct {
 
 func (tm *template) open() (*sql.DB, error) {
 	tm.once.Do(func() {
-		tm.conn, tm.err = sql.Open("sqlite", "file:dbtest-template?mode=memory&cache=shared&_pragma=foreign_keys(1)")
+		tm.conn, tm.err = sql.Open("sqlite", "file:dbtest-template?mode=memory&cache=shared&_pragma=foreign_keys(1)&_pragma=trusted_schema(0)")
 		if tm.err != nil {
 			return
 		}

@@ -105,6 +105,9 @@ export const useLibrary = defineStore('library', () => {
   // The books in the house, and the ones wanted: a wanted book has no copy yet.
   const books = computed(() => rows.value.filter((r) => !r.wantedOn))
   const wishlist = computed(() => rows.value.filter((r) => r.wantedOn))
+  // The owner's list keeps a book whose copies have all gone, so one can be brought back; what
+  // counts books, or stands them on shelves, takes these.
+  const here = computed(() => books.value.filter((r) => r.copies > 0))
 
   const filtered = computed(() => {
     const found = matching(search.value)
@@ -130,6 +133,7 @@ export const useLibrary = defineStore('library', () => {
     offlineSince,
     failed,
     books,
+    here,
     wishlist,
     loaded,
     search,

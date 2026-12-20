@@ -34,7 +34,7 @@ import StackCase from '@/components/StackCase.vue'
 // layout fills them. The Books tab lists the same books as a table.
 const session = useSession()
 const library = useLibrary()
-const { books, loaded, failed, offlineSince } = storeToRefs(library)
+const { here: books, loaded, failed, offlineSince } = storeToRefs(library)
 onMounted(() => {
   if (!loaded.value) {
     void library.load()

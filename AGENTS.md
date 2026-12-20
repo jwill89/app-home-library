@@ -9,10 +9,11 @@ Read PLAN.md before changing anything structural. It holds the product decisions
 ## Where things are
 
 - `cmd/homelibrary`: the one binary and its subcommands: `serve`, `read-text` (the text service), `migrate`, `backup`, `setup-code`, `import`, `openapi`, `dev-session` and `version`.
+- `cmd/devseed`: `task db:seed`, which fills a new local database with a made-up library through the catalog's own code. It is a program of its own so that no release holds it. Its test fails when a table is left empty without a reason, so a new feature's records are added to it too.
 - `internal/`: packages by domain. Handlers in `internal/server` and `internal/api` stay thin; the rules live in `internal/catalog` and `internal/lookup`, and sign-in's in `internal/auth`. `internal/db` is sqlc's output beside the hand-written open, search and migration code, with the queries in `internal/db/queries`, the goose migrations in `internal/db/migrations`, and `schema.sql`, what they build; `internal/db/dbtest` gives each test a migrated database of its own. `internal/civil` is the calendar day (`civil.Date`).
 - `web/`: the Vue app, embedded in the binary by `web/embed.go`, with its unit tests in `src/__tests__/` (`*.spec.ts`) and its end-to-end suite in `web/e2e`. Under `web/src/`: route pages in `views/`, components in `components/`, each `useX` in `composables/useX.ts`, the Pinia stores (`library`, `session`, `units`) in `stores/`, the router in `router/index.ts`, the API's type names in `types/index.ts` (imported from `@/types`, never from the client), the fixed option lists in `constants/index.ts` (their words in `app/format.ts`), and the client, the committed spec and its generated types in `api/`. `app/` keeps the app-wide pieces: formatters, error handling, the theme, scheme and CSP, the Stacks' arrangements, the ISBN, citation and detection helpers, the forms' shapes, navigation, the offline catalog and the clipboard.
 - `deploy/`: the templates of the systemd units and the Apache vhost, which the deploy fills from the git-ignored deploy config and installs where they differ. The nightly backup's units are written by the deploy itself (shared-tooling's `Install-BackupTimer`).
-- `scripts/`: `deploy.ps1` (`task deploy`; `Get-Help .\scripts\deploy.ps1 -Full` gives its whole run) and `pull-backup.ps1`, the daily copy of the droplet's backup to this machine, both on shared-tooling's SharedDeploy module.
+- `scripts/`: `deploy.ps1` (`task deploy`, and `task db:pull` for a copy of the live database; `Get-Help .\scripts\deploy.ps1 -Full` gives its whole run), on shared-tooling's SharedDeploy module, and `blank-live-copy.sql`, what that copy is cleared of before it leaves the droplet.
 - `docs/ops.md`: the host, releasing, the deploy, the backups and how to restore them. `docs/decisions.md`: a dated line for each decision. `CHANGELOG.md`: what each release changes, its section the release's notes.
 - The app's one version is `web/package.json`'s. A push to `main` that raises it is tagged `v<version>` by CI's `release` job once every other job passes (`.github/scripts/release.sh`), and the binary reports that tag (`/healthz`, through the build's ldflags).
 - `shared/`: the shared-tooling submodule, at the release its `VERSION` names. It moves only with `task shared:update -- vX.Y.Z`.
@@ -60,9 +61,10 @@ Read PLAN.md before changing anything structural. It holds the product decisions
 
 ## Data
 
-- SQLite: WAL, foreign keys on, busy timeout 5000, synchronous NORMAL; one write connection, a read pool; multi-statement writes in a transaction.
+- SQLite: WAL, foreign keys on, busy timeout 5000, synchronous NORMAL, `trusted_schema` off; one write connection, and a read pool that refuses a write (`query_only`); multi-statement writes in a transaction.
+- A migration that adds a secret (a token or its hash, a key, a code, an address to post to) adds it to `scripts/blank-live-copy.sql`, and a row holding one to its test (`internal/db/blank_test.go`), which fails on a new column named like a secret until it is cleared or given a reason there.
 - A timestamp is `DATETIME`, RFC 3339 in UTC to the second (`2026-11-07T09:18:09Z`), with `CHECK (col IS strftime('%Y-%m-%dT%H:%M:%SZ', col))`, mostly written by its `strftime('%Y-%m-%dT%H:%M:%SZ', 'now')` default; Go writes one as `t.UTC().Format(time.RFC3339)` and reads it as its text (sqlc's override; `sql.NullString` where it may be unset). A day is `DATE` with `CHECK (col IS date(col))`, read and written as `civil.Date`, whose empty value is `NULL`. A date or time not set is `NULL`, never `''`; the API still sends a day not set as `""`. Sessions are the app's own store (`internal/auth/sessions.go`), each under its token's hash with a `DATETIME` expiry, and goose's `goose_db_version` takes the same timestamp form (00039). Every table a form saves has `updated_at` (00040 gave it to borrowers, loans, share links, areas, bookcases and shelves). Money is integer cents. Dimensions are integer millimeters.
-- The app never makes a database: `db.Open` refuses a missing file, so a new one (devdata's, a test's) is an empty file, then migrated.
+- The app never makes a database: `db.Open` refuses a missing file, so a new one (`task db:seed`'s, a test's) is an empty file, then migrated.
 
 ## Checks
 
@@ -87,7 +89,6 @@ Read PLAN.md before changing anything structural. It holds the product decisions
 
 ## Departures from the standards
 
-- Backups: the nightly backup compresses the database, but the covers' and documents' files in each day's `files-YYYY-MM-DD/` stay as hard links to the live files, where the standard archives each folder as a daily `.tar.gz`. They take no room until the library lets a file go, and photographs and PDFs barely compress; a compressed copy would hold every file twice (deploy-and-ops.md, Backups).
 - No restore drill is run on the host, by the owner's decision of 2026-11-15; the drill's steps stay in docs/ops.md for when one is wanted (deploy-and-ops.md, Restores).
 - Icons: each component imports the definitions it uses and passes them to `:icon`, so there is no register in `src/fontawesome.ts` and no test of one; a missing icon fails the type check instead (components.md, Icons).
 - Lists: the Stacks draw the library's books as spines on bookcases, a button each in a list a shelf, where the standard has every list of records in the one table: a table cannot draw a shelf, and the Books tab lists the same books as one (components.md, Lists and routes).

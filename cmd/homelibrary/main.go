@@ -29,7 +29,7 @@ const usage = `usage: homelibrary <command>
   serve                     run the server (default)
   read-text                 run the text service: read one document's words for the server
   migrate                   apply pending migrations and print the schema version
-  backup                    snapshot the database, covers, and documents; prune old snapshots
+  backup                    snapshot the database; prune old snapshots
   setup-code [name]         print a one-time code that adds a passkey on a device
   import <file> [not-owned] import an export from Bookshelf, Goodreads, LibraryThing, or
                             EndNote (XML); books not marked owned: leave, library, or wishlist
@@ -132,7 +132,6 @@ func runBackup() (err error) {
 	defer func() { err = errors.Join(err, database.Close()) }()
 	path, err := backup.Run(context.Background(), database.Write, backup.Options{
 		Dir: cfg.Backup.Dir, Keep: cfg.Backup.Keep, Logger: newLogger(cfg),
-		Files: map[string]string{"media": cfg.MediaDir, "documents": cfg.DocsDir},
 	})
 	if err != nil {
 		return err

@@ -4,6 +4,30 @@ What changes in Home Library, release by release. The format is [Keep a Changelo
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-19
+
+### Added
+
+- `task db:seed` fills a new local database with a made-up library that has something on every page, and says how to sign in to it.
+- `task db:pull` fetches a copy of the live database to look into a problem, its sign-ins and link addresses cleared before it leaves the host, and `task db:clean` deletes it.
+
+### Changed
+
+- The nightly backup on the host holds the database alone and keeps 3 days in place of 28. The covers, the documents' files and the older days have a daily copy off the host.
+- Needs one-time steps at deploy (docs/ops.md, Upgrading to 1.10.0).
+
+### Removed
+
+- A deploy no longer copies the live library to the owner's computer, and `-NoDbPull` goes with that. The daily copy of the host's backup made there is gone too.
+
+### Fixed
+
+- A book whose only copy has gone no longer counts on the Library page, or stands on a shelf in the Stacks. Your list still has it, and says it is no longer in the library.
+
+### Security
+
+- What only reads the library can no longer change it, even through a fault.
+
 ## [1.9.0] - 2026-12-19
 
 ### Security
@@ -208,7 +232,8 @@ What changes in Home Library, release by release. The format is [Keep a Changelo
 
 - The first release: the catalog, covers, loans, courses, labels, documents, share links, imports and exports, and the nightly backup.
 
-[Unreleased]: https://github.com/jwill89/app-home-library/compare/v1.9.0...HEAD
+[Unreleased]: https://github.com/jwill89/app-home-library/compare/v1.10.0...HEAD
+[1.10.0]: https://github.com/jwill89/app-home-library/compare/v1.9.0...v1.10.0
 [1.9.0]: https://github.com/jwill89/app-home-library/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/jwill89/app-home-library/compare/v1.7.1...v1.8.0
 [1.7.1]: https://github.com/jwill89/app-home-library/compare/v1.7.0...v1.7.1

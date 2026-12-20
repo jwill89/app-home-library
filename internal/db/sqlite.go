@@ -16,8 +16,8 @@ import (
 const readConns = 8
 
 // DB holds two pools over one SQLite file: writes serialize through a single
-// connection, reads use a separate pool. Every multi-statement write runs in a
-// transaction on Write.
+// connection, reads use a separate pool, which refuses a write. Every multi-statement
+// write runs in a transaction on Write.
 type DB struct {
 	Write *sql.DB
 	Read  *sql.DB
@@ -29,9 +29,11 @@ func Open(path string) (*DB, error) {
 	if _, err := os.Stat(path); err != nil {
 		return nil, fmt.Errorf("no database at %s: set HL_DB_PATH to the library's, or make an empty file there for a new one: %w", path, err)
 	}
+	// With trusted_schema off, a view or trigger in a database file someone else has changed
+	// can't run a function that reaches outside it.
 	dsn := "file:" + path + "?" + url.Values{
 		"mode":    {"rw"},
-		"_pragma": {"busy_timeout(5000)", "journal_mode(WAL)", "foreign_keys(1)", "synchronous(NORMAL)"},
+		"_pragma": {"busy_timeout(5000)", "journal_mode(WAL)", "foreign_keys(1)", "synchronous(NORMAL)", "trusted_schema(0)"},
 	}.Encode()
 
 	// A write transaction takes the lock as it begins, so it waits out the busy timeout for
@@ -43,7 +45,8 @@ func Open(path string) (*DB, error) {
 	}
 	write.SetMaxOpenConns(1)
 
-	read, err := sql.Open("sqlite", dsn)
+	// A write sent here by mistake fails, rather than working until it meets another writer.
+	read, err := sql.Open("sqlite", dsn+"&_pragma=query_only(1)")
 	if err != nil {
 		return nil, errors.Join(fmt.Errorf("open read pool: %w", err), write.Close())
 	}

@@ -58,12 +58,24 @@ func TestPragmas(t *testing.T) {
 	for name, pool := range map[string]*sql.DB{"write": d.Write, "read": d.Read} {
 		for pragma, want := range map[string]string{
 			"journal_mode": "wal", "foreign_keys": "1", "busy_timeout": "5000", "synchronous": "1",
+			"trusted_schema": "0", "query_only": map[string]string{"write": "0", "read": "1"}[name],
 		} {
 			var got string
 			if err := pool.QueryRowContext(ctx, "PRAGMA "+pragma).Scan(&got); err != nil || got != want {
 				t.Errorf("%s pool: %s = %q, want %q (err %v)", name, pragma, got, want, err)
 			}
 		}
+	}
+}
+
+func TestTheReadPoolRefusesAWrite(t *testing.T) {
+	d := migrated(t)
+	ctx := context.Background()
+	if _, err := New(d.Read).CreateUser(ctx, "Reader"); err == nil || !strings.Contains(err.Error(), "readonly database") {
+		t.Errorf("a write on the read pool: %v", err)
+	}
+	if _, err := New(d.Write).CreateUser(ctx, "Writer"); err != nil {
+		t.Errorf("a write on the write pool: %v", err)
 	}
 }
 

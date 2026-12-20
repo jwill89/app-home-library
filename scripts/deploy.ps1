@@ -3,7 +3,7 @@
 
 <#
 .SYNOPSIS
-Deploy the newest release to the droplet and bring a copy of the library home.
+Deploy the newest release to the droplet, or fetch a copy of the live database.
 
 .DESCRIPTION
 Built on the SharedDeploy module (shared/deploy/pwsh): one archive, one held SSH
@@ -34,10 +34,10 @@ nightly backup's timer is checked (the module's Install-BackupTimer: where the d
 units differ from the ones it writes, the new ones go in and `homelibrary backup` runs once,
 the old ones coming back if it fails).
 
-Last, an online snapshot of the live database comes down to devdata/homelibrary.sqlite, and an
-archive of the covers and documents' files to devdata/media and devdata/documents (skip both
-with -NoDbPull); neither stays on the droplet. Both include the owner's own photographs and
-scans, which exist nowhere else, so every release leaves a copy of them on this machine.
+-PullDb deploys nothing: it fetches a copy of the live database into this user's temp folder,
+to look into a problem the made-up data of `task db:seed` doesn't show. Whatever could sign
+someone in is cleared on the droplet before the download (scripts/blank-live-copy.sql).
+`task db:pull` runs it, and `task db:clean` deletes the copy.
 
 Settings resolve from the parameter, then $env:DEPLOY_*, then the git-ignored
 scripts/deploy.config.ps1 (copy scripts/deploy.config.example.ps1 and fill it in). A run is one
@@ -91,8 +91,8 @@ when omitted.
 .PARAMETER SkipBuild
 Reuse the last built binary. Goes with -Preview only: a release is always built from its tag.
 
-.PARAMETER NoDbPull
-Leave the live database, covers and documents on the droplet; bring no copy home.
+.PARAMETER PullDb
+Fetch a copy of the live database, its secrets cleared, and deploy nothing.
 
 .PARAMETER Preview
 Ship the working tree as it is, stamped preview-<time>, instead of the newest release.
@@ -105,6 +105,9 @@ task deploy                      # the newest release
 
 .EXAMPLE
 task deploy -- -Preview          # the working tree, to try a build before committing it
+
+.EXAMPLE
+task db:pull                     # a copy of the live database, with nothing deployed
 #>
 [CmdletBinding()]
 param(
@@ -121,7 +124,7 @@ param(
     [string]$AppPort,
     [string]$SiteUrl,
     [switch]$SkipBuild,
-    [switch]$NoDbPull,
+    [switch]$PullDb,
     [switch]$Preview,
     [switch]$Force
 )
@@ -182,10 +185,19 @@ if ($textUser -eq $serviceUser) { throw "ServiceUser can't be $textUser, the tex
 $units = "$service.service", "$service-text.service"
 $remoteDb = "$remoteDir/data/homelibrary.sqlite"
 $snapshotPrefix = "$remoteDir/backups/homelibrary-pre-"
-$pullFolder = "$remoteDir/backups/pull-deploy"
-$localDb = Join-Path $root 'devdata/homelibrary.sqlite'
 # What the host records as running, for the next deploy to compare with.
 $record = 'homelibrary'
+
+if ($PullDb) {
+    $null = $settings | Open-DeployConnection
+    try {
+        $null = Copy-LiveDatabase -Database $remoteDb -Project $root -Owner $serviceUser `
+            -Blank (Get-Content -Raw (Join-Path $PSScriptRoot 'blank-live-copy.sql'))
+    } finally {
+        Close-DeployConnection
+    }
+    return
+}
 
 if ($Preview) {
     $version = 'preview-' + (Get-Date -Format 'yyyyMMdd-HHmm')
@@ -313,8 +325,8 @@ try {
 
     # The nightly backup: 09:30 UTC, staggered from the other sites' backups on the same
     # droplet, `homelibrary backup` as the service user, with the service's hardening. One
-    # writable path over both the data and the backups, not one each: each would be its own
-    # mount, and the files' snapshot is hard links, which cannot cross mounts.
+    # writable path over both the data and the backups: reading the database in WAL mode
+    # writes its -shm file beside it.
     Write-Step 'Checking the nightly backup...'
     try {
         Install-BackupTimer -Name $service -Command "$remoteDir/homelibrary backup" -Owner $serviceUser `
@@ -322,34 +334,6 @@ try {
             -OnCalendar '*-*-* 09:30:00 UTC' -RandomizedDelay '10min' -Description 'Home Library nightly backup'
     } catch {
         throw "$version is deployed and running, but its nightly backup is not: $($_.Exception.Message)"
-    }
-
-    if (-not $NoDbPull) {
-        $null = Copy-LiveDatabase -Database $remoteDb -Destination $localDb -Owner $serviceUser
-
-        # The covers and documents' files, in one archive, then off the droplet whether or not
-        # it arrives. The service runs on: the files are written once and never change.
-        Write-Step 'Bringing the covers and documents home...'
-        $tgz = Join-Path ([IO.Path]::GetTempPath()) "homelibrary-files-$token.tgz"
-        try {
-            $null = Invoke-Remote -Script (Format-RemoteScript -Value @{ DIR = $remoteDir; OUT = $pullFolder } -Template @'
-umask 077
-rm -rf '__OUT__'
-mkdir '__OUT__'
-tar -czf '__OUT__/files.tgz' -C '__DIR__/data' media documents
-'@)
-            if (-not (Get-File -Source "$pullFolder/files.tgz" -Destination $tgz)) {
-                throw 'The covers and documents could not be downloaded.'
-            }
-        } finally {
-            $null = Invoke-Remote -Script "rm -rf '$pullFolder'"
-        }
-        $devdata = Join-Path $root 'devdata'
-        Remove-Item -Recurse -Force (Join-Path $devdata 'media'), (Join-Path $devdata 'documents') -ErrorAction SilentlyContinue
-        & (Resolve-TarTool) -xzf $tgz -C $devdata
-        if ($LASTEXITCODE -ne 0) { throw "The files' archive could not be unpacked; it is in $tgz." }
-        Remove-Item -LiteralPath $tgz
-        Write-Ok "Covers and documents copied to $devdata"
     }
 } finally {
     Close-DeployConnection

@@ -54,7 +54,6 @@ HL_ORIGINS=https://books.jamescwill.com,https://books.mathdad.me
 HL_DB_PATH=$OPT/data/homelibrary.sqlite
 HL_MEDIA_DIR=$OPT/data/media
 HL_BACKUP_DIR=$OPT/backups
-HL_BACKUP_KEEP=28
 HL_GOOGLE_BOOKS_KEY=
 HL_HARDCOVER_TOKEN=
 EOF
@@ -94,11 +93,11 @@ It prints a code good for 30 minutes and the two `/setup` addresses. Open either
 
 ## Releasing
 
-1.0.0 was the first release (2026-11-05). A build can reach the droplet to be tried before it is committed with `task deploy -- -Preview`: the working tree as it is, built, swapped, health-checked, rolled back and pulled the same way, stamped `preview-<date-time>` (the version `/healthz` reports). A release:
+1.0.0 was the first release (2026-11-05). A build can reach the droplet to be tried before it is committed with `task deploy -- -Preview`: the working tree as it is, built, swapped, health-checked and rolled back the same way, stamped `preview-<date-time>` (the version `/healthz` reports). A release:
 
 1. `task check` passes. Raise the version in `web/package.json` (and its lockfile) and move the Unreleased entries in `CHANGELOG.md` under it, with `task shared:changelog:links`, in one commit.
 2. Push to `main` (`task push`). Once every CI job passes, the `release` job tags the commit `v<version>` and makes the GitHub Release from that version's CHANGELOG section; a version already released is skipped, so an ordinary push makes no tag. Nothing is tagged by hand.
-3. `task deploy`. The script fetches the tags and builds the newest release in a folder of its own, a checkout of its tag with `npm ci`, so neither commits after it nor uncommitted work reach the site; a release the host already runs is left alone (`-- -Force` deploys it again). It runs on shared-tooling's SharedDeploy module over one held SSH connection (`Get-Help .\scripts\deploy.ps1 -Full` gives the whole run), and uploads the binary in one archive with the units and the vhost, filled from the deploy config. On the droplet it checks the archive, and tries the vhost on a copy of Apache's config with any other enabled site serving its names retired, before anything stops. Then it stops both services, snapshots the database (compressed, to `<opt dir>/backups/homelibrary-pre-<time>.sqlite.gz`, the newest three kept), installs the binary and whichever units and vhost changed (the previous ones kept as `.old`), retires those sites, starts both, and waits up to 30 seconds for `/healthz` on the app's port to answer. If it does not, the previous binary, units, vhost and sites go back, with the database snapshot taken a moment before the swap. Then it fetches the site through Cloudflare: `/healthz` must name the new version, and `/` its entry script, or everything goes back the same way. Then it checks the nightly backup's timer, and last it pulls the live database, the covers, and the documents' files into `devdata/`, and removes that copy from the droplet. `-- -NoDbPull` skips the pull.
+3. `task deploy`. The script fetches the tags and builds the newest release in a folder of its own, a checkout of its tag with `npm ci`, so neither commits after it nor uncommitted work reach the site; a release the host already runs is left alone (`-- -Force` deploys it again). It runs on shared-tooling's SharedDeploy module over one held SSH connection (`Get-Help .\scripts\deploy.ps1 -Full` gives the whole run), and uploads the binary in one archive with the units and the vhost, filled from the deploy config. On the droplet it checks the archive, and tries the vhost on a copy of Apache's config with any other enabled site serving its names retired, before anything stops. Then it stops both services, snapshots the database (compressed, to `<opt dir>/backups/homelibrary-pre-<time>.sqlite.gz`, the newest three kept), installs the binary and whichever units and vhost changed (the previous ones kept as `.old`), retires those sites, starts both, and waits up to 30 seconds for `/healthz` on the app's port to answer. If it does not, the previous binary, units, vhost and sites go back, with the database snapshot taken a moment before the swap. Then it fetches the site through Cloudflare: `/healthz` must name the new version, and `/` its entry script, or everything goes back the same way. Last it checks the nightly backup's timer. A deploy brings nothing back to this machine; a copy of the live database is fetched on its own ([Developer machine](#developer-machine)).
 4. The [production-only checks](#production-only-checks).
 
 ## Production-only checks
@@ -111,6 +110,18 @@ Right after each deploy, in a fresh browser tab with the console open, on the ph
 - A change made on one device shows on the other within seconds, through Cloudflare (the change feed).
 - On the phone, Scan reads a barcode with the camera, and a cover photographed there uploads over the phone's own connection.
 - A share link opens in a private window and shows only what it shares; the calendar link still answers in the phone's calendar.
+
+## Upgrading to 1.10.0
+
+The nightly backup keeps 3 days in place of 28 and holds the database alone: the covers and the documents' files have a daily copy off the host. The live env file still names 28 days, which wins over the app's own 3, so on the droplet as root, before or after deploying:
+
+```bash
+sed -i '/^HL_BACKUP_KEEP=/d' '<env file>'
+```
+
+Nothing restarts for it: the backup reads the file at its next run. Once the new version has run a backup, and the copy off the host is known to hold the covers and documents' files, delete the old days' files by hand, which no run does: `rm -rf '<opt dir>/backups/'files-????-??-??`. They are hard links, so this frees only what the library has let go since.
+
+On this machine, the daily copy of the droplet's backup is retired with its script: unregister the Task Scheduler task `Home Library backup copy`.
 
 ## Upgrading to 1.9.0
 
@@ -133,13 +144,13 @@ Every table with a date or a time is rebuilt at start (migrations 38 to 40): eac
 5. To go back to 1.3.0 after this, put the pre-deploy snapshot back with the binary ([Rolling back](#rolling-back)): 1.3.0 can't read the rebuilt tables.
 6. A week later, measure both services' memory and set their caps ([Memory](#memory)).
 
-Deployed 2026-11-16 (`-NoDbPull`). On the droplet after it: v1.4.0 answering, schema 40 (`user_version` and goose's agreeing), `PRAGMA integrity_check` ok, no foreign key left without its row, every session still running, no empty-text date and no timestamp out of form, and no error in either service's log; `/healthz` answers through Cloudflare with `no-cache` and an ETag. The checks in a browser are the owner's, and the memory step falls due about 2026-11-23.
+Deployed 2026-11-16. On the droplet after it: v1.4.0 answering, schema 40 (`user_version` and goose's agreeing), `PRAGMA integrity_check` ok, no foreign key left without its row, every session still running, no empty-text date and no timestamp out of form, and no error in either service's log; `/healthz` answers through Cloudflare with `no-cache` and an ETag. The checks in a browser are the owner's, and the memory step falls due about 2026-11-23.
 
 ## Upgrading to 1.2.1
 
 The first deploy on shared-tooling 2.8.0, which fills the units and the vhost from the deploy config. The droplet already runs `<service>.conf` with both ports, enabled, with a disabled `<service>.conf.old` beside it, and no other site serves the two names. In order:
 
-1. On this machine, add the new settings to `scripts/deploy.config.ps1`, each from what the droplet runs now: `$DeployServiceName` and `$DeployServiceUser` (the service and its user), `$DeployRemoteOptDir` (the binary's folder), `$DeployServerName` and `$DeployServerAlias` (the vhost's two names), `$DeployCertName` (the certificate's folder under `/etc/letsencrypt/live`) and `$DeployAppPort` (the port in `HL_ADDR`). The env file and the site's address keep their defaults. Do it as soon as this change is on this machine: the daily backup pull reads `$DeployRemoteOptDir` too.
+1. On this machine, add the new settings to `scripts/deploy.config.ps1`, each from what the droplet runs now: `$DeployServiceName` and `$DeployServiceUser` (the service and its user), `$DeployRemoteOptDir` (the binary's folder), `$DeployServerName` and `$DeployServerAlias` (the vhost's two names), `$DeployCertName` (the certificate's folder under `/etc/letsencrypt/live`) and `$DeployAppPort` (the port in `HL_ADDR`). The env file and the site's address keep their defaults.
 2. Raise the version, commit and push. When every CI job passes, the `release` job tags `v1.2.1`; a deploy ships that tag.
 3. `task deploy`. The units, filled in, differ from the live ones only in their comments, and go in with the binary. The vhost goes in as `<service>.conf`, the previous one kept as `<service>.conf.old` in place of the old copy there; it is already enabled and alone on its names, so no site is retired and Apache reloads once the rest has passed. The health check asks the app on the configured port, so a port that does not match `HL_ADDR` fails here and everything goes back.
 4. Check the site as after every release: both names load and sign in.
@@ -168,35 +179,19 @@ A release whose migration the previous one can't read (1.4.0's, for one) needs t
 
 ## Backups
 
-Every morning at 09:30 UTC the timer runs `homelibrary backup` as `<service user>`: a consistent snapshot through SQLite's `VACUUM INTO`, checked with `PRAGMA integrity_check` and compressed, at `<opt dir>/backups/homelibrary-YYYY-MM-DD.sqlite.gz`, and beside it `files-YYYY-MM-DD/` with the covers (`media/`) and documents' files (`documents/`) as they stood, both pruned after 28 days. The files are hard links: covers and documents are written once under new names and never changed, so a day's files take no room until the library lets one go, and a deleted cover or document stays recoverable for 28 days. The folder is 0700, every file 0600.
+Every morning at 09:30 UTC the timer runs `homelibrary backup` as `<service user>`: a consistent snapshot through SQLite's `VACUUM INTO`, checked with `PRAGMA integrity_check` and compressed, at `<opt dir>/backups/homelibrary-YYYY-MM-DD.sqlite.gz`, 3 days kept (`HL_BACKUP_KEEP` in the env file sets another number). The folder is 0700, every file 0600.
 
 ```bash
 systemctl start '<service>-backup.service' && journalctl -u '<service>-backup' -n 5 --no-pager
 ```
 
-The covers and the documents' files are the host-only folders: they are in no repo, no deploy makes them, and the database holds only their names. A folder up to 250 MB is kept on the host; above that it would be copied to this machine instead. Measured 2026-11-15: covers 40 MiB and documents' files 49 MiB (860 files), the backups folder 138 MiB.
+The covers and the documents' files are the host-only folders: they are in no repo, no deploy makes them, and the database holds only their names. Nothing on the host archives them, since each has a daily copy off it. Measured 2026-11-15: covers 40 MiB and documents' files 49 MiB (860 files).
 
-Those snapshots live on the droplet. Two things take a copy off it:
-
-- **Every release** pulls the live database, covers, and documents into `devdata/` on this machine (a working copy, replaced each time).
-- **Every day**, Task Scheduler on the owner's PC runs `scripts/pull-backup.ps1`, which copies the droplet's newest snapshot into a dated folder (`homelibrary.sqlite.gz`, `files.tgz`, and `made.txt`, the size and time the droplet's file had, so a day made again is copied again) and keeps the newest 14. The folder is in OneDrive, so the copy reaches the cloud too. Each run adds a line to `pull-backup.log` there. A newest snapshot more than a day old is logged as stale and the task ends with result 1: the droplet's timer has stopped.
-
-```powershell
-# By hand, or to try it:
-pwsh -NoProfile -File scripts/pull-backup.ps1 -Destination "$env:OneDrive\Backups\Home Library"
-
-# The daily task (once, as the owner, not elevated):
-$action = New-ScheduledTaskAction -Execute 'pwsh.exe' -Argument '-NoProfile -WindowStyle Hidden -File "C:\Web Projects\Home Library\scripts\pull-backup.ps1" -Destination "C:\Users\<you>\OneDrive\Backups\Home Library"'
-$trigger = New-ScheduledTaskTrigger -Daily -At 12:00
-$settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
-Register-ScheduledTask -TaskName 'Home Library backup copy' -Action $action -Trigger $trigger -Settings $settings
-```
-
-`-StartWhenAvailable` runs a missed day as soon as the PC is on. The key in `scripts/deploy.config.ps1` must open without a passphrase, or Pageant must be running.
+The 3 days on the host are for a quick way back. An older day's database, and the covers and documents' files, come from the owner's own copy off the host.
 
 ## Restore steps
 
-The database, from a day's snapshot or a deploy's, as root on the droplet. The live file is kept first, under a name the nightly job never prunes:
+The database, from a day's snapshot or a deploy's, as root on the droplet; for a day older than those, upload the one from the owner's own copy off the host into `<opt dir>/backups/` first, as `<service user>`'s and 0600. The live file is kept first, under a name the nightly job never prunes:
 
 ```bash
 ls -1t '<opt dir>/backups/'homelibrary-*.sqlite.gz | head
@@ -207,7 +202,26 @@ runuser -u '<service user>' -- sh -c "gunzip -c '<opt dir>/backups/homelibrary-Y
 systemctl start '<service>' '<service>-text' && curl -s "http://127.0.0.1:<AppPort>/healthz"
 ```
 
-A snapshot older than the running release is migrated forward as the service starts. The covers and documents, with the services stopped the same way: `cp -a '<opt dir>/backups/files-YYYY-MM-DD/media/.' '<opt dir>/data/media/'` (and the same for `documents`), then `chown -R '<service user>:<service user>' '<opt dir>/data'`. From a PC copy, unpack `files.tgz` and upload the same two folders.
+A snapshot older than the running release is migrated forward as the service starts.
+
+The covers and the documents' files come from the owner's own copy off the host. Take a day at or after the database's, since a file is only ever added or let go, never changed. On this machine, in the folder holding that day's `media` and `documents`, pack the two, then upload the archive to `/root/homelibrary-files.tgz` on the droplet:
+
+```powershell
+& "$env:SystemRoot\System32\tar.exe" --format=pax -czf homelibrary-files.tgz media documents
+```
+
+Then, as root on the droplet, with the live folders moved aside rather than written over:
+
+```bash
+systemctl stop '<service>-text' '<service>'
+cd '<opt dir>/data' && mv media media.before-restore && mv documents documents.before-restore
+tar -xzf /root/homelibrary-files.tgz -C '<opt dir>/data'
+chown -R '<service user>:<service user>' media documents
+find media documents -type d -exec chmod 700 {} + && find media documents -type f -exec chmod 600 {} +
+systemctl start '<service>' '<service>-text' && curl -s "http://127.0.0.1:<AppPort>/healthz"
+```
+
+Once the covers show and a document opens, delete the two `.before-restore` folders and the archive.
 
 ## Restore drill
 
@@ -222,13 +236,11 @@ for t in editions copies loans documents document_files; do
   printf '%s: drill %s, live %s\n' "$t" "$(sqlite3 "$SCRATCH/drill.sqlite" "SELECT count(*) FROM $t")" \
     "$(runuser -u '<service user>' -- sqlite3 '<opt dir>/data/homelibrary.sqlite' "SELECT count(*) FROM $t")"
 done
-DAY=$(basename "$NEWEST" .sqlite.gz | sed 's/homelibrary-//')
-printf 'files: drill %s, live %s\n' "$(find "<opt dir>/backups/files-$DAY" -type f | wc -l)" \
-  "$(find '<opt dir>/data/media' '<opt dir>/data/documents' -type f | wc -l)"
+find '<opt dir>/data/media' '<opt dir>/data/documents' -type f | wc -l   # to hold the copy off the host to
 rm -rf "$SCRATCH"
 ```
 
-The counts may differ by what the library gained since 09:30; the drill passes when integrity is `ok`, the version matches, and every difference is that day's work. It last ran: never on the host.
+Then count the files in the newest day of the copy off the host, its `media` and `documents` together, against the last line. The counts may differ by what the library gained or let go since each copy was made; the drill passes when integrity is `ok`, the version matches, and every difference is that day's work. It last ran: never on the host.
 
 ## Importing from another app
 
@@ -249,7 +261,8 @@ On the site: **Loans → Make a calendar link**, then copy the address. On an iP
 
 ## Developer machine
 
-- `task setup` once, then `task dev` runs Vite on 5173 and the server on 8130. `.env` (from `.env.example`) holds the local settings. The server never makes a database: the first deploy's pull brings `devdata/homelibrary.sqlite`, or an empty file there (`New-Item devdata/homelibrary.sqlite`) starts a new library, which the server migrates.
+- `task setup` once, then `task dev` runs Vite on 5173 and the server on 8130. `.env` (from `.env.example`) holds the local settings. The server never makes a database: `task db:seed` makes one and fills it with a made-up library, with something on every page, and prints how to sign in; an empty file there (`New-Item devdata/homelibrary.sqlite`) starts a library with nothing in it, which the server migrates. The seed refuses a database that holds anything, so to start over, move or delete the file first.
+- `task db:pull` fetches a copy of the live database, for a problem the made-up library doesn't show. It goes to this user's temp folder, outside the repository, in place of the one before it, and the task prints where. What could sign someone in is cleared on the droplet before the download (`scripts/blank-live-copy.sql`): the sessions, passkeys and setup codes go, and the share links and the calendar link stay with addresses nobody has. The covers and documents' files are not in it. To run the app on it, set `HL_DB_PATH` to it for that run; `task db:clean` deletes it once the problem is solved.
 - The Font Awesome kit (`@awesome.me/kit-4f2bd9b614`, shared with the Gallery and Fantasy Dossier) needs the account's token in the user `~/.npmrc` (`//npm.fontawesome.com/:_authToken=<token>`). CI reads it from the `FONTAWESOME_NPM_TOKEN` repository secret, and Dependabot from a Dependabot secret of the same name.
 - `homelibrary dev-session` prints a signed-in cookie for a browser that cannot make a passkey; it refuses unless every origin is localhost.
 - `task check` runs what CI runs: at once, `task lint`, the docs checks, the specs' types, the tests with their coverage floors and the OSV scan; then the end-to-end tests and the generated-code check. The vulnerability checks need the network: govulncheck reads the Go vulnerability database, `npm audit` asks the registry, and OSV-Scanner its database.

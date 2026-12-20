@@ -37,6 +37,7 @@ const library = useLibrary()
 const {
   filtered,
   books,
+  here,
   search,
   section,
   status,
@@ -75,8 +76,8 @@ onMounted(() => {
 })
 
 const summary = computed(() => {
-  const n = books.value.length
-  const reading = books.value.filter((r) => r.readStatus === 'reading').length
+  const n = here.value.length
+  const reading = here.value.filter((r) => r.readStatus === 'reading').length
   const parts = [count(n, 'book')]
   if (reading) {
     parts.push(`${reading} being read`)
@@ -94,11 +95,11 @@ const formatOptions = [{ value: ALL, label: 'Any format' }, ...formats.filter((f
 // Every category a book here is in, with how many, and the one chosen though it has none now.
 const categoryTabs = computed(() => {
   const counts = new Map<string, number>()
-  for (const r of books.value) {
+  for (const r of here.value) {
     counts.set(r.category, (counts.get(r.category) ?? 0) + 1)
   }
   return [
-    { value: ALL, label: 'All', count: books.value.length },
+    { value: ALL, label: 'All', count: here.value.length },
     ...categories
       .filter((c) => counts.has(c.value) || category.value === c.value)
       .map((c) => ({ value: c.value, label: c.plural, count: counts.get(c.value) ?? 0 })),
@@ -254,6 +255,9 @@ const empty = computed(() =>
         <div class="text-sm font-normal text-ink-muted @table-md:hidden">{{ row.authors }}</div>
         <div v-if="row.series" class="text-sm font-normal text-ink-muted">
           {{ seriesLine(row.series, row.seriesNumber) }}
+        </div>
+        <div v-if="row.copies === 0" class="text-sm font-normal text-ink-muted">
+          No longer in the library
         </div>
       </template>
       <template #cell-ddc="{ row }">

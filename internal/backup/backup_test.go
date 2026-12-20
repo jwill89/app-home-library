@@ -20,7 +20,7 @@ func TestRun(t *testing.T) {
 	root := t.TempDir()
 	database := dbtest.Open(t)
 
-	media, docs, dir := filepath.Join(root, "media"), filepath.Join(root, "documents"), filepath.Join(root, "backups")
+	dir := filepath.Join(root, "backups")
 	write := func(p, s string) {
 		t.Helper()
 		if err := os.MkdirAll(filepath.Dir(p), 0o750); err != nil {
@@ -30,26 +30,22 @@ func TestRun(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	write(filepath.Join(media, "abc", "master.jpg"), "cover")
-	write(filepath.Join(docs, "x1y2"), "article")
-	write(filepath.Join(docs, ".upload-123"), "half")
-
-	// An old snapshot of each kind, past keeping, in both of the database's forms; a recent one
-	// from before compression, which a run compresses; and a deploy's copies, never touched.
+	// Snapshots past keeping, in both forms; a recent one from before compression, which a run
+	// compresses; and what a run never touches: a deploy's copies, and a folder, dated or not.
 	write(filepath.Join(dir, "homelibrary-2026-09-01.sqlite"), "old")
-	write(filepath.Join(dir, "homelibrary-2026-09-02.sqlite.gz"), "old")
-	write(filepath.Join(dir, "files-2026-09-01", "media", "z", "master.jpg"), "old")
-	write(filepath.Join(dir, "homelibrary-2026-11-01.sqlite"), "recent")
-	recentTime := time.Date(2026, 11, 1, 9, 31, 0, 0, time.UTC)
-	if err := os.Chtimes(filepath.Join(dir, "homelibrary-2026-11-01.sqlite"), recentTime, recentTime); err != nil {
+	write(filepath.Join(dir, "homelibrary-2026-11-02.sqlite.gz"), "old")
+	write(filepath.Join(dir, "homelibrary-2026-09-02.sqlite.gz", "inside"), "folder")
+	write(filepath.Join(dir, "files-2026-09-01", "media", "z", "master.jpg"), "folder")
+	write(filepath.Join(dir, "homelibrary-2026-11-03.sqlite"), "recent")
+	recentTime := time.Date(2026, 11, 3, 9, 31, 0, 0, time.UTC)
+	if err := os.Chtimes(filepath.Join(dir, "homelibrary-2026-11-03.sqlite"), recentTime, recentTime); err != nil {
 		t.Fatal(err)
 	}
 	write(filepath.Join(dir, "homelibrary-pre-20260901-120000.sqlite"), "deploy")
 	write(filepath.Join(dir, "homelibrary-pre-20261101-120000.sqlite.gz"), "deploy")
 
 	o := Options{
-		Dir: dir, Keep: 28, Now: time.Date(2026, 11, 5, 9, 30, 0, 0, time.UTC),
-		Files:  map[string]string{"media": media, "documents": docs},
+		Dir: dir, Keep: 3, Now: time.Date(2026, 11, 5, 9, 30, 0, 0, time.UTC),
 		Logger: slog.New(slog.NewTextHandler(io.Discard, nil)),
 	}
 	path, err := Run(ctx, database.Write, o)
@@ -77,28 +73,11 @@ func TestRun(t *testing.T) {
 	if partial, _ := filepath.Glob(filepath.Join(dir, "*.partial")); len(partial) > 0 {
 		t.Errorf("left behind: %v", partial)
 	}
-	files := filepath.Join(dir, "files-2026-11-05")
-	for rel, want := range map[string]string{"media/abc/master.jpg": "cover", "documents/x1y2": "article"} {
-		if got, err := os.ReadFile(filepath.Join(files, rel)); err != nil || string(got) != want {
-			t.Errorf("%s = %q, err %v", rel, got, err)
-		}
-	}
-	if _, err := os.Stat(filepath.Join(files, "documents", ".upload-123")); !os.IsNotExist(err) {
-		t.Errorf("an upload still being written was kept: %v", err)
-	}
-
-	// The library lets a file go; the snapshot keeps it as it was.
-	if err := os.Remove(filepath.Join(docs, "x1y2")); err != nil {
-		t.Fatal(err)
-	}
-	if got, err := os.ReadFile(filepath.Join(files, "documents", "x1y2")); err != nil || string(got) != "article" {
-		t.Errorf("after the library let it go: %q, err %v", got, err)
-	}
-
 	for name, kept := range map[string]bool{
-		"homelibrary-2026-09-01.sqlite": false, "homelibrary-2026-09-02.sqlite.gz": false,
-		"files-2026-09-01":              false,
-		"homelibrary-2026-11-01.sqlite": false, "homelibrary-2026-11-01.sqlite.gz": true,
+		"homelibrary-2026-09-01.sqlite": false, "homelibrary-2026-11-02.sqlite.gz": false,
+		"homelibrary-2026-11-03.sqlite": false, "homelibrary-2026-11-03.sqlite.gz": true,
+		"homelibrary-2026-09-02.sqlite.gz":          true,
+		"files-2026-09-01/media/z/master.jpg":       true,
 		"homelibrary-pre-20260901-120000.sqlite":    true,
 		"homelibrary-pre-20261101-120000.sqlite.gz": true,
 	} {
@@ -107,7 +86,7 @@ func TestRun(t *testing.T) {
 		}
 	}
 	// The recent plain snapshot was compressed with its time kept, and gives itself again.
-	recent := filepath.Join(dir, "homelibrary-2026-11-01.sqlite.gz")
+	recent := filepath.Join(dir, "homelibrary-2026-11-03.sqlite.gz")
 	if info, err := os.Stat(recent); err != nil || !info.ModTime().Equal(recentTime) {
 		t.Errorf("compressed copy's time: %v, err %v", info, err)
 	}
@@ -116,12 +95,12 @@ func TestRun(t *testing.T) {
 		t.Errorf("compressed copy gives %q, err %v", got, err)
 	}
 
-	// A second run the same day starts the files afresh, without the one let go.
-	if _, err := Run(ctx, database.Write, o); err != nil {
-		t.Fatal(err)
+	// A second run the same day takes the morning's place.
+	if again, err := Run(ctx, database.Write, o); err != nil || again != path {
+		t.Errorf("a second run: %s, err %v", again, err)
 	}
-	if _, err := os.Stat(filepath.Join(files, "documents", "x1y2")); !os.IsNotExist(err) {
-		t.Errorf("a rerun kept a file the library had let go: %v", err)
+	if entries, err := os.ReadDir(dir); err != nil || len(entries) != 6 {
+		t.Errorf("the folder holds %d entries, err %v", len(entries), err)
 	}
 }
 

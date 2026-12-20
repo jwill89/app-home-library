@@ -58,6 +58,21 @@ tasks:
       - cd web && npx -y openapi-typescript@7.13.0 src/api/openapi.json -o src/api/schema.d.ts
       - cd web && npx prettier --write src/api/schema.d.ts src/api/openapi.json
 
+  db:seed:
+    desc: Fill a new local database with made-up books, papers, loans and shelves
+    cmds:
+      - go run ./cmd/devseed
+
+  db:pull:
+    desc: Fetch a copy of the live database, its secrets cleared, to look into a live problem
+    cmds:
+      - task: shared:db:pull
+
+  db:clean:
+    desc: Delete the copy of the live database db:pull fetched
+    cmds:
+      - task: shared:db:clean
+
   build:web:
     dir: web
     # lint and test:coverage both need it and run at once in check; once makes the second
