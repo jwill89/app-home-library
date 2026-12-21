@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './fixtures'
 
 // The passkey ceremonies as a browser runs them, with a virtual authenticator in place of the
 // device's own: a device set up with a code from the host, signed out, and signed in again. The

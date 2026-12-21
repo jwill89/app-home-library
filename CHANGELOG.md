@@ -4,6 +4,13 @@ What changes in Home Library, release by release. The format is [Keep a Changelo
 
 ## [Unreleased]
 
+## [1.10.1] - 2026-12-20
+
+### Security
+
+- The service's logs are closed to the server's other accounts.
+- Each deploy ends by checking that the library's program still belongs to root and its database, backups, settings and logs are closed to the server's other accounts, and says what to fix if either has drifted.
+
 ## [1.10.0] - 2026-12-19
 
 ### Added
@@ -232,7 +239,8 @@ What changes in Home Library, release by release. The format is [Keep a Changelo
 
 - The first release: the catalog, covers, loans, courses, labels, documents, share links, imports and exports, and the nightly backup.
 
-[Unreleased]: https://github.com/jwill89/app-home-library/compare/v1.10.0...HEAD
+[Unreleased]: https://github.com/jwill89/app-home-library/compare/v1.10.1...HEAD
+[1.10.1]: https://github.com/jwill89/app-home-library/compare/v1.10.0...v1.10.1
 [1.10.0]: https://github.com/jwill89/app-home-library/compare/v1.9.0...v1.10.0
 [1.9.0]: https://github.com/jwill89/app-home-library/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/jwill89/app-home-library/compare/v1.7.1...v1.8.0

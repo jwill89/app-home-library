@@ -209,8 +209,8 @@ if ($Preview) {
 
 # The binary and its directory are root's, so the service's account can't put another program in
 # its place. The data and the backups are the service's, and nobody else's to read: the backups
-# closed to all but it.
-$layout = Format-RemoteScript -Value @{ DIR = $remoteDir; USER = $serviceUser; TEXT_USER = $textUser } -Template @'
+# closed to all but it, and its logs too (systemd makes their folder 0700 only when it makes it).
+$layout = Format-RemoteScript -Value @{ DIR = $remoteDir; USER = $serviceUser; TEXT_USER = $textUser; SERVICE = $service } -Template @'
 if ! id -u '__TEXT_USER__' >/dev/null 2>&1; then
   echo 'The account __TEXT_USER__ is not on the host; make it first (docs/ops.md, Upgrading to 1.9.0). Nothing was changed.' >&2
   exit 3
@@ -221,6 +221,7 @@ chmod 750 '__DIR__/data'
 chmod 700 '__DIR__/backups'
 find '__DIR__/backups' -maxdepth 1 -type f ! -perm 600 -exec chmod 600 {} +
 install -d -o '__USER__' -g '__USER__' -m 750 '__DIR__/data/documents'
+[ ! -d '/var/log/__SERVICE__' ] || chmod 700 '/var/log/__SERVICE__'
 '@
 
 $restore = {
@@ -334,6 +335,14 @@ try {
             -OnCalendar '*-*-* 09:30:00 UTC' -RandomizedDelay '10min' -Description 'Home Library nightly backup'
     } catch {
         throw "$version is deployed and running, but its nightly backup is not: $($_.Exception.Message)"
+    }
+
+    # Owners and modes as the layout sets them, so one that drifts shows at the next deploy.
+    Write-Step 'Checking owners and modes...'
+    try {
+        Test-RemotePermission -RootOwned $remoteDir -Private "$remoteDir/data", "$remoteDir/backups", $envFile, "/var/log/$service"
+    } catch {
+        throw "$version is deployed and running, but its owners-and-modes check failed: $($_.Exception.Message)"
     }
 } finally {
     Close-DeployConnection

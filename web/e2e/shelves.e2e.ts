@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 import { addBook } from './library'
 
 test('a bookcase whose bottom shelf is taller keeps each shelf’s own height', async ({ page }) => {

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 
 // Every page at a phone's width: one main heading, a skip link first, and nothing wider than
 // the screen. The full contrast and target audit is the page audit's; these hold the line.

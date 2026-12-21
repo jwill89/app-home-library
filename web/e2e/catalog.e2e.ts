@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 import type { Book, Suggestions } from '../src/types'
 import { bookToInput } from '../src/app/book'
 import { addBook, toasts } from './library'

@@ -1,5 +1,5 @@
 import { axeViolations, WCAG_22_AA } from '@jwill89/test-a11y'
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 
 // Every main page passes axe at WCAG 2.2 AAA in both color schemes. The library is the one the
 // other tests fill (playwright.config.ts runs them first), so the pages show their lists.

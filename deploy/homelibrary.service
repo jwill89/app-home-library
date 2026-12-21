@@ -54,6 +54,7 @@ MemoryDenyWriteExecute=yes
 CapabilityBoundingSet=
 UMask=0077
 LogsDirectory=__SERVICE__
+LogsDirectoryMode=0700
 
 StandardOutput=journal
 StandardError=journal

@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './fixtures'
 
 /** The nonce of the page as it is shown: each answer from the server has its own. */
 const pageNonce = (page: Page) =>
