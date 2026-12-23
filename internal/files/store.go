@@ -53,6 +53,9 @@ func NewStore(dir string) (*Store, error) {
 func (s *Store) Save(r io.Reader, limit int64) (name, contentType string, size int64, err error) {
 	head := make([]byte, 512)
 	n, err := io.ReadFull(r, head)
+	if errors.Is(err, io.EOF) {
+		return "", "", 0, ErrUnsupported // an empty file
+	}
 	if err != nil && !errors.Is(err, io.ErrUnexpectedEOF) {
 		return "", "", 0, fmt.Errorf("read upload: %w", err)
 	}

@@ -17,6 +17,21 @@ type fileOutput struct {
 	Body               []byte
 }
 
+// fileOp is an owner's operation that answers with a file of the given kind, which the API's
+// document names: left to itself, it would say the bytes are JSON.
+func (h *handlers) fileOp(id, path, summary, contentType string, body *huma.Schema) huma.Operation {
+	o := h.op(id, http.MethodGet, path, summary)
+	o.Responses = map[string]*huma.Response{
+		"200": {Content: map[string]*huma.MediaType{contentType: {Schema: body}}},
+	}
+	return o
+}
+
+// pdfOp is an owner's operation that answers with a PDF.
+func (h *handlers) pdfOp(id, path, summary string) huma.Operation {
+	return h.fileOp(id, path, summary, "application/pdf", &huma.Schema{Type: huma.TypeString, Format: "binary"})
+}
+
 func pdf(name string, b []byte) *fileOutput {
 	return &fileOutput{ContentType: "application/pdf", ContentDisposition: `inline; filename="` + name + `.pdf"`, Body: b}
 }
@@ -66,7 +81,7 @@ func (h *handlers) registerLabels() {
 			return nil, h.fail0(h.Catalog.UnqueueLabels(ctx, in.Kind, in.Copies))
 		})
 
-	huma.Register(h.api, h.op("print-labels", http.MethodGet, "/labels/{kind}/sheets", "The queued labels of these copies, drawn on their sheets as a PDF"),
+	huma.Register(h.api, h.pdfOp("print-labels", "/labels/{kind}/sheets", "The queued labels of these copies, drawn on their sheets as a PDF"),
 		func(ctx context.Context, in *struct {
 			Kind   string  `path:"kind" enum:"barcode,spine"`
 			Copies []int64 `query:"copies" minItems:"1" maxItems:"2000"`
@@ -105,7 +120,7 @@ func (h *handlers) registerLabels() {
 			return nil, h.fail0(h.Catalog.SetLabelSheet(ctx, in.Kind, in.Body))
 		})
 
-	huma.Register(h.api, h.op("alignment-sheet", http.MethodGet, "/label-sheets/{kind}/alignment", "Every label's outline on a sheet, to print on plain paper and hold over the labels"),
+	huma.Register(h.api, h.pdfOp("alignment-sheet", "/label-sheets/{kind}/alignment", "Every label's outline on a sheet, to print on plain paper and hold over the labels"),
 		func(ctx context.Context, in *labelKind) (*fileOutput, error) {
 			b, err := h.Catalog.AlignmentPDF(ctx, in.Kind)
 			if err != nil {

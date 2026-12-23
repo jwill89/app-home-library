@@ -7680,9 +7680,8 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {
+              "text/csv": {
                 "schema": {
-                  "contentEncoding": "base64",
                   "type": "string"
                 }
               }
@@ -7729,8 +7728,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "contentEncoding": "base64",
-                  "type": "string"
+                  "type": "object"
                 }
               }
             },
@@ -7990,9 +7988,10 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {
+              "application/pdf": {
                 "schema": {
-                  "contentEncoding": "base64",
+                  "contentMediaType": "application/octet-stream",
+                  "format": "binary",
                   "type": "string"
                 }
               }
@@ -8150,9 +8149,10 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {
+              "application/pdf": {
                 "schema": {
-                  "contentEncoding": "base64",
+                  "contentMediaType": "application/octet-stream",
+                  "format": "binary",
                   "type": "string"
                 }
               }
@@ -8377,9 +8377,10 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {
+              "application/pdf": {
                 "schema": {
-                  "contentEncoding": "base64",
+                  "contentMediaType": "application/octet-stream",
+                  "format": "binary",
                   "type": "string"
                 }
               }

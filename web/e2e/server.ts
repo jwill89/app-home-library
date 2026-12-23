@@ -6,8 +6,8 @@ import { fileURLToPath } from 'node:url'
 
 // The end-to-end tests' own server: the app built from this tree, on its own port, with an
 // empty library in a folder of its own, and the owner signed in through a development session.
-// No source is asked for a cover or a lookup that a test needs; a book added with an ISBN may
-// still be looked up in the background, which a test does not wait on.
+// No source is asked for anything: the server is told to go through a proxy it can't reach, so
+// a lookup, a cover or a book's refresh finds every source down.
 
 export const port = 8140
 export const origin = `http://localhost:${port}`
@@ -46,6 +46,8 @@ export default async function setup(): Promise<() => Promise<void>> {
     HL_DOCS_DIR: path.join(dir, 'documents'),
     HL_GOOGLE_BOOKS_KEY: '',
     HL_HARDCOVER_TOKEN: '',
+    HTTP_PROXY: 'http://127.0.0.1:9',
+    HTTPS_PROXY: 'http://127.0.0.1:9',
   }
   // The server never makes a database: a new one is an empty file, then migrated.
   writeFileSync(env.HL_DB_PATH, '')

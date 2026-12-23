@@ -178,6 +178,14 @@ tasks:
     cmds:
       - npm run test:e2e
 
+  test:api:
+    desc: Attack every operation of the API with made-up requests (Schemathesis, through uv) on the real server and a throwaway database, about a minute
+    aliases: [tests:api]
+    deps: [build:web]
+    dir: web
+    cmds:
+      - npm run test:api
+
   gen:check:
     desc: Run every generator and fail if what they make differs from the tree as it was
     vars:
@@ -190,12 +198,13 @@ tasks:
       - git diff --exit-code {{.BEFORE}} -- internal/db web/src/api
 
   check:
-    desc: Everything CI runs - lint, docs.yml's checks, the specs' types, the tests with their floors and the vulnerability scan at once, then the end-to-end suite and the generated code
+    desc: Everything CI runs - lint, docs.yml's checks, the specs' types, the tests with their floors and the vulnerability scan at once, then the end-to-end suite, the attack on the API and the generated code
     cmds:
       # The steps that don't depend on each other run at once, each line prefixed with
       # its task; the ones that need them follow, in order.
       - task --parallel --output prefixed lint shared:docs:check web:specs test:coverage shared:vuln
       - task: test:e2e
+      - task: test:api
       - task: gen:check
 
   push:

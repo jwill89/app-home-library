@@ -489,7 +489,7 @@ func bookshelfBook(get func(string) string) *importedBook {
 			DustJacket:   "unknown",
 			Signed:       get("Signed") == "1",
 		},
-		Copies: max(1, int(atoi(get("Number of copies")))),
+		Copies: copyCount(get("Number of copies")),
 		Owned:  true,
 	}
 }
@@ -500,6 +500,19 @@ func atoi(s string) int64 {
 		return 0
 	}
 	return n
+}
+
+// copiesMost is more copies than a house has of one book. A count past it is another column's
+// number, an ISBN's say, and adding that many would fill the disk.
+const copiesMost = 100
+
+// copyCount reads how many copies of a book a row says there are; one where it says nothing a
+// house could have.
+func copyCount(s string) int {
+	if n := atoi(s); n >= 1 && n <= copiesMost {
+		return int(n)
+	}
+	return 1
 }
 
 func cents(s string) int64 {

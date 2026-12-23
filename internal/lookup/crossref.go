@@ -237,18 +237,27 @@ func crossrefProposal(m crossrefMessage) *DocProposal {
 		}
 	}
 	if len(m.Issued.DateParts) > 0 {
-		var parts []string
-		for i, n := range m.Issued.DateParts[0] {
-			if i == 0 {
-				parts = append(parts, strconv.Itoa(n))
-			} else {
-				parts = append(parts, fmt.Sprintf("%02d", n))
-			}
-		}
-		p.Published = strings.Join(parts, "-")
+		p.Published = dateOf(m.Issued.DateParts[0])
 	}
 	if p.DOI != "" {
 		p.URL = "https://doi.org/" + p.DOI
 	}
 	return p
+}
+
+// dateOf writes a date's year, month, and day as far as they are given and make sense. A work
+// without a date has null for its year, which reads as 0 and gives an empty date.
+func dateOf(parts []int) string {
+	date := ""
+	for i, n := range parts {
+		switch {
+		case i == 0 && n >= 1000 && n <= 9999:
+			date = strconv.Itoa(n)
+		case i == 1 && n >= 1 && n <= 12, i == 2 && n >= 1 && n <= 31:
+			date += fmt.Sprintf("-%02d", n)
+		default:
+			return date
+		}
+	}
+	return date
 }

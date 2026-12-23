@@ -4,6 +4,23 @@ What changes in Home Library, release by release. The format is [Keep a Changelo
 
 ## [Unreleased]
 
+## [1.10.2] - 2026-12-22
+
+### Fixed
+
+- An empty file added to a document is refused with the reason, in place of a server error.
+- An import whose copies column holds something else, such as an ISBN, adds one copy of the book. It went on adding copies without end.
+- An EndNote file cut off part way adds what came before the cut and says where it stopped, in place of a server error.
+- Looking up a DOI whose paper has no date leaves the date blank. It filled in a 0, which then couldn't be saved.
+- A lookup leaves out a size no book has, such as millimeters given as centimeters. It was filled in, and the book couldn't be saved.
+- A citation file or a source's answer with thousands of short lines or subjects no longer keeps the library busy for minutes.
+
+### Security
+
+- A book's title or a borrower's name can't break out of its line in the loans calendar.
+- An open copy of a paper is offered only when its link is a web address.
+- An abstract from a source can no longer grow large enough to fill the server's memory.
+
 ## [1.10.1] - 2026-12-20
 
 ### Security
@@ -239,7 +256,8 @@ What changes in Home Library, release by release. The format is [Keep a Changelo
 
 - The first release: the catalog, covers, loans, courses, labels, documents, share links, imports and exports, and the nightly backup.
 
-[Unreleased]: https://github.com/jwill89/app-home-library/compare/v1.10.1...HEAD
+[Unreleased]: https://github.com/jwill89/app-home-library/compare/v1.10.2...HEAD
+[1.10.2]: https://github.com/jwill89/app-home-library/compare/v1.10.1...v1.10.2
 [1.10.1]: https://github.com/jwill89/app-home-library/compare/v1.10.0...v1.10.1
 [1.10.0]: https://github.com/jwill89/app-home-library/compare/v1.9.0...v1.10.0
 [1.9.0]: https://github.com/jwill89/app-home-library/compare/v1.8.0...v1.9.0

@@ -172,7 +172,7 @@ func (h *handlers) registerShelves() {
 			return nil, h.fail0(h.Catalog.DeleteArea(ctx, in.ID))
 		})
 
-	huma.Register(h.api, h.op("shelf-labels", http.MethodGet, "/layout/labels", "A label for the edge of every shelf with books, as a PDF on the spine-label sheet"),
+	huma.Register(h.api, h.pdfOp("shelf-labels", "/layout/labels", "A label for the edge of every shelf with books, as a PDF on the spine-label sheet"),
 		func(ctx context.Context, _ *struct{}) (*fileOutput, error) {
 			b, err := h.Catalog.RangeLabelsPDF(ctx)
 			if err != nil {

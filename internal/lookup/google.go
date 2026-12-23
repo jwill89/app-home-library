@@ -145,10 +145,7 @@ func googleLength(s string) int {
 	if err != nil || v <= 0 {
 		return 0
 	}
-	if mm := lengthMM(v, m[2]); mm < 1000 {
-		return mm
-	}
-	return 0
+	return lengthMM(v, m[2])
 }
 
 // thumbnail is a Google cover link a browser can show: over HTTPS, without the page-curl

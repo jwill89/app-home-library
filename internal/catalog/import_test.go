@@ -72,6 +72,29 @@ func TestImportGoodreads(t *testing.T) {
 	}
 }
 
+func TestACountNoHouseHasIsOneCopy(t *testing.T) {
+	ctx := context.Background()
+	s := newService(t)
+	// The ISBN is in the copies' column too.
+	rep, err := s.ImportFile(ctx, strings.NewReader("Book Id,Title,Exclusive Shelf,Owned Copies\n1,Three Copies,read,3\n2,A Slip,read,9780425268285\n"), ImportOptions{})
+	if err != nil || rep.Added != 2 || len(rep.Problems) != 0 {
+		t.Fatalf("report %+v, %v", rep, err)
+	}
+	rows, err := s.List(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range rows {
+		b, err := s.Get(ctx, r.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if want := map[string]int{"Three Copies": 3, "A Slip": 1}[b.Title]; len(b.Copies) != want {
+			t.Errorf("%s: %d copies, want %d", b.Title, len(b.Copies), want)
+		}
+	}
+}
+
 func TestImportLibraryThing(t *testing.T) {
 	ctx := context.Background()
 	s := newService(t)

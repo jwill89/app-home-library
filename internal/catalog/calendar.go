@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 )
 
@@ -16,6 +17,11 @@ func (s *Service) LoansCalendar(ctx context.Context, now time.Time) ([]byte, err
 	if err != nil {
 		return nil, fmt.Errorf("loans calendar: %w", err)
 	}
+	return calendarOf(loans, now), nil
+}
+
+// calendarOf writes the feed of the loans given.
+func calendarOf(loans []Loan, now time.Time) []byte {
 	var b strings.Builder
 	line := func(s string) { b.WriteString(foldLine(s)) }
 	line("BEGIN:VCALENDAR")
@@ -52,13 +58,21 @@ func (s *Service) LoansCalendar(ctx context.Context, now time.Time) ([]byte, err
 		line("END:VEVENT")
 	}
 	line("END:VCALENDAR")
-	return []byte(b.String()), nil
+	return []byte(b.String())
 }
 
 // escapeText writes a value as iCalendar text: backslashes, commas, semicolons, and new lines
-// escaped.
+// escaped, and the other control characters, which the standard has no place for, left out. A
+// carriage return alone is a new line too: some calendars end a line at one, and a book's title
+// comes from sources anyone may write in.
 func escapeText(s string) string {
-	return strings.NewReplacer(`\`, `\\`, ";", `\;`, ",", `\,`, "\r\n", `\n`, "\n", `\n`).Replace(s)
+	s = strings.NewReplacer(`\`, `\\`, ";", `\;`, ",", `\,`, "\r\n", `\n`, "\n", `\n`, "\r", `\n`).Replace(s)
+	return strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) && r != '\t' {
+			return -1
+		}
+		return r
+	}, s)
 }
 
 // foldLine ends a content line with CRLF, folding it at 75 octets as the standard asks, never

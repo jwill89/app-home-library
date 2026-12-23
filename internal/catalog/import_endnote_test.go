@@ -18,6 +18,15 @@ const endnoteXML = `<?xml version="1.0" encoding="UTF-8" ?><xml><records>` +
 	`<record><rec-number>90</rec-number><foreign-keys><key app="EN" db-id="xesfez">90</key></foreign-keys><ref-type name="Book Section">5</ref-type><contributors><authors><author><style face="normal" font="default" size="100%">Norton, John D.</style></author></authors><secondary-authors><author><style face="normal" font="default" size="100%">Price, Huw</style></author><author><style face="normal" font="default" size="100%">Corry, Richard</style></author></secondary-authors></contributors><titles><title><style face="normal" font="default" size="100%">Causation as folk science</style></title><secondary-title><style face="normal" font="default" size="100%">Causation, Physics, and the Constitution of Reality</style></secondary-title></titles><dates><year><style face="normal" font="default" size="100%">2007</style></year></dates><publisher><style face="normal" font="default" size="100%">Oxford University Press</style></publisher></record>` +
 	`</records></xml>`
 
+func TestAnEndNoteFileCutOffKeepsWhatCameBefore(t *testing.T) {
+	s := newService(t)
+	cut, _, _ := strings.Cut(endnoteXML, "Kourany")
+	rep, err := s.ImportFile(context.Background(), strings.NewReader(cut), ImportOptions{NotOwned: "library"})
+	if err != nil || rep.Added != 1 || rep.Queued != 1 || len(rep.Problems) != 1 || !strings.HasPrefix(rep.Problems[0], "after record 1 ") {
+		t.Errorf("report %+v, %v", rep, err)
+	}
+}
+
 func TestImportEndNote(t *testing.T) {
 	ctx := context.Background()
 	s := newService(t)

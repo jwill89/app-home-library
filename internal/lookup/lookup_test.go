@@ -95,6 +95,10 @@ func TestSmallReaders(t *testing.T) {
 	if h, w, d := Dimensions("14 x 2 x 21 centimeters"); h != 210 || w != 140 || d != 20 {
 		t.Errorf("Dimensions cm = %d %d %d", h, w, d)
 	}
+	// Millimeters given as centimeters: no book is that tall, so nothing is taken.
+	if h, w, d := Dimensions("234 x 156 x 20 centimeters"); h != 0 || w != 0 || d != 0 {
+		t.Errorf("Dimensions of no book = %d %d %d", h, w, d)
+	}
 }
 
 func TestParseLoC(t *testing.T) {

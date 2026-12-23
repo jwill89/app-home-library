@@ -66,7 +66,7 @@ func goodreadsBook(get func(string) string) *importedBook {
 		Ref:    ref,
 		In:     in,
 		First:  CopyInput{AcquiredAs: "unknown", PriceCents: -1, Condition: "unknown", DustJacket: "unknown"},
-		Copies: max(1, int(atoi(get("Owned Copies")))),
+		Copies: copyCount(get("Owned Copies")),
 		Owned:  owned,
 		Wanted: shelf == "to-read",
 	}
@@ -142,7 +142,7 @@ func librarythingBook(get func(string) string) *importedBook {
 			Condition:    copyCondition(get("Condition")),
 			DustJacket:   "unknown",
 		},
-		Copies: max(1, int(atoi(get("Copies")))),
+		Copies: copyCount(get("Copies")),
 		Owned:  len(collections) == 0 || collections["your library"],
 		Wanted: collections["wishlist"] || collections["to read"],
 	}

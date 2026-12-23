@@ -2,6 +2,8 @@ package lookup
 
 import (
 	"slices"
+	"strconv"
+	"strings"
 	"testing"
 )
 
@@ -38,6 +40,15 @@ func TestParseRIS(t *testing.T) {
 	if a := ParseRIS([]byte("TY  - JOUR\nTI  - An Article\nA2  - Itor, Ed\nER  -\n")); a == nil || len(a.Editors) != 0 {
 		t.Errorf("article editors %+v", a)
 	}
+	// A megabyte of short lines and keywords is read in a moment.
+	var long strings.Builder
+	long.WriteString("TY  - JOUR\nTI  - T\nAB  - a\n" + strings.Repeat("a\n", 300_000))
+	for i := range 40_000 {
+		long.WriteString("KW  - k" + strconv.Itoa(i) + "\n")
+	}
+	if p := ParseRIS([]byte(long.String())); p == nil || len(p.Abstract) != 600_001 || len(p.Subjects) != listMost {
+		t.Error("a long citation wasn't read")
+	}
 }
 
 func TestParseOpenCopy(t *testing.T) {
@@ -50,5 +61,8 @@ func TestParseOpenCopy(t *testing.T) {
 	}
 	if c, _ := ParseOpenCopy([]byte(`{"best_oa_location":{"pdf_url":null,"landing_page_url":"https://example.org/a","license":null,"version":null,"source":null}}`)); c == nil || c.PDFURL != "" || c.PageURL == "" {
 		t.Errorf("a page without its PDF: %+v", c)
+	}
+	if c, _ := ParseOpenCopy([]byte(`{"best_oa_location":{"pdf_url":"javascript:alert(1)","landing_page_url":"https://example.org/a"}}`)); c == nil || c.PDFURL != "" || c.PageURL == "" {
+		t.Errorf("a script taken for a PDF's address: %+v", c)
 	}
 }

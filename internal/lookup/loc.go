@@ -254,9 +254,14 @@ func marcRole(e string) string {
 	return "contributor"
 }
 
+// listMost is more names or subjects than any book or paper has. Each is compared with all
+// before it, so a list of hundreds of thousands would hold the processor for minutes.
+const listMost = 500
+
+// appendUnique adds v to a list that lacks it, whatever its case, up to listMost.
 func appendUnique(list []string, v string) []string {
 	v = strings.TrimSpace(v)
-	if v == "" {
+	if v == "" || len(list) == listMost {
 		return list
 	}
 	for _, s := range list {

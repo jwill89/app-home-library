@@ -1,0 +1,3 @@
+go test fuzz v1
+byte('\x03')
+[]byte("{\"items\":[{\"id\":\"x\",\"volumeInfo\":{\"title\":\"Blood Song\",\"subtitle\":\"A Raven's Shadow Novel\",\"authors\":[\"Anthony Ryan\"],\n\t\t\"publisher\":\"Ace\",\"publishedDate\":\"2014-07-01\",\"description\":\"<p>A boy is <b>given</b> to the Sixth Order.</p>\",\"pageCount\":624,\n\t\t\"categories\":[\"Fiction\"],\"language\":\"00\",\"industrYIdentifiers\":[{\"tYpe\":\"ISBN_10\",\"identifier\":\"9780425268285\"}],   \"000000000000000000\":{\"000000\":\"00000000\",\"00000\":\"00000000\",\"000000000\":\"0000000\"}}}]}")

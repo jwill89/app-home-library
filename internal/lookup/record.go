@@ -286,22 +286,32 @@ func NormalizeLanguage(s string) string {
 	if v, ok := iso6392[s]; ok {
 		return v
 	}
-	if len(s) == 2 {
+	if languageRe.MatchString(s) {
 		return s
 	}
 	return ""
 }
 
-// lengthMM reads a length with its unit ("24 cm", "7.9 inches") into millimeters.
+var languageRe = regexp.MustCompile(`^[a-z]{2}$`)
+
+// longestMM is longer than any side of a book: a length past it is a slip in the source, most
+// often millimeters given as centimeters.
+const longestMM = 1000
+
+// lengthMM reads a length with its unit ("24 cm", "7.9 inches") into millimeters; 0 for one no
+// book has.
 func lengthMM(value float64, unit string) int {
 	switch u := strings.ToLower(unit); {
 	case strings.HasPrefix(u, "in"):
-		return int(value*25.4 + 0.5)
+		value *= 25.4
 	case strings.HasPrefix(u, "mm"), strings.HasPrefix(u, "milli"):
-		return int(value + 0.5)
 	default:
-		return int(value*10 + 0.5)
+		value *= 10
 	}
+	if value >= longestMM {
+		return 0
+	}
+	return int(value + 0.5)
 }
 
 // Dimensions reads Open Library's "7.9 x 5.2 x 0.5 inches" into height, width, and
@@ -319,7 +329,11 @@ func Dimensions(s string) (height, width, thickness int) {
 		if err != nil || v <= 0 {
 			continue
 		}
-		mm = append(mm, lengthMM(v, unit))
+		side := lengthMM(v, unit)
+		if side == 0 && v >= 1 {
+			return 0, 0, 0 // the unit is wrong, and so are the other sides
+		}
+		mm = append(mm, side)
 	}
 	slices.Sort(mm)
 	slices.Reverse(mm)

@@ -16,7 +16,13 @@ var risLineRe = regexp.MustCompile(`^([A-Z][A-Z0-9])\s{1,2}-\s?(.*)$`)
 func ParseRIS(body []byte) *DocProposal {
 	body = bytes.TrimPrefix(body, []byte{0xef, 0xbb, 0xbf}) // a byte order mark, as Windows writes one
 	fields := map[string][]string{}
-	var last string
+	var tag string
+	var value []string // the lines of the tag being read
+	keep := func() {
+		if tag != "" {
+			fields[tag] = append(fields[tag], strings.Join(value, " "))
+		}
+	}
 	sc := bufio.NewScanner(bytes.NewReader(body))
 	sc.Buffer(make([]byte, 64<<10), 1<<20)
 	for sc.Scan() {
@@ -24,18 +30,19 @@ func ParseRIS(body []byte) *DocProposal {
 		m := risLineRe.FindStringSubmatch(line)
 		switch {
 		case m != nil && m[1] == "ER":
-			if len(fields) > 0 {
+			if tag != "" {
+				keep()
 				return risProposal(fields)
 			}
 		case m != nil:
-			last = m[1]
-			fields[last] = append(fields[last], strings.TrimSpace(m[2]))
-		case last != "" && strings.TrimSpace(line) != "":
+			keep()
+			tag, value = m[1], []string{strings.TrimSpace(m[2])}
+		case tag != "" && strings.TrimSpace(line) != "":
 			// A value carried onto the next line: an abstract, as a rule.
-			v := fields[last]
-			v[len(v)-1] += " " + strings.TrimSpace(line)
+			value = append(value, strings.TrimSpace(line))
 		}
 	}
+	keep()
 	if len(fields) == 0 {
 		return nil
 	}

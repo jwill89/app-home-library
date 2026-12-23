@@ -51,8 +51,12 @@ func (s *Service) aboutDOI(ctx context.Context, doi string, fresh bool) (subject
 	return subjects, OpenAlexAbstract(body), nil
 }
 
+// maxAbstract is far longer than any abstract, in bytes. A few long words listed at thousands
+// of places each would otherwise fill the memory once written out.
+const maxAbstract = 1 << 20
+
 // OpenAlexAbstract puts a work's abstract back in order: OpenAlex gives it as each word with
-// the places it stands in. Empty when it has none.
+// the places it stands in. Empty when it has none, or one longer than any abstract is.
 func OpenAlexAbstract(body []byte) string {
 	var w struct {
 		Index map[string][]int `json:"abstract_inverted_index"`
@@ -60,13 +64,14 @@ func OpenAlexAbstract(body []byte) string {
 	if json.Unmarshal(body, &w) != nil || len(w.Index) == 0 {
 		return ""
 	}
-	last := -1
-	for _, places := range w.Index {
+	last, size := -1, 0
+	for word, places := range w.Index {
+		size += (len(word) + 1) * len(places)
 		for _, p := range places {
 			last = max(last, p)
 		}
 	}
-	if last < 0 || last > 20000 {
+	if last < 0 || last > 20000 || size > maxAbstract {
 		return ""
 	}
 	words := make([]string, last+1)
@@ -125,7 +130,15 @@ func ParseOpenCopy(body []byte) (*OpenCopy, error) {
 		}
 		return strings.TrimSpace(*p)
 	}
-	c := &OpenCopy{PDFURL: text(b.PDFURL), PageURL: text(b.PageURL), Version: text(b.Version), License: text(b.License)}
+	// The browser is handed these as links, so only a web address is taken for one.
+	link := func(p *string) string {
+		l := text(p)
+		if u, err := url.Parse(l); err != nil || u.Scheme != "https" && u.Scheme != "http" {
+			return ""
+		}
+		return l
+	}
+	c := &OpenCopy{PDFURL: link(b.PDFURL), PageURL: link(b.PageURL), Version: text(b.Version), License: text(b.License)}
 	if b.Source != nil {
 		c.Host = strings.TrimSpace(b.Source.DisplayName)
 	}

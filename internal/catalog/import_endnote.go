@@ -351,16 +351,14 @@ func (s *Service) importEndNote(ctx context.Context, r io.Reader, o ImportOption
 	rep := &ImportReport{Source: endnoteFormat.name, Problems: []string{}}
 	var queue []int64
 	d := xml.NewDecoder(r)
+	var unread error // why the rest of the file could not be read
 	for {
 		tok, err := d.Token()
 		if errors.Is(err, io.EOF) {
 			break
 		}
 		if err != nil {
-			if rep.Rows == 0 {
-				return nil, &FieldError{"file", "this XML could not be read: " + err.Error()}
-			}
-			rep.Problems = append(rep.Problems, fmt.Sprintf("after record %d the file could not be read: %v", rep.Rows, err))
+			unread = err
 			break
 		}
 		se, ok := tok.(xml.StartElement)
@@ -369,7 +367,8 @@ func (s *Service) importEndNote(ctx context.Context, r io.Reader, o ImportOption
 		}
 		var rec enRecord
 		if err := d.DecodeElement(&rec, &se); err != nil {
-			return rep, fmt.Errorf("record %d: %w", rep.Rows+1, err)
+			unread = err
+			break
 		}
 		rep.Rows++
 		where := "record " + rec.RecNumber
@@ -393,6 +392,12 @@ func (s *Service) importEndNote(ctx context.Context, r io.Reader, o ImportOption
 		default:
 			rep.Documents++
 		}
+	}
+	if unread != nil && rep.Rows == 0 {
+		return nil, &FieldError{"file", "this XML could not be read: " + unread.Error()}
+	}
+	if unread != nil {
+		rep.Problems = append(rep.Problems, fmt.Sprintf("after record %d the file could not be read: %v", rep.Rows, unread))
 	}
 	if rep.Rows == 0 {
 		return nil, &FieldError{"file", "this XML has no EndNote references: in EndNote, select the references, then choose File, Export, and save as XML"}

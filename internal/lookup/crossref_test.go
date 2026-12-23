@@ -29,6 +29,25 @@ func TestNormalizeDOI(t *testing.T) {
 	}
 }
 
+func TestADateIsReadAsFarAsItIsGiven(t *testing.T) {
+	for in, want := range map[string]string{
+		"[[2007,1,2]]": "2007-01-02", "[[2007,1]]": "2007-01", "[[2007]]": "2007", "[[null]]": "", "[[]]": "", "[]": "", "[[2007,13]]": "2007",
+	} {
+		p, err := parseCrossref([]byte(`{"message":{"title":["T"],"issued":{"date-parts":` + in + `}}}`))
+		if err != nil || p.Published != want {
+			t.Errorf("%s: %+v, %v; want %q", in, p, err, want)
+		}
+	}
+}
+
+func TestAnAbstractLongerThanAnyIsLeftOut(t *testing.T) {
+	places := strings.Repeat("7,", 20000) + "7"
+	body := `{"abstract_inverted_index":{"` + strings.Repeat("a", 1000) + `":[` + places + `]}}`
+	if got := OpenAlexAbstract([]byte(body)); got != "" {
+		t.Errorf("an abstract of %d bytes", len(got))
+	}
+}
+
 func TestByDOI(t *testing.T) {
 	body, err := os.ReadFile("testdata/crossref-10.1080-00221546.1999.11780773.json")
 	if err != nil {

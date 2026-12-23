@@ -34,7 +34,7 @@ func (l local) RoundTrip(r *http.Request) (*http.Response, error) {
 	return w.Result(), nil
 }
 
-func fixtureFile(t *testing.T, name string) []byte {
+func fixtureFile(t testing.TB, name string) []byte {
 	t.Helper()
 	b, err := os.ReadFile(filepath.Join("..", "lookup", "testdata", name))
 	if err != nil {
@@ -43,7 +43,7 @@ func fixtureFile(t *testing.T, name string) []byte {
 	return b
 }
 
-func coverPNG(t *testing.T) []byte {
+func coverPNG(t testing.TB) []byte {
 	t.Helper()
 	img := image.NewRGBA(image.Rect(0, 0, 300, 450))
 	for i := range img.Pix {
@@ -57,7 +57,7 @@ func coverPNG(t *testing.T) []byte {
 	return b.Bytes()
 }
 
-func newService(t *testing.T) *Service {
+func newService(t testing.TB) *Service {
 	t.Helper()
 	database := dbtest.Open(t)
 	store, err := covers.NewStore(t.TempDir())

@@ -5805,7 +5805,7 @@ export interface operations {
           [name: string]: unknown
         }
         content: {
-          'application/json': string
+          'text/csv': string
         }
       }
       /** @description Error */
@@ -5836,7 +5836,7 @@ export interface operations {
           [name: string]: unknown
         }
         content: {
-          'application/json': string
+          'application/json': Record<string, never>
         }
       }
       /** @description Error */
@@ -6005,7 +6005,7 @@ export interface operations {
           [name: string]: unknown
         }
         content: {
-          'application/json': string
+          'application/pdf': string
         }
       }
       /** @description Error */
@@ -6101,7 +6101,7 @@ export interface operations {
           [name: string]: unknown
         }
         content: {
-          'application/json': string
+          'application/pdf': string
         }
       }
       /** @description Error */
@@ -6279,7 +6279,7 @@ export interface operations {
           [name: string]: unknown
         }
         content: {
-          'application/json': string
+          'application/pdf': string
         }
       }
       /** @description Error */
