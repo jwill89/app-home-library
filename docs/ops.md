@@ -89,7 +89,7 @@ Passkeys belong to the name they are made on, so it takes one for each name. The
 systemd-run --uid='<service user>' --pipe --wait -p EnvironmentFile='<env file>' '<opt dir>/homelibrary' setup-code "James"
 ```
 
-It prints a code good for 30 minutes and the two `/setup` addresses. Open either on the phone, type the code, and the phone makes its passkey. After that, **Settings → Set up another device or address** makes a 15-minute code from inside the app for the next device or the other name. The command also works when every passkey is lost.
+It prints a code good for 30 minutes and the two `/setup` addresses. Open either on the phone, type the code, and the phone makes its passkey. After that, **Settings → Set up another device or address** makes a 15-minute code from inside the app for the next device or the other name; signed in more than ten minutes ago, it asks for your passkey first, as adding a passkey does. The command also works when every passkey is lost.
 
 ## Releasing
 
@@ -204,7 +204,7 @@ systemctl start '<service>' '<service>-text' && curl -s "http://127.0.0.1:<AppPo
 
 A snapshot older than the running release is migrated forward as the service starts.
 
-The covers and the documents' files come from the owner's own copy off the host. Take a day at or after the database's, since a file is only ever added or let go, never changed. On this machine, in the folder holding that day's `media` and `documents`, pack the two, then upload the archive to `/root/homelibrary-files.tgz` on the droplet:
+The covers and the documents' files come from the owner's own copy off the host. Take a day at or after the database's, since a file is only ever added or let go. An image added before schema 42 was changed once, when its hidden data was taken out; with a database older than that, the service sets right what it says of each as it starts. On this machine, in the folder holding that day's `media` and `documents`, pack the two, then upload the archive to `/root/homelibrary-files.tgz` on the droplet:
 
 ```powershell
 & "$env:SystemRoot\System32\tar.exe" --format=pax -czf homelibrary-files.tgz media documents

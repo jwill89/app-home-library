@@ -24,9 +24,11 @@ import type { KitColumn } from '@jwill89/shared-components-vue'
 import { day, logLevelLabel } from '@/app/format'
 import { below } from '@/app/columns'
 import { librarySearch, librarySearchLink } from '@/app/libraryLink'
+import { ProblemError } from '@/app/problem'
 import { logLevels, schemes } from '@/constants'
 import { useLogLevel } from '@/composables/useLogLevel'
 import { useNotice } from '@/composables/useNotice'
+import { useRecentSignIn } from '@/composables/useRecentSignIn'
 import { scheme } from '@/app/scheme'
 import { useSession } from '@/stores/session'
 import ShareLinks from '@/components/ShareLinks.vue'
@@ -34,6 +36,7 @@ import ShareLinks from '@/components/ShareLinks.vue'
 const session = useSession()
 const router = useRouter()
 const notice = useNotice()
+const recently = useRecentSignIn()
 const passkeys = ref<Passkey[]>([])
 const passkeyColumns: KitColumn<Passkey>[] = [
   { key: 'name', label: 'Device', rowHeader: true },
@@ -89,21 +92,33 @@ async function chooseLogLevel(next: LogLevel) {
 
 async function addHere() {
   try {
-    await session.addPasskey()
-    notice.done('Passkey added for this device')
-    await load()
+    const added = await recently(async () => {
+      await session.addPasskey()
+      return true
+    })
+    if (added) {
+      notice.done('Passkey added for this device')
+      await load()
+    }
   } catch (e) {
     notice.failed(e)
   }
 }
 
 async function makeCode() {
-  const { data, error } = await api.POST('/setup-codes')
-  if (error) {
-    notice.failed(error)
-    return
+  try {
+    const made = await recently(async () => {
+      const { data, error } = await api.POST('/setup-codes')
+      if (error) {
+        throw new ProblemError(error)
+      }
+      return data
+    })
+    // Not confirmed, the code already shown stays.
+    code.value = made ?? code.value
+  } catch (e) {
+    notice.failed(e)
   }
-  code.value = data
 }
 
 async function remove(p: Passkey) {

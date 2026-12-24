@@ -39,12 +39,13 @@ describe('messageOf', () => {
 })
 
 describe('ProblemError', () => {
-  it("keeps the answer's status and says what messageOf says", () => {
+  it("keeps the answer's status and type, and says what messageOf says", () => {
     const error = new ProblemError(problem({ status: 401, title: 'Unauthorized' }))
     expect(error).toBeInstanceOf(Error)
     expect(error.name).toBe('ProblemError')
     expect(error.message).toBe('Unauthorized')
     expect(error.status).toBe(401)
+    expect(error.type).toBe('about:blank')
   })
 
   it('has no status when the answer gave none', () => {

@@ -7260,7 +7260,7 @@
                   "file": {
                     "contentEncoding": "binary",
                     "contentMediaType": "application/octet-stream",
-                    "description": "A PDF, or a JPEG, PNG, or WebP photo of a page; known by its first bytes, whatever type the browser gives",
+                    "description": "A PDF, or a JPEG, PNG, or WebP photo of a page; known by its first bytes, whatever type the browser gives. A photo is kept without the details its camera wrote in it, where it was taken among them",
                     "format": "binary",
                     "type": "string"
                   }
@@ -8929,7 +8929,7 @@
         "summary": "The owner's passkeys on every name"
       },
       "post": {
-        "description": "Guard: admin. Finishes begin-passkey. A device that redeemed a setup code is signed in by it.",
+        "description": "Guard: admin. Finishes begin-passkey, for whom that is for. A device that redeemed a setup code is signed in by it.",
         "operationId": "add-passkey",
         "requestBody": {
           "content": {
@@ -9023,7 +9023,7 @@
     },
     "/passkeys/begin": {
       "post": {
-        "description": "Guard: admin. For the owner, or a device that has redeemed a setup code (redeem-setup-code); a visitor by a share link is refused.",
+        "description": "Guard: admin. For the owner, signed in within the last ten minutes, or a device that has redeemed a setup code (redeem-setup-code); a visitor by a share link is refused. An older sign-in is answered 403 with the problem type tag:books.jamescwill.com,2026:sign-in-not-recent: sign in again, then repeat the request.",
         "operationId": "begin-passkey",
         "responses": {
           "200": {
@@ -9786,7 +9786,7 @@
     },
     "/setup-codes": {
       "post": {
-        "description": "Guard: admin.",
+        "description": "Guard: admin. For the owner, signed in within the last ten minutes. An older sign-in is answered 403 with the problem type tag:books.jamescwill.com,2026:sign-in-not-recent: sign in again, then repeat the request.",
         "operationId": "create-setup-code",
         "responses": {
           "200": {
@@ -9799,7 +9799,7 @@
             },
             "description": "OK"
           },
-          "default": {
+          "401": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9807,7 +9807,27 @@
                 }
               }
             },
-            "description": "Error"
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
           }
         },
         "security": [

@@ -4,6 +4,19 @@ What changes in Home Library, release by release. The format is [Keep a Changelo
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-12-24
+
+### Changed
+
+- The Loans page says that the calendar link names who has your books.
+
+### Security
+
+- The web server's log no longer holds a share or calendar link that was opened over plain http.
+- A sign-in lasts 30 days in place of 180, counted from the day you signed in. A device signed in longer ago than that asks for your passkey again.
+- Adding a passkey or making a setup code asks for your passkey first when you signed in more than ten minutes ago.
+- A photo added to a paper is kept without what its file says of where, when and on what it was taken. The picture itself doesn't change, and photos added before are cleaned the same way.
+
 ## [1.10.2] - 2026-12-22
 
 ### Fixed
@@ -256,7 +269,8 @@ What changes in Home Library, release by release. The format is [Keep a Changelo
 
 - The first release: the catalog, covers, loans, courses, labels, documents, share links, imports and exports, and the nightly backup.
 
-[Unreleased]: https://github.com/jwill89/app-home-library/compare/v1.10.2...HEAD
+[Unreleased]: https://github.com/jwill89/app-home-library/compare/v1.11.0...HEAD
+[1.11.0]: https://github.com/jwill89/app-home-library/compare/v1.10.2...v1.11.0
 [1.10.2]: https://github.com/jwill89/app-home-library/compare/v1.10.1...v1.10.2
 [1.10.1]: https://github.com/jwill89/app-home-library/compare/v1.10.0...v1.10.1
 [1.10.0]: https://github.com/jwill89/app-home-library/compare/v1.9.0...v1.10.0

@@ -25,7 +25,7 @@ type openCopyBody struct {
 }
 
 type fileForm struct {
-	File huma.FormFile `form:"file" required:"true" doc:"A PDF, or a JPEG, PNG, or WebP photo of a page; known by its first bytes, whatever type the browser gives"`
+	File huma.FormFile `form:"file" required:"true" doc:"A PDF, or a JPEG, PNG, or WebP photo of a page; known by its first bytes, whatever type the browser gives. A photo is kept without the details its camera wrote in it, where it was taken among them"`
 }
 
 // Documents are the owner's; a visitor reads only those their link shows, without the notes,

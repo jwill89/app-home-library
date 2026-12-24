@@ -69,8 +69,8 @@ func (q *Queries) CreateDocument(ctx context.Context, arg CreateDocumentParams) 
 }
 
 const createDocumentFile = `-- name: CreateDocumentFile :one
-INSERT INTO document_files (document_id, name, stored, content_type, size, position, text_status)
-VALUES (?, ?, ?, ?, ?, ?, ?)
+INSERT INTO document_files (document_id, name, stored, content_type, size, position, text_status, stripped)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 RETURNING id
 `
 
@@ -82,6 +82,7 @@ type CreateDocumentFileParams struct {
 	Size        int64
 	Position    int64
 	TextStatus  string
+	Stripped    int64
 }
 
 func (q *Queries) CreateDocumentFile(ctx context.Context, arg CreateDocumentFileParams) (int64, error) {
@@ -93,6 +94,7 @@ func (q *Queries) CreateDocumentFile(ctx context.Context, arg CreateDocumentFile
 		arg.Size,
 		arg.Position,
 		arg.TextStatus,
+		arg.Stripped,
 	)
 	var id int64
 	err := row.Scan(&id)
@@ -220,7 +222,7 @@ func (q *Queries) GetDocument(ctx context.Context, id int64) (*GetDocumentRow, e
 const getDocumentFile = `-- name: GetDocumentFile :one
 SELECT
     id, document_id, name, stored, content_type, size, position, text, text_status, text_attempts,
-    text_error, created_at
+    text_error, created_at, stripped
 FROM document_files WHERE id = ? AND document_id = ?
 `
 
@@ -245,6 +247,7 @@ func (q *Queries) GetDocumentFile(ctx context.Context, arg GetDocumentFileParams
 		&i.TextAttempts,
 		&i.TextError,
 		&i.CreatedAt,
+		&i.Stripped,
 	)
 	return &i, err
 }
@@ -263,6 +266,17 @@ func (q *Queries) GetDocumentImportRef(ctx context.Context, arg GetDocumentImpor
 	var document_id int64
 	err := row.Scan(&document_id)
 	return document_id, err
+}
+
+const isFileToStrip = `-- name: IsFileToStrip :one
+SELECT EXISTS (SELECT 1 FROM document_files WHERE id = ? AND stripped = 0)
+`
+
+func (q *Queries) IsFileToStrip(ctx context.Context, id int64) (bool, error) {
+	row := q.db.QueryRowContext(ctx, isFileToStrip, id)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const listCourseDocuments = `-- name: ListCourseDocuments :many
@@ -312,7 +326,7 @@ func (q *Queries) ListCourseDocuments(ctx context.Context, courseID sql.NullInt6
 const listDocumentFiles = `-- name: ListDocumentFiles :many
 SELECT
     id, document_id, name, stored, content_type, size, position, text, text_status, text_attempts,
-    text_error, created_at
+    text_error, created_at, stripped
 FROM document_files WHERE document_id = ? ORDER BY position, id
 `
 
@@ -338,6 +352,7 @@ func (q *Queries) ListDocumentFiles(ctx context.Context, documentID int64) ([]*D
 			&i.TextAttempts,
 			&i.TextError,
 			&i.CreatedAt,
+			&i.Stripped,
 		); err != nil {
 			return nil, err
 		}
@@ -418,7 +433,7 @@ func (q *Queries) ListDocuments(ctx context.Context) ([]*ListDocumentsRow, error
 const nextFileForText = `-- name: NextFileForText :one
 SELECT
     id, document_id, name, stored, content_type, size, position, text, text_status, text_attempts,
-    text_error, created_at
+    text_error, created_at, stripped
 FROM document_files
 WHERE text_status = 'pending' AND text_attempts < 3
 ORDER BY id
@@ -442,6 +457,7 @@ func (q *Queries) NextFileForText(ctx context.Context) (*DocumentFile, error) {
 		&i.TextAttempts,
 		&i.TextError,
 		&i.CreatedAt,
+		&i.Stripped,
 	)
 	return &i, err
 }
@@ -457,6 +473,27 @@ func (q *Queries) NextFilePosition(ctx context.Context, documentID int64) (int64
 	return column_1, err
 }
 
+const nextFileToStrip = `-- name: NextFileToStrip :one
+SELECT id, stored FROM document_files
+WHERE stripped = 0 AND content_type LIKE 'image/%' AND id > ?
+ORDER BY id
+LIMIT 1
+`
+
+type NextFileToStripRow struct {
+	ID     int64
+	Stored string
+}
+
+// The next image after the one given, in order of when they were added, still kept as it was
+// uploaded.
+func (q *Queries) NextFileToStrip(ctx context.Context, id int64) (*NextFileToStripRow, error) {
+	row := q.db.QueryRowContext(ctx, nextFileToStrip, id)
+	var i NextFileToStripRow
+	err := row.Scan(&i.ID, &i.Stored)
+	return &i, err
+}
+
 const resetFileTextTries = `-- name: ResetFileTextTries :execrows
 UPDATE document_files SET text_attempts = 0 WHERE id = ?
 `
@@ -467,6 +504,20 @@ func (q *Queries) ResetFileTextTries(ctx context.Context, id int64) (int64, erro
 		return 0, err
 	}
 	return result.RowsAffected()
+}
+
+const setFileStripped = `-- name: SetFileStripped :exec
+UPDATE document_files SET stripped = 1, size = ? WHERE id = ?
+`
+
+type SetFileStrippedParams struct {
+	Size int64
+	ID   int64
+}
+
+func (q *Queries) SetFileStripped(ctx context.Context, arg SetFileStrippedParams) error {
+	_, err := q.db.ExecContext(ctx, setFileStripped, arg.Size, arg.ID)
+	return err
 }
 
 const setFileText = `-- name: SetFileText :exec

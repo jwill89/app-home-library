@@ -43,9 +43,23 @@ WHERE d.course_id = ?
 ORDER BY d.published, d.title;
 
 -- name: CreateDocumentFile :one
-INSERT INTO document_files (document_id, name, stored, content_type, size, position, text_status)
-VALUES (?, ?, ?, ?, ?, ?, ?)
+INSERT INTO document_files (document_id, name, stored, content_type, size, position, text_status, stripped)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 RETURNING id;
+
+-- name: NextFileToStrip :one
+-- The next image after the one given, in order of when they were added, still kept as it was
+-- uploaded.
+SELECT id, stored FROM document_files
+WHERE stripped = 0 AND content_type LIKE 'image/%' AND id > ?
+ORDER BY id
+LIMIT 1;
+
+-- name: SetFileStripped :exec
+UPDATE document_files SET stripped = 1, size = ? WHERE id = ?;
+
+-- name: IsFileToStrip :one
+SELECT EXISTS (SELECT 1 FROM document_files WHERE id = ? AND stripped = 0);
 
 -- name: NextFilePosition :one
 SELECT CAST(COALESCE(max(position), 0) + 1 AS INTEGER) FROM document_files WHERE document_id = ?;
@@ -53,13 +67,13 @@ SELECT CAST(COALESCE(max(position), 0) + 1 AS INTEGER) FROM document_files WHERE
 -- name: ListDocumentFiles :many
 SELECT
     id, document_id, name, stored, content_type, size, position, text, text_status, text_attempts,
-    text_error, created_at
+    text_error, created_at, stripped
 FROM document_files WHERE document_id = ? ORDER BY position, id;
 
 -- name: GetDocumentFile :one
 SELECT
     id, document_id, name, stored, content_type, size, position, text, text_status, text_attempts,
-    text_error, created_at
+    text_error, created_at, stripped
 FROM document_files WHERE id = ? AND document_id = ?;
 
 -- name: DeleteDocumentFile :exec
@@ -72,7 +86,7 @@ UPDATE document_files SET text = ?, text_status = ?, text_error = ? WHERE id = ?
 -- The oldest file still waiting to be read that has tries left.
 SELECT
     id, document_id, name, stored, content_type, size, position, text, text_status, text_attempts,
-    text_error, created_at
+    text_error, created_at, stripped
 FROM document_files
 WHERE text_status = 'pending' AND text_attempts < 3
 ORDER BY id

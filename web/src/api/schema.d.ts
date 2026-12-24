@@ -1391,7 +1391,7 @@ export interface paths {
     put?: never
     /**
      * Keep the passkey the browser made
-     * @description Guard: admin. Finishes begin-passkey. A device that redeemed a setup code is signed in by it.
+     * @description Guard: admin. Finishes begin-passkey, for whom that is for. A device that redeemed a setup code is signed in by it.
      */
     post: operations['add-passkey']
     delete?: never
@@ -1411,7 +1411,7 @@ export interface paths {
     put?: never
     /**
      * Start making a passkey on this name
-     * @description Guard: admin. For the owner, or a device that has redeemed a setup code (redeem-setup-code); a visitor by a share link is refused.
+     * @description Guard: admin. For the owner, signed in within the last ten minutes, or a device that has redeemed a setup code (redeem-setup-code); a visitor by a share link is refused. An older sign-in is answered 403 with the problem type tag:books.jamescwill.com,2026:sign-in-not-recent: sign in again, then repeat the request.
      */
     post: operations['begin-passkey']
     delete?: never
@@ -1723,7 +1723,7 @@ export interface paths {
     put?: never
     /**
      * A one-time code that adds a passkey on another device or name
-     * @description Guard: admin.
+     * @description Guard: admin. For the owner, signed in within the last ten minutes. An older sign-in is answered 403 with the problem type tag:books.jamescwill.com,2026:sign-in-not-recent: sign in again, then repeat the request.
      */
     post: operations['create-setup-code']
     delete?: never
@@ -5508,7 +5508,7 @@ export interface operations {
         'multipart/form-data': {
           /**
            * Format: binary
-           * @description A PDF, or a JPEG, PNG, or WebP photo of a page; known by its first bytes, whatever type the browser gives
+           * @description A PDF, or a JPEG, PNG, or WebP photo of a page; known by its first bytes, whatever type the browser gives. A photo is kept without the details its camera wrote in it, where it was taken among them
            */
           file: string
         }
@@ -7339,8 +7339,26 @@ export interface operations {
           'application/json': components['schemas']['SetupCodeOutputBody']
         }
       }
-      /** @description Error */
-      default: {
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+      /** @description Internal Server Error */
+      500: {
         headers: {
           [name: string]: unknown
         }

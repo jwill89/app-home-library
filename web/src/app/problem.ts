@@ -23,14 +23,17 @@ export function messageOf(error: unknown): string {
 
 /**
  * A failed answer as an error, for a step that throws rather than returns: its message is what
- * to tell the owner, and it keeps the answer's status, so a 401 is still told apart.
+ * to tell the owner, and it keeps the answer's status, so a 401 is still told apart, and its
+ * type, a URI that names a problem its status alone doesn't.
  */
 export class ProblemError extends Error {
   readonly status: number | undefined
+  readonly type: string | undefined
 
   constructor(problem: ErrorModel) {
     super(messageOf(problem))
     this.name = 'ProblemError'
     this.status = problem.status
+    this.type = problem.type
   }
 }

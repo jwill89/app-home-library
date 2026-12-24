@@ -80,9 +80,10 @@ async function turnOff() {
   <KitPagePanel title="Due dates in your calendar">
     <p class="prose-text mb-4 text-sm text-ink-muted">
       A private link your phone's calendar can subscribe to. Each copy lent with a due date shows
-      that day, with a reminder in the morning, and it goes when the copy comes back. In Google
-      Calendar, add it under Other calendars, From URL; on an iPhone, in Settings, Calendar,
-      Accounts, Add Subscribed Calendar.
+      that day, with a reminder in the morning, and it goes when the copy comes back. Each event
+      names the borrower, so anyone who has the link can see who has your books. In Google Calendar,
+      add it under Other calendars, From URL; on an iPhone, in Settings, Calendar, Accounts, Add
+      Subscribed Calendar.
     </p>
     <KitAlert
       v-if="made"

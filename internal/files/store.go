@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -49,7 +50,8 @@ func NewStore(dir string) (*Store, error) {
 }
 
 // Save writes what r holds, up to limit bytes, under a new random name, and says what kind
-// of file it is by its first bytes, never by what the browser claimed.
+// of file it is by its first bytes, never by what the browser claimed. An image is kept without
+// what it says beside its picture (strip), and size is the file's as it is kept.
 func (s *Store) Save(r io.Reader, limit int64) (name, contentType string, size int64, err error) {
 	head := make([]byte, 512)
 	n, err := io.ReadFull(r, head)
@@ -65,6 +67,21 @@ func (s *Store) Save(r io.Reader, limit int64) (name, contentType string, size i
 	if !ok {
 		return "", "", 0, ErrUnsupported
 	}
+	body := io.MultiReader(bytes.NewReader(head), r)
+	if strings.HasPrefix(contentType, "image/") {
+		data, err := io.ReadAll(io.LimitReader(body, limit+1))
+		if err != nil {
+			return "", "", 0, fmt.Errorf("read upload: %w", err)
+		}
+		if int64(len(data)) > limit {
+			return "", "", 0, ErrTooLarge
+		}
+		parts, err := strip(contentType, data)
+		if err != nil {
+			return "", "", 0, err
+		}
+		body = (*net.Buffers)(&parts)
+	}
 	name = strings.ToLower(rand.Text()) + "." + ext
 	tmp, err := os.CreateTemp(s.Dir, ".upload-*")
 	if err != nil {
@@ -75,7 +92,7 @@ func (s *Store) Save(r io.Reader, limit int64) (name, contentType string, size i
 			_ = os.Remove(tmp.Name())
 		}
 	}()
-	size, err = io.Copy(tmp, io.LimitReader(io.MultiReader(bytes.NewReader(head), r), limit+1))
+	size, err = io.Copy(tmp, io.LimitReader(body, limit+1))
 	if cerr := tmp.Close(); err == nil {
 		err = cerr
 	}
@@ -89,6 +106,54 @@ func (s *Store) Save(r io.Reader, limit int64) (name, contentType string, size i
 		return "", "", 0, err
 	}
 	return name, contentType, size, nil
+}
+
+// Strip takes what a stored image says beside its picture out of it (strip), in the file's
+// place, and returns its size as it is then. One already without any is left as it is. The new
+// file takes the old one's place whole, once it is safely on the disk, so a stop at any moment
+// leaves one or the other; one that can't be read or made out is left, with the error.
+func (s *Store) Strip(name string) (int64, error) {
+	path, err := s.Path(name)
+	if err != nil {
+		return 0, err
+	}
+	data, err := os.ReadFile(path) //nolint:gosec // the name is checked by Path
+	if err != nil {
+		return 0, err
+	}
+	contentType := Sniff(data)
+	if !strings.HasPrefix(contentType, "image/") {
+		return 0, ErrDamaged
+	}
+	parts, err := strip(contentType, data)
+	if err != nil {
+		return 0, err
+	}
+	size := length(parts)
+	if same(parts, data) {
+		return size, nil
+	}
+	// The same name each time, so one left by a stop is written over by the next try.
+	tmp := filepath.Join(s.Dir, ".strip-"+name)
+	err = writeSynced(tmp, parts)
+	if err == nil {
+		err = os.Rename(tmp, path)
+	}
+	if err != nil {
+		_ = os.Remove(tmp)
+		return 0, err
+	}
+	return size, nil
+}
+
+// writeSynced writes parts to path, over what was there, and waits until they are on the disk.
+func writeSynced(path string, parts [][]byte) error {
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600) //nolint:gosec // a name the store made
+	if err != nil {
+		return err
+	}
+	_, err = (*net.Buffers)(&parts).WriteTo(f)
+	return errors.Join(err, f.Sync(), f.Close())
 }
 
 // Sniff names a file's type by its first bytes: PDF, JPEG, PNG, or WebP, or empty for

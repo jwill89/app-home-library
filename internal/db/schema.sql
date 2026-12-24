@@ -150,7 +150,7 @@ CREATE TABLE "document_files" (
     text_error TEXT NOT NULL DEFAULT '',
     created_at DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
         CHECK (created_at IS strftime('%Y-%m-%dT%H:%M:%SZ', created_at))
-);
+, stripped INTEGER NOT NULL DEFAULT 0 CHECK (stripped IN (0, 1)));
 
 CREATE TABLE document_import_refs (
     source TEXT NOT NULL,

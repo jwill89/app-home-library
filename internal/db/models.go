@@ -170,6 +170,7 @@ type DocumentFile struct {
 	TextAttempts int64
 	TextError    string
 	CreatedAt    string
+	Stripped     int64
 }
 
 type DocumentImportRef struct {

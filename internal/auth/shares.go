@@ -22,6 +22,10 @@ import (
 
 const sessionShare = "share_token" // the link's token hash
 
+// visit is how long a visitor's session lasts, while their link does: it signs no one in, and
+// the link has an end of the owner's choosing.
+const visit = 180 * 24 * time.Hour
+
 // ErrNoShare is a share link that is not there.
 var ErrNoShare = errors.New("no such share link")
 
@@ -269,6 +273,7 @@ func (s *ShareLinks) open(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "something went wrong", http.StatusInternalServerError)
 		return
 	}
+	s.Sessions.SetDeadline(r.Context(), time.Now().Add(visit))
 	s.Sessions.Remove(r.Context(), sessionSetup)
 	s.Sessions.Remove(r.Context(), sessionSetupUntil)
 	s.Sessions.Put(r.Context(), sessionShare, share.TokenHash)

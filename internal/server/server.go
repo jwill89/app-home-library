@@ -304,6 +304,7 @@ func (a *App) Listen(ctx context.Context) error {
 	go func() { errc <- srv.ListenAndServe() }()
 	go a.catalog.RunEnricher(ctx)
 	go a.catalog.RunScans(ctx)
+	go a.catalog.StripStoredFiles(ctx)
 	if a.cfg.TextSocket != "" {
 		go a.catalog.RunTextReader(ctx, extract.NewRemote(a.cfg.TextSocket).Text, extract.ErrUnavailable)
 	} else {

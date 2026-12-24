@@ -134,7 +134,8 @@ func (p *Passkeys) unstash(ctx context.Context, key string) (*webauthn.SessionDa
 
 // Redeem spends a setup code: the session moves to a fresh token and may make one passkey for
 // the code's user, within ten minutes. The leave ends by its own clock, which nothing renews;
-// a session that was no one's lasts only as long, and the owner's or a visitor's keeps its own.
+// a session that was no one's lasts only as long, and the owner's or a visitor's keeps its own
+// end, which a fresh token would put off.
 func (p *Passkeys) Redeem(ctx context.Context, code string) error {
 	id, err := db.New(p.DB.Write).TakeSetupCode(ctx, db.TakeSetupCodeParams{CodeHash: hashCode(code), ExpiresAt: stamp(time.Now())})
 	if errors.Is(err, sql.ErrNoRows) {
@@ -143,6 +144,7 @@ func (p *Passkeys) Redeem(ctx context.Context, code string) error {
 	if err != nil {
 		return err
 	}
+	ends := p.Sessions.Deadline(ctx)
 	if err := p.Sessions.RenewToken(ctx); err != nil {
 		return err
 	}
@@ -150,8 +152,9 @@ func (p *Passkeys) Redeem(ctx context.Context, code string) error {
 	p.Sessions.Put(ctx, sessionSetup, id)
 	p.Sessions.Put(ctx, sessionSetupUntil, until.Unix())
 	if _, ok := FromContext(ctx); !ok {
-		p.Sessions.SetDeadline(ctx, until)
+		ends = until
 	}
+	p.Sessions.SetDeadline(ctx, ends)
 	return nil
 }
 
@@ -188,7 +191,8 @@ func (p *Passkeys) BeginRegistration(ctx context.Context, site string, userID in
 }
 
 // FinishRegistration keeps the passkey the browser made, under name, or "Passkey" when the
-// name is blank. A device holding a redeemed setup code is signed in by it.
+// name is blank. A device that came by a redeemed setup code is signed in by it, afresh where
+// the owner was signed in already, which spends the code's leave.
 func (p *Passkeys) FinishRegistration(ctx context.Context, site string, userID int64, name string, credential []byte) (*db.CreatePasskeyRow, error) {
 	data, ok := p.unstash(ctx, keyRegister)
 	if !ok {
@@ -230,7 +234,7 @@ func (p *Passkeys) FinishRegistration(ctx context.Context, site string, userID i
 	if err != nil {
 		return nil, err
 	}
-	if pr, ok := FromContext(ctx); !ok || !pr.Owner() {
+	if !signedInRecently(ctx, p.Sessions) {
 		if err := SignIn(ctx, p.Sessions, userID, credentialID); err != nil {
 			return nil, err
 		}

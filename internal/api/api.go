@@ -216,6 +216,8 @@ func (h *handlers) fail(err error) error {
 		return huma.Error422UnprocessableEntity("That is not a JPEG, PNG, or WebP image.")
 	case errors.Is(err, files.ErrUnsupported):
 		return huma.Error422UnprocessableEntity("That is not a PDF or a JPEG, PNG, or WebP image.")
+	case errors.Is(err, files.ErrDamaged):
+		return huma.Error422UnprocessableEntity("That image is damaged. Open it on your device, save it again, and add the new one.")
 	case errors.Is(err, files.ErrTooLarge):
 		return huma.Error422UnprocessableEntity("That file is too large. Use one under 40 MB, or split the PDF.")
 	}

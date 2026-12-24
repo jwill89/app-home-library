@@ -199,6 +199,7 @@ func TestSignInDocument(t *testing.T) {
 		{"/auth/setup", "post", "redeem-setup-code", []string{"204", "401", "422", "429"}},
 		{"/passkeys/begin", "post", "begin-passkey", []string{"200", "401", "403"}},
 		{"/passkeys", "post", "add-passkey", []string{"201", "400", "401", "403", "409", "422"}},
+		{"/setup-codes", "post", "create-setup-code", []string{"200", "401", "403"}},
 	}
 	for _, w := range want {
 		op, ok := doc.Paths[w.path][w.method]

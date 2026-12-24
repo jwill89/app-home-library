@@ -405,6 +405,7 @@ func (s *Service) AddDocumentFile(ctx context.Context, id int64, name string, r 
 		}
 		_, err = q.CreateDocumentFile(ctx, db.CreateDocumentFileParams{
 			DocumentID: id, Name: name, Stored: stored, ContentType: contentType, Size: size, Position: pos, TextStatus: "pending",
+			Stripped: 1, // Save took out what an image says beside its picture
 		})
 		return err
 	})
@@ -413,6 +414,57 @@ func (s *Service) AddDocumentFile(ctx context.Context, id int64, name string, r 
 		return nil, err
 	}
 	return s.GetDocument(ctx, id)
+}
+
+// StripStoredFiles takes what each image kept before Save did it says beside its picture (where
+// and when it was taken, and on what) out of its file, once: each is marked as it is done, so a
+// server stopped part way goes on from there, and later ones find nothing to do. An image whose
+// file is missing or can't be made out is left as it is, with a line in the log, and tried again
+// at the next start.
+func (s *Service) StripStoredFiles(ctx context.Context) {
+	done, left := 0, 0
+	for after := int64(0); ctx.Err() == nil; {
+		f, err := s.read().NextFileToStrip(ctx, after)
+		if errors.Is(err, sql.ErrNoRows) {
+			break
+		}
+		if err == nil {
+			after = f.ID
+			err = s.stripStoredFile(ctx, f.ID, f.Stored)
+		} else if ctx.Err() == nil {
+			s.Logger.Error("images' hidden data", "err", err)
+			return
+		}
+		switch {
+		case ctx.Err() != nil:
+			return
+		case err != nil:
+			left++
+			s.Logger.Warn("an image's hidden data could not be taken out: left as it is", "file", f.ID, "err", err)
+		default:
+			done++
+		}
+	}
+	if done > 0 {
+		s.Logger.Info("took the hidden data out of images kept before", "done", done, "left", left)
+	}
+}
+
+// stripStoredFile does one of StripStoredFiles's images. The file changes inside the
+// transaction that marks it, and removing a document's file takes its row away in one first, so
+// a file being removed is never written back.
+func (s *Service) stripStoredFile(ctx context.Context, id int64, stored string) error {
+	return s.inTx(ctx, func(q *db.Queries) error {
+		waiting, err := q.IsFileToStrip(ctx, id)
+		if err != nil || !waiting {
+			return err
+		}
+		size, err := s.Files.Strip(stored)
+		if err != nil {
+			return err
+		}
+		return q.SetFileStripped(ctx, db.SetFileStrippedParams{Size: size, ID: id})
+	})
 }
 
 // RemoveDocumentFile deletes one of a document's files.

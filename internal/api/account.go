@@ -65,6 +65,10 @@ type setupCodeOutput struct {
 	}
 }
 
+// notRecentExplained says how the owner's older sign-in is refused, on each operation that
+// makes another way in.
+const notRecentExplained = "An older sign-in is answered 403 with the problem type " + auth.NotRecent + ": sign in again, then repeat the request."
+
 func (h *handlers) registerAccount() {
 	huma.Register(h.api, huma.Operation{
 		OperationID: "get-me", Method: http.MethodGet, Path: "/me",
@@ -91,7 +95,7 @@ func (h *handlers) registerAccount() {
 	// Making a passkey is open to a device that has redeemed a setup code as well as to the
 	// owner, so the first passkey on each name can be made.
 	begin := h.op("begin-passkey", http.MethodPost, "/passkeys/begin", "Start making a passkey on this name")
-	begin.Description = "For the owner, or a device that has redeemed a setup code (redeem-setup-code); a visitor by a share link is refused."
+	begin.Description = "For the owner, signed in within the last ten minutes, or a device that has redeemed a setup code (redeem-setup-code); a visitor by a share link is refused. " + notRecentExplained
 	begin.Middlewares = huma.Middlewares{auth.RequireRegistrant(h.api, h.Sessions)}
 	begin.Errors = []int{http.StatusUnauthorized, http.StatusForbidden}
 	huma.Register(h.api, begin, func(ctx context.Context, _ *struct{}) (*passkeyOptionsOutput, error) {
@@ -103,7 +107,7 @@ func (h *handlers) registerAccount() {
 	})
 
 	add := h.op("add-passkey", http.MethodPost, "/passkeys", "Keep the passkey the browser made")
-	add.Description = "Finishes begin-passkey. A device that redeemed a setup code is signed in by it."
+	add.Description = "Finishes begin-passkey, for whom that is for. A device that redeemed a setup code is signed in by it."
 	add.Middlewares = begin.Middlewares
 	add.DefaultStatus = http.StatusCreated
 	add.Errors = []int{http.StatusBadRequest, http.StatusUnauthorized, http.StatusForbidden, http.StatusConflict}
@@ -137,7 +141,11 @@ func (h *handlers) registerAccount() {
 			return nil, nil
 		})
 
-	huma.Register(h.api, h.op("create-setup-code", http.MethodPost, "/setup-codes", "A one-time code that adds a passkey on another device or name"),
+	setup := h.op("create-setup-code", http.MethodPost, "/setup-codes", "A one-time code that adds a passkey on another device or name")
+	setup.Description = "For the owner, signed in within the last ten minutes. " + notRecentExplained
+	setup.Middlewares = append(setup.Middlewares, auth.RequireRecentSignIn(h.api, h.Sessions))
+	setup.Errors = []int{http.StatusUnauthorized, http.StatusForbidden}
+	huma.Register(h.api, setup,
 		func(ctx context.Context, _ *struct{}) (*setupCodeOutput, error) {
 			p, _ := auth.FromContext(ctx)
 			code, expires, err := auth.NewSetupCode(ctx, db.New(h.DB.Write), p.UserID, 15*time.Minute)
