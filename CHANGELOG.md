@@ -4,6 +4,12 @@ What changes in Home Library, release by release. The format is [Keep a Changelo
 
 ## [Unreleased]
 
+## [1.11.1] - 2026-12-25
+
+### Fixed
+
+- A length typed with a fraction, such as 9.25 inches, is kept as typed. It was rounded to a whole inch or centimeter, so lengths typed before may need another look.
+
 ## [1.11.0] - 2026-12-24
 
 ### Changed
@@ -269,7 +275,8 @@ What changes in Home Library, release by release. The format is [Keep a Changelo
 
 - The first release: the catalog, covers, loans, courses, labels, documents, share links, imports and exports, and the nightly backup.
 
-[Unreleased]: https://github.com/jwill89/app-home-library/compare/v1.11.0...HEAD
+[Unreleased]: https://github.com/jwill89/app-home-library/compare/v1.11.1...HEAD
+[1.11.1]: https://github.com/jwill89/app-home-library/compare/v1.11.0...v1.11.1
 [1.11.0]: https://github.com/jwill89/app-home-library/compare/v1.10.2...v1.11.0
 [1.10.2]: https://github.com/jwill89/app-home-library/compare/v1.10.1...v1.10.2
 [1.10.1]: https://github.com/jwill89/app-home-library/compare/v1.10.0...v1.10.1

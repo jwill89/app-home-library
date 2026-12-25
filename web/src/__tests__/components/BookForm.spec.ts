@@ -48,6 +48,13 @@ describe('BookForm', () => {
     expect(book.value.currentPage).toBe(0)
   })
 
+  it('keeps the fraction of an inch typed in a length, in whole millimeters', async () => {
+    const book = mounted({})
+    await type(box('Height, in'), '9.25')
+    expect(box('Height, in').value).toBe('9.25')
+    expect(book.value.heightMm).toBe(235)
+  })
+
   it('shows a count not known as an empty box', () => {
     mounted({ pages: 0 })
     expect(box('Pages').value).toBe('')
